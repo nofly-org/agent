@@ -19,8 +19,9 @@ function sandbox() {
 }
 
 function cli(box, args) {
-  const env = { ...process.env, HOME: box.home, USERPROFILE: box.home, NO_COLOR: '1', NOFLY_MANAGED_ROOT: box.image };
-  for (const k of Object.keys(env)) if (k.startsWith('NOFLY_') && k !== 'NOFLY_MANAGED_ROOT') delete env[k];
+  const env = { ...process.env, HOME: box.home, USERPROFILE: box.home, NO_COLOR: '1' };
+  for (const k of Object.keys(env)) if (k.startsWith('NOFLY_')) delete env[k];
+  Object.assign(env, { NOFLY_MANAGED_ROOT: box.image, NOFLY_ALLOW_USER_NODE: '1' });
   return spawnSync(process.execPath, [CLI, ...args], { cwd: box.repo, env, encoding: 'utf8', timeout: 30000 });
 }
 
@@ -51,7 +52,7 @@ test('a managed install writes each agent\'s machine-wide policy file, readable 
   }
 });
 
-test('a managed Codex install keeps the hooks already in /etc/codex/hooks.json, and uninstall takes only its own', () => {
+test('a managed Codex install keeps the hooks already in /etc/codex/hooks.json, and uninstall takes only its own', { skip: process.platform === 'win32' }, () => {
   const box = sandbox();
   try {
     const codex = inImage(box, 'etc/codex/hooks.json');
@@ -99,7 +100,7 @@ test('the MDM script installs the managed firewall only when asked to', () => {
   }
 });
 
-test('status and selftest see a managed install as installed', async () => {
+test('status and selftest see a managed install as installed', { skip: process.platform === 'win32' }, async () => {
   const box = sandbox();
   const prev = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, ROOT: process.env.NOFLY_MANAGED_ROOT };
   const cwd = process.cwd();

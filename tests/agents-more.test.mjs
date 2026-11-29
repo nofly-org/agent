@@ -62,6 +62,7 @@ test('the six hookable agents install into the files each one reads, a second in
 
     for (const plugin of [path.join(box.repo, '.opencode', 'plugins', 'nofly.js'), path.join(box.repo, '.amp', 'plugins', 'nofly.ts')]) {
       assert.match(fs.readFileSync(plugin, 'utf8'), /const NOFLY_PLUGIN = 'nofly (?:opencode|amp) plugin'/);
+      if (plugin.endsWith('.ts') && !process.features.typescript) continue;
       const checked = spawnSync(process.execPath, ['--check', plugin], { encoding: 'utf8' });
       assert.equal(checked.status, 0, `${plugin} must parse: ${checked.stderr}`);
     }
