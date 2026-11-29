@@ -4,6 +4,7 @@ import { discoverAiTools } from './ai-tools.mjs';
 import { discoverCloudClis } from './cloud-clis.mjs';
 import { discoverCodingAgents } from './coding-agents.mjs';
 import { discoverIdeExtensions } from './ide-extensions.mjs';
+import { discoverJetbrainsPlugins } from './jetbrains-plugins.mjs';
 import { discoverMcpClients } from './mcp-clients.mjs';
 import { discoverMcpServers } from './mcp-servers.mjs';
 import { discoverDotenvKeys, discoverModelKeys } from './model-keys.mjs';
@@ -45,6 +46,7 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...fromSource('ai-tools', () => discoverAiTools({ home })),
     ...fromSource('coding-agents', () => discoverCodingAgents(scanRoots, { home })),
     ...(extensions ? fromSource('ide-extensions', () => discoverIdeExtensions({ home, onCap: (c) => failures.push(c) })) : []),
+    ...(extensions ? fromSource('jetbrains-plugins', () => discoverJetbrainsPlugins({ home, onCap: (c) => failures.push(c) })) : []),
     ...(own ? fromSource('model-keys', () => discoverModelKeys()) : []),
     // ⚠ What this HOST is logged into - the reach an agent with a shell
     // inherits and no agent policy granted. See `cloud-clis.mjs`.

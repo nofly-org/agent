@@ -37,6 +37,7 @@ import { buildGuardBody, flushQueuedReports, reportGuardDecision } from './repor
 import { grantHeader } from './presented-agent.mjs';
 import { guardHookTamper, guardStateTamper, hookTamperReason, refuseOrAsk, tamperReason } from './self-protect.mjs';
 import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
+import { refusalText, rejectionDetail } from './identity-refusal.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 import { gatewayEntryKey } from './gateway-entry.mjs';
 import { refreshRulePacksIfStale } from '../core/rule-packs.mjs';
@@ -253,16 +254,6 @@ async function recordMemoryWrite({ url, apiKey, tool, input, normalized }) {
   }
 }
 
-async function rejectionReason(response) {
-  try {
-    const body = await response.json();
-    const msg = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
-    return typeof msg === 'string' && msg.trim() ? msg.trim().slice(0, 300) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function unauthenticatedNote(status, { reason = null, agentCredential = false } = {}) {
   const who = agentCredential ? 'this agent’s credential' : 'this API key';
   const fix = agentCredential
@@ -329,8 +320,13 @@ async function requestServerDecision({ url, apiKey, agentId, body, agent, strict
       }
       if (response.status === 401 || response.status === 403) {
         onRejected?.();
+        const detail = await rejectionDetail(response);
+        if (detail.code) {
+          clearTimeout(timer);
+          return { decision: 'BLOCK', reason: refusalText(detail), refused: detail.code };
+        }
         const agentCredential = isAgentCredential(apiKey) || isAgentCredential(agentId);
-        reportUnauthenticated(agent, response.status, strict, { reason: await rejectionReason(response), agentCredential });
+        reportUnauthenticated(agent, response.status, strict, { reason: detail.reason, agentCredential });
         return onUnreachable(`the backend rejected the credential (HTTP ${response.status})`, { breaker: false });
       }
       if (response.status === 429) {

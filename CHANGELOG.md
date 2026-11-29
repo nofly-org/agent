@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Worth knowing before you upgrade
+- **A suspended, revoked or expired agent is refused by the hooks.** When the
+  backend answers an agent credential with a refusal code (`agent-stopped`,
+  `credential-revoked`, `credential-expired`, `agent-awaiting-approval`), the
+  tool hook denies the call, the prompt hook refuses the prompt and the result
+  hook withholds the result, without `NOFLY_GUARD_STRICT`. They used to warn
+  and let the call run on the local screen only. A rejected key with no such
+  code behaves as before.
 - **Shomra is now NoFly.** The package is `@nofly/agent` and the command is
   `nofly`. The old names keep working: `shomra` still runs the CLI, every
   `SHOMRA_*` variable is read when its `NOFLY_*` twin is not set, `~/.shomra`

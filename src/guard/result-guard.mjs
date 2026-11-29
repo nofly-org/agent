@@ -14,6 +14,7 @@ import { readHookPayload as readPayload } from './payload.mjs';
 import { gatewayEntryKey } from './gateway-entry.mjs';
 import { noteResult } from './session-record.mjs';
 import { agentHeader, keyFor, presentedAgent } from './presented-agent.mjs';
+import { refusalText, rejectionDetail } from './identity-refusal.mjs';
 
 function readHookPayload() {
   return readPayload() ?? process.exit(0);
@@ -103,7 +104,15 @@ async function requestServerDecision({ url, apiKey, agentId, body, agent, strict
     });
 
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) reportUnauthenticated(agent, response.status, strict, screen, refuse);
+      if (response.status === 401 || response.status === 403) {
+        const detail = await rejectionDetail(response);
+        if (detail.code) {
+          clearTimeout(timer);
+          refuse(refusalText(detail));
+          return exitWithoutVerdict(agent, screen);
+        }
+        reportUnauthenticated(agent, response.status, strict, screen, refuse);
+      }
       if (response.status >= 400 && response.status < 500) {
         clearTimeout(timer);
         process.stderr.write(`[nofly] result-guard: the backend could not screen this result (HTTP ${response.status}); judged on-machine only.\n`);

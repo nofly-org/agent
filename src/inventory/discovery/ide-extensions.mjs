@@ -112,7 +112,7 @@ export function untrustedOf(pkg) {
   return v === true || v === 'limited' || v === false ? v : null;
 }
 
-export function bundleFacts(text) {
+export function bundleFacts(text, { reads = READ_SIGNALS, can = CAN_SIGNALS } = {}) {
   const hosts = [];
   const seen = new Set();
   let more = false;
@@ -127,8 +127,8 @@ export function bundleFacts(text) {
     hosts.push(h);
   }
   return {
-    reads: READ_SIGNALS.filter(([, re]) => re.test(text)).map(([tag]) => tag),
-    can: CAN_SIGNALS.filter(([, re]) => re.test(text)).map(([tag]) => tag),
+    reads: reads.filter(([, re]) => re.test(text)).map(([tag]) => tag),
+    can: can.filter(([, re]) => re.test(text)).map(([tag]) => tag),
     hosts,
     hostsTruncated: more,
   };

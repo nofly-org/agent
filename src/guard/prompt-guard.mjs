@@ -11,6 +11,7 @@ import { reportGuardDecision } from './report.mjs';
 import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { stoppedNote } from './emit.mjs';
 import { readHookPayload as readPayload } from './payload.mjs';
+import { refusalText, rejectionDetail } from './identity-refusal.mjs';
 
 export const PROMPT_HOOK_AGENTS = new Set(['claude', 'cursor', 'codex', 'gemini', 'qwen-code']);
 
@@ -103,6 +104,12 @@ async function requestServerDecision({ url, apiKey, agentId, body, agent, strict
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
+        const detail = await rejectionDetail(response);
+        if (detail.code) {
+          clearTimeout(timer);
+          emitPromptDeny(agent, refusalText(detail));
+          return process.exit(0);
+        }
         process.stderr.write(`[nofly] prompt-guard NOT enforced: the backend rejected this API key (HTTP ${response.status}). Local screening still ran.\n`);
         if (strict) emitPromptDeny(agent, `NoFly prompt-guard could not authenticate (HTTP ${response.status}); blocked by fail-closed policy.`);
         process.exit(0);
