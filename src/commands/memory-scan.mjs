@@ -11,6 +11,7 @@ import { isInstructionPath } from '../detect/signals/instruction-paths.mjs';
 import { MACHINE_MEMORY_ROOTS, SERVER_SIDE_MEMORY, classifyMemoryPath, sniffMemoryJsonl } from '../detect/signals/memory-locations.mjs';
 import { outOfBandChange, recordLedger, sha256 } from '../guard/memory-write.mjs';
 import { keyedFetch } from '../core/keyed-fetch.mjs';
+import { vscodeUserRoots } from '../inventory/discovery/platform.mjs';
 import { readFailure, readRegularText } from '../core/safe-read.mjs';
 
 export function memoryLocation(p) {
@@ -66,7 +67,7 @@ function vscodeUserDirs() {
     : process.platform === 'darwin'
       ? [path.join(home, 'Library', 'Application Support')]
       : [process.env.XDG_CONFIG_HOME || path.join(home, '.config')];
-  return bases.flatMap((b) => ['Code', 'Code - Insiders', 'Cursor', 'Windsurf', 'VSCodium'].map((app) => path.join(b, app, 'User')));
+  return bases.flatMap((b) => ['Code', 'Code - Insiders', 'Cursor', 'Windsurf', 'VSCodium'].flatMap((app) => vscodeUserRoots(path.join(b, app, 'User'))));
 }
 
 function expandRoot(base, dir) {

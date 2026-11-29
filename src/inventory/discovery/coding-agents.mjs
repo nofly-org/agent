@@ -5,7 +5,7 @@ import { projectRoots } from '../project-roots.mjs';
 import { readEnvRedirects } from '../env-redirect.mjs';
 import { exists, readText } from './fs-read.mjs';
 import { agentVersionMeta } from './installed-versions.mjs';
-import { PLAT, userDirs } from './platform.mjs';
+import { PLAT, kimiHome, userDirs } from './platform.mjs';
 import { execFileSync } from 'node:child_process';
 
 export function listProcesses() {
@@ -29,9 +29,15 @@ export function discoverCodingAgents(roots = [process.cwd()], opts = {}) {
     { vendor: 'claude-code', name: 'Claude Code', probes: [path.join(HOME, '.claude.json'), path.join(HOME, '.claude')], hookFiles: [managedFile('claude'), path.join(HOME, '.claude', 'settings.json'), inCwd('.claude', 'settings.json')].filter(Boolean) },
     { vendor: 'cursor', name: 'Cursor', probes: [path.join(HOME, '.cursor')], hookFiles: [path.join(HOME, '.cursor', 'hooks.json'), inCwd('.cursor', 'hooks.json')].filter(Boolean) },
     { vendor: 'windsurf', name: 'Windsurf', probes: [path.join(HOME, '.codeium', 'windsurf')], hookFiles: [path.join(HOME, '.codeium', 'windsurf', 'hooks.json'), inCwd('.windsurf', 'hooks.json')].filter(Boolean) },
-    { vendor: 'gemini', name: 'Gemini CLI', probes: [path.join(HOME, '.gemini')], hookFiles: [path.join(HOME, '.gemini', 'settings.json'), inCwd('.gemini', 'settings.json')].filter(Boolean) },
+    { vendor: 'gemini', name: 'Gemini CLI', probes: ['settings.json', 'oauth_creds.json', 'google_accounts.json', 'installation_id', 'tmp'].map((f) => path.join(HOME, '.gemini', f)), hookFiles: [path.join(HOME, '.gemini', 'settings.json'), inCwd('.gemini', 'settings.json')].filter(Boolean) },
     { vendor: 'codex', name: 'OpenAI Codex CLI', probes: [path.join(HOME, '.codex')], hookFiles: [managedFile('codex'), path.join(HOME, '.codex', 'hooks.json'), inCwd('.codex', 'hooks.json')].filter(Boolean) },
     { vendor: 'copilot', name: 'GitHub Copilot', probes: [path.join(HOME, '.copilot'), path.join(vscodeUserDir(), 'globalStorage', 'github.copilot-chat')], hookFiles: [managedFile('copilot'), path.join(HOME, '.copilot', 'hooks', 'nofly.json'), inCwd('.github', 'hooks', 'nofly.json')].filter(Boolean) },
+    { vendor: 'antigravity', name: 'Antigravity', probes: [path.join(HOME, '.gemini', 'antigravity'), path.join(HOME, '.gemini', 'antigravity-cli'), vscodeUserDir('Antigravity')], hookFiles: [path.join(HOME, '.gemini', 'config', 'hooks.json'), inCwd('.agents', 'hooks.json')].filter(Boolean) },
+    { vendor: 'kimi', name: 'Kimi Code', probes: [kimiHome(HOME, own)], hookFiles: [path.join(kimiHome(HOME, own), 'config.toml')] },
+    { vendor: 'crush', name: 'Crush', probes: [path.join(HOME, '.config', 'crush'), path.join(HOME, '.local', 'share', 'crush')], hookFiles: [path.join(HOME, '.config', 'crush', 'crushrc'), path.join(HOME, '.config', 'crush', 'crush.json'), inCwd('.crushrc'), inCwd('crushrc'), inCwd('crush.json'), inCwd('.crush.json')].filter(Boolean) },
+    { vendor: 'qoder', name: 'Qoder', probes: [path.join(HOME, '.qoder'), vscodeUserDir('Qoder')], hookFiles: [path.join(HOME, '.qoder', 'settings.json'), inCwd('.qoder', 'settings.json')].filter(Boolean) },
+    { vendor: 'trae', name: 'Trae', probes: [vscodeUserDir('Trae'), path.join(HOME, '.trae')], hookFiles: [] },
+    { vendor: 'factory', name: 'Factory Droid', probes: [path.join(HOME, '.factory')], hookFiles: [path.join(HOME, '.factory'), cwd ? path.join(cwd, '.factory') : null].filter(Boolean).flatMap((d) => ['settings.local.json', 'hooks.json', 'settings.json'].map((f) => path.join(d, f))) },
     { vendor: 'qwen-code', name: 'Qwen Code', probes: [path.join(HOME, '.qwen')], hookFiles: [path.join(HOME, '.qwen', 'settings.json'), inCwd('.qwen', 'settings.json')].filter(Boolean) },
     { vendor: 'kiro', name: 'Kiro', probes: [path.join(HOME, '.kiro'), path.join(HOME, '.aws', 'amazonq')], hookFiles: [path.join(HOME, '.kiro', 'hooks', 'nofly.json'), inCwd('.kiro', 'hooks', 'nofly.json')].filter(Boolean) },
     { vendor: 'opencode', name: 'OpenCode', probes: [path.join(HOME, '.config', 'opencode'), path.join(HOME, '.local', 'share', 'opencode')], hookFiles: [path.join(HOME, '.config', 'opencode', 'plugins', 'nofly.js'), inCwd('.opencode', 'plugins', 'nofly.js')].filter(Boolean) },

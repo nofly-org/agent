@@ -28,7 +28,7 @@ export async function cmdDesign(flags, positional) {
     }
     if (fs.statSync(abs).isDirectory()) {
       for (const f of walkDesignDocs(abs)) {
-        try { docs.push({ name: f.rel, text: readRegularText(f.full, MAX_ARTIFACT_BYTES) }); } catch {  }
+        try { docs.push({ name: f.rel, text: readRegularText(f.full, MAX_ARTIFACT_BYTES) }); } catch { }
       }
       if (!docs.length) {
         console.error(red('✗') + ` No design documents (.md / .txt / .rst) found under ${target}.`);

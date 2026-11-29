@@ -12,7 +12,7 @@ export const norm = (k) => String(k).normalize('NFKC').toLowerCase().replace(/[^
 export const MODE_KEYS = new Set([
   'defaultmode', 'mode', 'permissionmode', 'approvalmode', 'defaultapprovalmode', 'agentmode',
   'executionmode', 'runmode', 'autonomy', 'autonomylevel', 'approvalpolicy', 'askforapproval',
-  'agentautonomy', 'autoexecutionlevel', 'autoexecutionpolicy',
+  'agentautonomy', 'autoexecutionlevel', 'autoexecutionpolicy', 'defaultpermissionmode',
 ]);
 
 const FULL_MODE_KEYS = new Set(['chatpermissionsdefault']);
@@ -74,7 +74,7 @@ const COMMAND_LIST_KEYS = /^(?:allowedcommands|allowcommands|commandallowlist|sh
 const DIRECTORY_KEYS = /^(?:additionaldirectories|alloweddirectories|workspaces|workingdirectories)$/;
 const TRUST_KEYS = /^(?:trustedfolders|trustedprojects)$/;
 
-const SETTINGS_MARKER = /^(?:permissions|permission|defaultmode|allowedtools|disallowedtools|enableallprojectmcpservers|approvalpolicy|approvalmode|defaultapprovalmode|sandboxmode|defaultpermissions|autoapprovalsettings|dangerouslyskippermissions|skipdangerousmodepermissionprompt|filesystem|network|networkpolicy|allowbackgroundexecution|environmentvariables|chattoolsautoapprove|chattoolsglobalautoapprove|chattoolsterminalautoapprove|chatpermissionsdefault|yolo|yolomodetoggled|autoapprove|alwaysallow|alwaysallowexecute|alwaysallowtoolactions|autoapprovalenabled|additionaldirectories|additionalreadwritepaths|writableroots|trustedfolders|shellenvironmentpolicy|toolpermissions|goosemode|yesalways|rule|terminalallowlist|mcpallowlist|allowedcommands|cascadecommandsallowlist|agentautonomy|skippermissionrequests|foldertrust|type|dangerouslyallowall|ampcommandsallowlist)$/;
+const SETTINGS_MARKER = /^(?:permissions|permission|defaultmode|defaultpermissionmode|allowedtools|disallowedtools|enableallprojectmcpservers|approvalpolicy|approvalmode|defaultapprovalmode|sandboxmode|defaultpermissions|autoapprovalsettings|dangerouslyskippermissions|skipdangerousmodepermissionprompt|filesystem|network|networkpolicy|allowbackgroundexecution|environmentvariables|chattoolsautoapprove|chattoolsglobalautoapprove|chattoolsterminalautoapprove|chatpermissionsdefault|yolo|yolomodetoggled|autoapprove|alwaysallow|alwaysallowexecute|alwaysallowtoolactions|autoapprovalenabled|additionaldirectories|additionalreadwritepaths|writableroots|trustedfolders|shellenvironmentpolicy|toolpermissions|goosemode|yesalways|rule|terminalallowlist|mcpallowlist|allowedcommands|cascadecommandsallowlist|agentautonomy|skippermissionrequests|foldertrust|type|dangerouslyallowall|ampcommandsallowlist)$/;
 
 const SECRETISH = /(?:sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-|eyJ[A-Za-z0-9_-]{10,}\.|-----BEGIN)/;
 

@@ -3,29 +3,6 @@ import path from 'node:path';
 import { CONFIG_DIR } from '../core/config.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
-/**
- *  WHICH CALLS AN ORG RULE IS WAITING TO SEE - decided on the machine, cheaply.
- *
- * The local tier decides most calls alone, and it used to decide every
- * `npm install x`, `docker run`, `helm install`, `ollama pull` and every write
- * of a Dockerfile, a compose file, a `package.json` or a workflow alone: none
- * of them is egress, an MCP call or an agent artifact, so none reached the
- * server. Every org rule about packages, images, containers, actions, models,
- * extensions or IaC was dead at runtime unless the machine ran with
- * `NOFLY_GUARD_ALWAYS_ESCALATE=1` or an agent identity.
- *
- * This is a PRE-classifier. It never decides what a subject IS - the server's
- * extractors do - only which subject TYPES a call could carry, so the hook can
- * ask the server about exactly the calls the org's rules read. Generous where
- * a miss is a dead rule, sniffed where a hit would be every edit of a common
- * file type (`.yaml`, `.py`).
- *
- * ⚠ The type set comes from the server (`subjectTypes` on every guard answer,
- * cached here). UNKNOWN - no answer yet, an old server, an unreadable cache -
- * escalates every subject-bearing call: the failure mode is "checked too
- * often", never "rule dead".
- */
-
 // ── Commands ────────────────────────────────────────────────────────────────
 
 const PKG_INSTALL = [
@@ -53,16 +30,8 @@ const REMOTE_SCRIPT = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmetho
 const MCP_CMD = /\bmcp\s+add\b|\bclaude\s+mcp\b|@modelcontextprotocol\b|\bmcp[-_]server\b|\bgemini\s+mcp\b|\bcodex\s+mcp\b/i;
 const GH_ACTION_CMD = /\bgh\s+workflow\s+(?:run|enable)\b/i;
 
-/**
- * ⚠ THE BINARY IS ITS BASENAME, NOT ITS SPELLING. `npm.cmd install`,
- * `docker.exe run`, `"C:\Program Files\Docker\docker.exe" pull`,
- * `pip3.12 install` and `python3.11 -m pip` stayed LOCAL: every pattern here is
- * keyed on the bare name. Each path-shaped word is reduced to its basename, a
- * Windows launcher suffix is dropped, and a version tail is cut from the
- * interpreters that carry one.
- */
+
 export function normalizeCommand(cmd) {
-  // ⚠ A token loop, not one regex: a "path then basename" pattern needs a nested quantifier, which backtracks on attacker text.
   const words = String(cmd ?? '').slice(0, 20_000).split(/(\s+)/);
   for (let k = 0; k < words.length; k++) {
     let w = words[k];
@@ -101,12 +70,6 @@ const REDIRECT = new RegExp(String.raw`(?:^|[^<>&\d])>>?\s*` + TOKEN, 'g');
 const TEE = new RegExp(String.raw`\btee\s+(?:-\S+\s+)*` + TOKEN, 'g');
 const COPY_DEST = new RegExp(String.raw`\b(?:cp|mv|install|copy|move|copy-item|move-item)\s+(?:-\S+\s+)*(?:"[^"]+"|'[^']+'|[^\s;|&()<>]+)\s+(?:-\S+\s+)*` + TOKEN, 'gi');
 const SED_INPLACE = new RegExp(String.raw`\bsed\s+(?:-\S+\s+)*-i\S*\s+(?:'[^']*'|"[^"]*"|\S+)\s+` + TOKEN, 'g');
-/**
- * ⚠ POWERSHELL WRITES WITHOUT A `>`. `Set-Content`, `Add-Content`, `Out-File`,
- * `New-Item -Value` (and `sc` / `ac`) wrote a Dockerfile or `package.json` that
- * no redirect pattern ever saw. `-Path` / `-FilePath` / `-LiteralPath`, or the
- * first positional argument, is the target; a literal `-Value` is the content.
- */
 const PS_WRITE = /\b(set-content|add-content|out-file|new-item|sc|ac)\s([^|;\n]*)/gi;
 
 export function powershellWrite(verb, args) {
@@ -119,13 +82,7 @@ export function powershellWrite(verb, args) {
   return { path: target, text: value ? value[1] ?? value[2] : null, append: /^(?:add-content|ac)$/i.test(verb) || /-append\b/i.test(args) };
 }
 
-/**
- * The files a shell command WRITES, with their bytes where the command holds
- * them literally. ⚠ Only real write positions - a redirect, `tee`, a copy's
- * destination, `sed -i`, a PowerShell write cmdlet. `python scripts/x.py`
- * named a `.py` path and escalated every script run for model rules: a path an
- * interpreter READS is not a write.
- */
+
 export function shellWriteTargets(cmd) {
   const c = String(cmd ?? '').slice(0, 20_000);
   const out = [];
@@ -150,12 +107,6 @@ export function shellWriteTargets(cmd) {
 
 // ── Files ───────────────────────────────────────────────────────────────────
 
-/**
- * ⚠ A PATH CLASS -> EVERY TYPE ITS CONTENT MIGHT DECLARE. Mirrored (as
- * `subjectBearingPath`) by the server's `subject-wiring.ts`, which says a
- * fragment write to one of these is a coverage gap rather than a clean read.
- * A `sniff` row escalates only when the text says it is what a rule reads.
- */
 const PATH_TYPES = [
   { re: /(?:^|\/)(?:package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|requirements[\w.-]*\.(?:txt|in)|constraints\.txt|pyproject\.toml|pipfile(?:\.lock)?|poetry\.lock|uv\.lock|setup\.(?:py|cfg)|go\.(?:mod|sum)|cargo\.(?:toml|lock)|gemfile(?:\.lock)?|composer\.(?:json|lock)|[\w.-]+\.csproj|packages\.config|pom\.xml|build\.gradle(?:\.kts)?|deno\.jsonc?)$/i, types: ['package', 'remote-script'] },
   { re: /(?:^|\/)(?:dockerfile|containerfile)(?:\.[\w.-]+)?$|(?:^|\/)[\w.-]+\.dockerfile$/i, types: ['image', 'container', 'remote-script', 'package'] },
@@ -173,16 +124,6 @@ const PATH_TYPES = [
 ];
 
 const norm = (p) => String(p ?? '').replace(/\\/g, '/');
-
-/**
- * The subject types a write of this path could carry. `text` is what the call
- * writes plus, for an edit, the head of the file already on disk. A `sniff`
- * row whose text does not match is not escalated for.
- * ⚠ Without the sniff every `.yaml` write escalated for image rules and every
- * `.py` edit for model rules - 6 of 16 escalations in a 200-call trace.
- * ⚠ The first NON-sniff row that matches decides (a `compose.yaml` is not also
- * re-read as generic YAML); sniff rows only add.
- */
 export function pathSubjectTypes(p, text = null) {
   const out = new Set();
   const n = norm(p);
@@ -201,7 +142,6 @@ export function pathSubjectTypes(p, text = null) {
   return out;
 }
 
-/** A write whose content the server must see WHOLE to judge a subject rule - see `post_content`. */
 export function subjectBearingPath(p) {
   const n = norm(p);
   if (!n) return false;
@@ -211,21 +151,13 @@ export function subjectBearingPath(p) {
 
 // ── The call ────────────────────────────────────────────────────────────────
 
-/**
- * The subject types one tool call could carry: its command (shell tools, MCP
- * tools that run a process) and the files it writes, each with its text.
- */
 export function preclassifySubjects({ command, writes = [] }) {
   const out = commandSubjectTypes(command);
   for (const w of writes) for (const t of pathSubjectTypes(w.path, w.text)) out.add(t);
   return out;
 }
 
-/**
- * ESCALATE WHEN THE ORG HAS A RULE THAT COULD READ THIS CALL.
- *   known set   -> escalate iff the call could carry one of its types
- *   null/absent -> UNKNOWN: escalate every subject-bearing call
- */
+
 export function subjectEscalation(candidates, orgTypes) {
   if (!candidates || !candidates.size) return false;
   if (!Array.isArray(orgTypes)) return true;
@@ -241,21 +173,6 @@ export function serverScreened(candidates) {
 // ── The org's type set, learned from the server's answers ───────────────────
 
 export const SUBJECT_TYPES_FILE = path.join(CONFIG_DIR, 'guard-subject-types.json');
-
-/**
- * ⚠ A STALE SET IS TREATED AS UNKNOWN, NOT AS CURRENT, and the EMPTY set goes
- * stale fastest. The pickup window for a new rule is this TTL plus the
- * server's 30 s rule cache. An org that just wrote its FIRST rule is the common
- * case, and it is exactly the one whose cached set is `[]` - so `[]` lives 60 s
- * and a non-empty set 10 min.
- *
- * ⚠ NO SEPARATE RULES-VERSION TOKEN, on purpose: every escalated answer
- * carries the WHOLE current set, and the hook escalates far more than subject
- * calls (every MCP call, artifact read or write, egress, locally flagged call),
- * each of which refreshes it. The residual lag is a machine that escalates
- * nothing at all for the TTL - and then a rule of a NEW type waits at most
- * that long.
- */
 export function subjectTypesTtlMs(types = null) {
   const n = Number(process.env.NOFLY_GUARD_SUBJECT_TTL_MS);
   if (process.env.NOFLY_GUARD_SUBJECT_TTL_MS && Number.isFinite(n) && n >= 0 && n <= 86_400_000) return n;
@@ -274,12 +191,6 @@ export function readSubjectTypes({ file = SUBJECT_TYPES_FILE, url = null, now = 
   }
 }
 
-/**
- * Remember the set a server answer carried. ⚠ `null` from the server (it could
- * not read its rules) and an answer with no field (an older server) both CLEAR
- * the cache: the next call escalates rather than trusting a set the server
- * just declined to confirm.
- */
 export function rememberSubjectTypes(types, { file = SUBJECT_TYPES_FILE, url = null, now = Date.now() } = {}) {
   try {
     if (!Array.isArray(types)) {
@@ -291,6 +202,5 @@ export function rememberSubjectTypes(types, { file = SUBJECT_TYPES_FILE, url = n
     fs.writeFileSync(tmp, JSON.stringify({ at: now, url, types: types.filter((t) => typeof t === 'string').slice(0, 64) }), { mode: 0o600 });
     fs.renameSync(tmp, file);
   } catch {
-    /* an unwritable cache only costs escalations */
   }
 }

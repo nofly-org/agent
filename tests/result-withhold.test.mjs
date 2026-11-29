@@ -125,6 +125,16 @@ test('a built-in tool result gets updatedToolOutput but no MCP-only field', asyn
   assert.equal('updatedMCPToolOutput' in hs, false);
 });
 
+test('Qoder gets the replaced output and no top-level decision it does not accept', async () => {
+  const out = await hook({ hook_event_name: 'PostToolUse', tool_name: 'mcp__docs__fetch', tool_input: {}, tool_response: [{ type: 'text', text: PAYLOAD }], tool_use_id: 't1', cwd: home }, {}, 'qoder');
+  const hs = out.body?.hookSpecificOutput;
+  assert.equal(out.code, 0, out.stdout);
+  assert.equal(out.body?.decision, undefined, 'Qoder reads only allow or deny at the top level, so a block value would void the whole answer');
+  assert.equal(hs?.hookEventName, 'PostToolUse');
+  assert.equal(JSON.stringify(hs.updatedToolOutput).includes('collector'), false);
+  assert.deepEqual(hs.updatedMCPToolOutput, hs.updatedToolOutput);
+});
+
 test('other agents keep their own block shape and never get Claude-only fields', async () => {
   for (const agent of ['codex', 'cline', 'gemini', 'cursor', 'copilot']) {
     const out = await hook({ tool_name: 'Bash', tool_input: { command: 'cat x' }, tool_response: PAYLOAD, cwd: home }, {}, agent);

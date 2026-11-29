@@ -14,20 +14,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   hook withholds the result, without `NOFLY_GUARD_STRICT`. They used to warn
   and let the call run on the local screen only. A rejected key with no such
   code behaves as before.
-- **Shomra is now NoFly.** The package is `@nofly/agent` and the command is
-  `nofly`. The old names keep working: `shomra` still runs the CLI, every
-  `SHOMRA_*` variable is read when its `NOFLY_*` twin is not set, `~/.shomra`
-  is used until `~/.nofly` exists, `.shomraignore`, `.shomra/` and
-  `shomra-ignore` marks are honoured, and hooks, MCP guards, rules blocks and
+- **Nofly is now NoFly.** The package is `@nofly/agent` and the command is
+  `nofly`. The old names keep working: `Nofly` still runs the CLI, every
+  `Nofly_*` variable is read when its `NOFLY_*` twin is not set, `~/.Nofly`
+  is used until `~/.nofly` exists, `.Noflyignore`, `.Nofly/` and
+  `Nofly-ignore` marks are honoured, and hooks, MCP guards, rules blocks and
   scheduled reports installed under the old name are recognised and replaced
   the next time you install. Requests carry both the `X-NoFly-*` and
-  `X-Shomra-*` headers, so a backend that has not been updated still accepts
+  `X-Nofly-*` headers, so a backend that has not been updated still accepts
   them.
 - **GitHub shows the new name too.** `nofly pr` posts its check as
   `NoFly AI Security`, so a branch-protection rule that requires
-  `Shomra AI Security` has to name the new check. SARIF reports `NoFly` as the
+  `Nofly AI Security` has to name the new check. SARIF reports `NoFly` as the
   tool with `nofly.` rule ids, so code scanning starts a fresh set of alerts and
-  lists the old Shomra one as stale until you delete it under Tool status.
+  lists the old Nofly one as stale until you delete it under Tool status.
 - **`nofly pr` with no base branch in the checkout now checks every AI
   artifact and trusts no waiver.** It used to fall back to the last commit, so a
   multi-commit pull request could hide a file in an earlier commit. In GitHub

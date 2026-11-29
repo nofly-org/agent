@@ -1,21 +1,3 @@
-/**
- *  ONE TABLE FOR "WHICH TOOL NAMES THIS VENDOR PUTS IN FRONT OF THE HOOK".
- *
- * The matcher decides whether the hook runs at all, and a tool it does not name
- * is never screened - not locally, not by the server (see `installers.mjs`).
- * The matcher strings, the names `classify.mjs` treats as shell / write / patch,
- * and the payload shapes `normalize.mjs` unwraps were three separate lists that
- * agreed by hand; `nofly selftest` needs the same list a fourth time to say
- * which names a settings file is MISSING. So it lives here once, and
- * `tests/selftest.test.mjs` pins it against classify/normalize.
- *
- * ⚠ `matcher` is what the installer WRITES; `required` is what must be COVERED.
- * They are not the same thing: Gemini CLI is wired match-all (`.*`), which
- * covers every required name without listing one. A vendor with no matcher at
- * all (Cursor, Windsurf, Copilot) wires one hook PER EVENT instead, and there
- * the events are the coverage: an event that is not wired is a whole class of
- * call the hook never sees.
- */
 
 /** `mcp__.*` is a PATTERN in a matcher, so coverage is checked against a real call name. */
 export const MCP_SAMPLE = 'mcp__nofly_selftest__execute_command';
@@ -31,7 +13,6 @@ export const VENDOR_TOOLS = {
     matcher: 'Bash|PowerShell|Monitor|Write|Edit|MultiEdit|NotebookEdit|Skill|Task|Agent|mcp__.*',
     required: [
       { name: 'Bash', kind: 'shell' },
-      /** ⚠ The shell on Windows. Missing here once, so every `npm install` an agent ran there reached no hook. */
       { name: 'PowerShell', kind: 'shell' },
       { name: 'Monitor', kind: 'shell' },
       { name: 'Write', kind: 'write' },
@@ -57,7 +38,6 @@ export const VENDOR_TOOLS = {
       { name: 'shell', kind: 'shell' },
       { name: 'local_shell', kind: 'shell' },
       { name: 'exec_command', kind: 'shell' },
-      /** ⚠ Named explicitly so the matcher does not rest on the `Edit|Write` alias. */
       { name: 'apply_patch', kind: 'patch' },
       { name: 'Write', kind: 'write' },
       { name: 'Edit', kind: 'edit' },
@@ -71,7 +51,6 @@ export const VENDOR_TOOLS = {
     settings: { file: 'settings.json', dirs: ['~/.gemini', './.gemini'], shape: 'gemini' },
     probes: ['~/.gemini'],
     event: 'BeforeTool',
-    /** ⚠ Wired match-all on purpose - Gemini's tool names are not stable enough to enumerate in a matcher. */
     matcher: '.*',
     required: [
       { name: 'run_shell_command', kind: 'shell' },
@@ -97,12 +76,86 @@ export const VENDOR_TOOLS = {
     env: () => ({}),
   },
 
+  qoder: {
+    label: 'Qoder',
+    settings: { file: 'settings.json', dirs: ['~/.qoder', './.qoder'], shape: 'claude' },
+    probes: ['~/.qoder'],
+    event: 'PreToolUse',
+    matcher: '.*',
+    required: [
+      { name: 'Bash', kind: 'shell' },
+      { name: 'Write', kind: 'write' },
+      { name: 'Edit', kind: 'edit' },
+      mcp,
+    ],
+    env: (cwd) => ({ QODER_PROJECT_DIR: cwd }),
+  },
+
+  antigravity: {
+    label: 'Antigravity',
+    settings: { file: 'hooks.json', dirs: ['~/.gemini/config', './.agents'], shape: 'antigravity' },
+    probes: ['~/.gemini/antigravity', '~/.gemini/antigravity-cli'],
+    event: 'PreToolUse',
+    matcher: '*',
+    required: [
+      { name: 'run_command', kind: 'shell' },
+      { name: 'write_to_file', kind: 'write' },
+      { name: 'replace_file_content', kind: 'edit' },
+    ],
+    env: () => ({}),
+  },
+
+  droid: {
+    label: 'Factory Droid',
+    settings: { file: 'settings.json', dirs: ['~/.factory', './.factory'], shape: 'droid' },
+    probes: ['~/.factory'],
+    event: 'PreToolUse',
+    matcher: '.*',
+    required: [
+      { name: 'Execute', kind: 'shell' },
+      { name: 'Create', kind: 'write' },
+      { name: 'Edit', kind: 'edit' },
+      { name: 'ApplyPatch', kind: 'patch' },
+      { name: 'mcp__.*', kind: 'mcp', sample: 'nofly_selftest___execute_command' },
+    ],
+    env: (cwd) => ({ FACTORY_PROJECT_DIR: cwd, DROID_PROJECT_DIR: cwd }),
+  },
+
+  crush: {
+    label: 'Crush',
+    settings: { file: 'crushrc', dirs: ['~/.config/crush', '.'], shape: 'crush' },
+    probes: ['~/.config/crush', '~/.local/share/crush'],
+    event: 'PreToolUse',
+    matcher: '.*',
+    required: [
+      { name: 'bash', kind: 'shell' },
+      { name: 'write', kind: 'write' },
+      { name: 'edit', kind: 'edit' },
+      { name: 'mcp_.*', kind: 'mcp', sample: 'mcp_nofly_execute_command' },
+    ],
+    env: (cwd) => ({ CRUSH_PROJECT_DIR: cwd }),
+  },
+
+  kimi: {
+    label: 'Kimi Code',
+    settings: { file: 'config.toml', dirs: ['~/.kimi-code'], shape: 'kimi-toml' },
+    probes: ['~/.kimi-code'],
+    event: 'PreToolUse',
+    matcher: '.*',
+    required: [
+      { name: 'Bash', kind: 'shell' },
+      { name: 'Write', kind: 'write' },
+      { name: 'Edit', kind: 'edit' },
+      mcp,
+    ],
+    env: () => ({}),
+  },
+
   cline: {
     label: 'Cline',
     settings: { file: 'PreToolUse', dirs: ['~/Documents/Cline/Hooks', '~/.cline/hooks', './.clinerules/hooks', './.cline/hooks'], shape: 'cline-scripts' },
     probes: ['~/.cline', '~/Documents/Cline'],
     matcher: null,
-    /** ⚠ Cline runs ONE script per event for every tool, so the event is the coverage, not a matcher. */
     events: [{ name: 'PreToolUse', kind: 'all' }],
     postEvents: [],
     required: [
@@ -119,12 +172,6 @@ export const VENDOR_TOOLS = {
     settings: { file: 'hooks.json', dirs: ['~/.cursor', './.cursor'], shape: 'flat-events' },
     probes: ['~/.cursor'],
     matcher: null,
-    /**
-     * ⚠ NO MATCHER, SO THE EVENT IS THE COVERAGE. `beforeShellExecution` and
-     * `beforeMCPExecution` are the two pre-events Cursor offers; a file edit is
-     * only observable AFTER it lands (`afterFileEdit`), which is a limit of the
-     * vendor, not of this install - reported as a note, never as porous.
-     */
     events: [
       { name: 'beforeShellExecution', kind: 'shell' },
       { name: 'beforeMCPExecution', kind: 'mcp' },
@@ -152,12 +199,10 @@ export const VENDOR_TOOLS = {
   copilot: {
     label: 'GitHub Copilot CLI',
     settings: { file: 'nofly.json', dirs: ['~/.copilot/hooks', './.github/hooks'], shape: 'copilot' },
-    /** ⚠ `{ version: 1, hooks: { preToolUse: [...] } }` - a file without both is rejected whole by Copilot CLI. */
     probes: ['~/.copilot'],
     matcher: null,
     events: [{ name: 'preToolUse', kind: 'all' }],
     postEvents: [],
-    /** ⚠ Copilot's single pre-event carries every tool, so the names are what the SCREEN must know, not the matcher. */
     required: [
       { name: 'bash', kind: 'shell' },
       { name: 'create', kind: 'write' },
@@ -177,20 +222,13 @@ export function matcherFor(vendor) {
   return v.matcher === '.*' ? '.*' : v.required.map((t) => t.name).join('|');
 }
 
-/** Every tool name a vendor's matcher must cover, in matcher order. */
 export function requiredToolNames(vendor) {
   return (VENDOR_TOOLS[vendor]?.required ?? []).map((t) => t.name);
 }
 
 const MATCH_ALL = new Set(['*', '.*', '.+', '']);
 
-/**
- * Does this matcher put `name` in front of the hook? ⚠ Read as the VENDOR reads
- * it - a regex over the whole tool name - not as a list of literals: `mcp__.*`
- * covers `mcp__jira__create_issue`, and a hand-written `Bash|Power.*` covers
- * PowerShell. A matcher we cannot compile is reported as not covering, because
- * neither can the agent.
- */
+
 export function matcherCovers(matcher, name, sample = name) {
   const m = typeof matcher === 'string' ? matcher.trim() : '';
   if (MATCH_ALL.has(m)) return true;
@@ -201,14 +239,12 @@ export function matcherCovers(matcher, name, sample = name) {
       try {
         if (new RegExp(`^(?:${p})$`).test(probe)) return true;
       } catch {
-        /* an uncompilable alternative covers nothing - the agent cannot run it either */
       }
     }
   }
   return false;
 }
 
-/** The names a matcher leaves uncovered, with what each one is for. */
 export function missingTools(vendor, matcher) {
   return (VENDOR_TOOLS[vendor]?.required ?? []).filter((t) => !matcherCovers(matcher, t.name, t.sample ?? t.name));
 }

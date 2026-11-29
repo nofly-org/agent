@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import { dim } from '../core/terminal.mjs';
 
-const EXIT_CODE_AGENTS = new Set(['windsurf', 'kiro', 'goose']);
+const EXIT_CODE_AGENTS = new Set(['windsurf', 'kiro', 'goose', 'kimi', 'crush']);
 const PLUGIN_AGENTS = new Set(['opencode', 'amp']);
 
 export function emitGuardDeny(agent, reason, userNote, stopped) {
@@ -12,6 +13,7 @@ export function emitGuardDeny(agent, reason, userNote, stopped) {
     cursor: () => ({ permission: 'deny', user_message: reason, agent_message: reason }),
     copilot: () => ({ permissionDecision: 'deny', permissionDecisionReason: reason }),
     gemini: () => ({ decision: 'deny', reason }),
+    antigravity: () => ({ decision: 'deny', reason }),
     opencode: () => ({ decision: 'deny', reason }),
     amp: () => ({ decision: 'deny', reason }),
     codex: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }),
@@ -58,13 +60,16 @@ export function emitResultBlock(agent, reason, withheld) {
     gemini: () => ({ decision: 'deny', reason: told }),
     codex: () => ({ decision: 'block', reason: told, hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: told, ...mcpOnly } }),
     cline: () => ({ cancel: true, errorMessage: told }),
+    qoder: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: told, ...replaced } }),
+    droid: () => ({ decision: 'block', reason: told, hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: told } }),
+    kimi: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: withheld?.output ?? text } }),
     claude: () => ({ decision: 'block', reason: told, hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: told, ...replaced } }),
   };
   process.stdout.write(JSON.stringify((bodies[agent] || bodies.claude)()));
   process.exit(0);
 }
 
-const RESULT_CONTEXT_AGENTS = new Set(['claude', 'codex', 'gemini', 'qwen-code']);
+const RESULT_CONTEXT_AGENTS = new Set(['claude', 'codex', 'gemini', 'qwen-code', 'qoder', 'droid']);
 
 export function emitResultContext(agent, note) {
   if (RESULT_CONTEXT_AGENTS.has(agent)) {
@@ -81,18 +86,40 @@ export function emitResultContext(agent, note) {
   process.exit(0);
 }
 
-const NOTICE_AGENTS = new Set(['claude', 'codex', 'gemini']);
+const NOTICE_AGENTS = new Set(['claude', 'codex', 'gemini', 'qoder', 'droid']);
 
 export function emitGuardNotice(agent, message) {
   if (NOTICE_AGENTS.has(agent)) process.stdout.write(JSON.stringify({ systemMessage: message }));
+  else if (agent === 'antigravity') process.stdout.write(JSON.stringify({ decision: 'allow', reason: message }));
   else process.stderr.write(`${message}\n`);
   process.exit(0);
+}
+
+export function answerAllowOnExit(agent) {
+  if (agent !== 'antigravity') return;
+  let wrote = false;
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...rest) => {
+    wrote = true;
+    return write(chunk, ...rest);
+  };
+  process.on('exit', () => {
+    if (wrote) return;
+    wrote = true;
+    try {
+      fs.writeSync(1, JSON.stringify({ decision: 'allow' }));
+    } catch {
+      return;
+    }
+  });
 }
 
 const CLINE_ASK = ' Cline cannot pause a tool call for approval, so NoFly refused it - run it yourself if you meant it.';
 
 const NO_PAUSE = {
   augment: 'Augment',
+  kimi: 'Kimi Code',
+  crush: 'Crush',
   kiro: 'Kiro',
   goose: 'Goose',
   opencode: 'OpenCode',
@@ -102,7 +129,7 @@ const NO_PAUSE = {
 const refusedAsk = (agent, reason) => `${reason} ${NO_PAUSE[agent]} cannot pause a tool call for approval, so NoFly refused it - run it yourself if you meant it.`;
 
 export function emitGuardAsk(agent, reason) {
-  if (agent === 'kiro' || agent === 'goose') {
+  if (agent === 'kiro' || agent === 'goose' || agent === 'kimi' || agent === 'crush') {
     process.stderr.write(refusedAsk(agent, reason));
     process.exit(2);
   }
@@ -110,10 +137,13 @@ export function emitGuardAsk(agent, reason) {
     cursor: () => ({ permission: 'ask', user_message: reason, agent_message: reason }),
     copilot: () => ({ permissionDecision: 'ask', permissionDecisionReason: reason }),
     gemini: () => ({ decision: 'ask', reason }),
+    antigravity: () => ({ decision: 'force_ask', reason }),
     codex: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } }),
     cline: () => ({ cancel: true, errorMessage: `${reason}${CLINE_ASK}` }),
     claude: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } }),
     'qwen-code': () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } }),
+    qoder: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } }),
+    droid: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: reason } }),
     augment: () => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: refusedAsk(agent, reason) } }),
     opencode: () => ({ decision: 'ask', reason: refusedAsk(agent, reason) }),
     amp: () => ({ decision: 'ask', reason: refusedAsk(agent, reason) }),

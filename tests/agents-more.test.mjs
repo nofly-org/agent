@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { normalizeGuardInput } from '../src/guard/normalize.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -83,6 +84,157 @@ test('the six hookable agents install into the files each one reads, a second in
   }
 });
 
+test('Qoder gets every guard in its settings file with no matcher, and uninstall leaves the user\'s settings as they were', () => {
+  const box = sandbox();
+  try {
+    const file = path.join(box.repo, '.qoder', 'settings.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const mine = { permissions: { allow: ['Bash(npm test)'] }, hooks: { Stop: [{ hooks: [{ type: 'command', command: './notify.sh' }] }] } };
+    fs.writeFileSync(file, JSON.stringify(mine));
+    const out = cli(box, ['install-hook', '--agent', 'qoder']);
+    assert.equal(out.status, 0, out.stderr);
+    const q = read(file);
+    assert.deepEqual(q.permissions, mine.permissions);
+    for (const [event, verb] of [['PreToolUse', 'tool-guard'], ['PostToolUse', 'result-guard'], ['UserPromptSubmit', 'prompt-guard'], ['SessionStart', 'session-guard']]) {
+      const group = q.hooks[event]?.[0];
+      assert.ok(group, `${event} is installed`);
+      assert.equal(group.matcher, undefined, `${event} carries no matcher, which Qoder reads as every tool`);
+      assert.match(group.hooks[0].command, new RegExp(`${verb} --agent qoder`));
+      assert.equal(typeof group.hooks[0].timeout, 'number');
+    }
+    const again = cli(box, ['install-hook', '--agent', 'qoder']);
+    assert.match(again.stdout, /already installed for/);
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'qoder']).status, 0);
+    assert.deepEqual(read(file), mine);
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Factory Droid gets each guard in the file that already defines its event, so neither NoFly nor the user is overridden', () => {
+  const box = sandbox();
+  try {
+    const dir = path.join(box.repo, '.factory');
+    fs.mkdirSync(dir, { recursive: true });
+    const settings = { model: 'claude-opus-5-5', hooks: { Stop: [{ hooks: [{ type: 'command', command: './notify.sh' }] }] } };
+    const hooksJson = { PreToolUse: [{ matcher: 'Execute', hooks: [{ type: 'command', command: './lint.sh' }] }] };
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify(settings));
+    fs.writeFileSync(path.join(dir, 'hooks.json'), JSON.stringify(hooksJson));
+    const out = cli(box, ['install-hook', '--agent', 'droid']);
+    assert.equal(out.status, 0, out.stderr);
+    const h = read(path.join(dir, 'hooks.json'));
+    const s = read(path.join(dir, 'settings.json'));
+    assert.equal(h.PreToolUse.length, 2, 'the user\'s own PreToolUse hook stays and the guard joins it in hooks.json');
+    assert.match(JSON.stringify(h.PreToolUse), /tool-guard --agent droid/);
+    assert.equal(s.hooks.PreToolUse, undefined, 'nothing is written to an event hooks.json would override');
+    for (const [event, verb] of [['PostToolUse', 'result-guard'], ['UserPromptSubmit', 'prompt-guard'], ['SessionStart', 'session-guard']]) {
+      assert.match(JSON.stringify(s.hooks[event]), new RegExp(`${verb} --agent droid`), `${event} lands in settings.json`);
+      assert.equal(s.hooks[event][0].matcher, undefined);
+    }
+    assert.equal(s.model, 'claude-opus-5-5');
+    assert.match(cli(box, ['install-hook', '--agent', 'droid']).stdout, /already installed for/);
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'droid']).status, 0);
+    assert.deepEqual(read(path.join(dir, 'hooks.json')), hooksJson, 'hooks.json is left exactly as the user wrote it');
+    assert.deepEqual(read(path.join(dir, 'settings.json')), settings, 'settings.json is left exactly as the user wrote it');
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('a fresh Factory Droid install uses settings.json, and an emptied event never stays behind to clear the user\'s hooks', () => {
+  const box = sandbox();
+  try {
+    const out = cli(box, ['install-hook', '--agent', 'droid']);
+    assert.equal(out.status, 0, out.stderr);
+    const dir = path.join(box.repo, '.factory');
+    assert.equal(fs.existsSync(path.join(dir, 'hooks.json')), false, 'no hooks.json is created, because its events would replace settings.json ones');
+    assert.match(JSON.stringify(read(path.join(dir, 'settings.json')).hooks.PreToolUse), /tool-guard --agent droid/);
+    fs.writeFileSync(path.join(dir, 'hooks.json'), JSON.stringify({ Stop: [] }));
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'droid']).status, 0);
+    assert.deepEqual(read(path.join(dir, 'hooks.json')), { Stop: [] }, 'a deliberate empty event the user wrote is kept');
+    assert.equal(fs.existsSync(path.join(dir, 'settings.json')), false, 'a settings file NoFly alone created is removed');
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Kimi Code gets [[hooks]] tables in its user config, and uninstall leaves the file as the user wrote it', () => {
+  const box = sandbox();
+  try {
+    const file = path.join(box.home, '.kimi-code', 'config.toml');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const mine = 'default_permission_mode = "manual"\n\n[[hooks]]\nevent = "Stop"\ncommand = "notify-send done"\n';
+    fs.writeFileSync(file, mine);
+    const out = cli(box, ['install-hook', '--agent', 'kimi']);
+    assert.equal(out.status, 0, out.stderr);
+    const text = fs.readFileSync(file, 'utf8');
+    for (const [event, verb] of [['PreToolUse', 'tool-guard'], ['PostToolUse', 'result-guard'], ['UserPromptSubmit', 'prompt-guard'], ['SessionStart', 'session-guard']]) {
+      assert.match(text, new RegExp(`\\[\\[hooks\\]\\]\\nevent = "${event}"\\ncommand = .*${verb} --agent kimi`), `${event} is installed`);
+    }
+    assert.ok(!/^matcher\s*=/m.test(text.slice(mine.length)), 'no matcher, so every tool call reaches the guard');
+    assert.ok(text.startsWith(mine.trimEnd()), 'the user\'s settings and hook come first, untouched');
+    for (const line of text.split('\n').filter((l) => /=/.test(l) && !/^\s*#/.test(l))) assert.match(line, /^(?:default_permission_mode|event|command|timeout) = /, `only keys Kimi Code accepts are written: ${line}`);
+    assert.match(cli(box, ['install-hook', '--agent', 'kimi']).stdout, /already installed for/);
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'kimi']).status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), mine);
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('a Kimi Code config with an inline hooks value is refused, because a [[hooks]] table beside it would stop it loading', () => {
+  const box = sandbox();
+  try {
+    const file = path.join(box.home, '.kimi-code', 'config.toml');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'hooks = []\n');
+    const out = cli(box, ['install-hook', '--agent', 'kimi']);
+    assert.notEqual(out.status, 0);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'hooks = []\n');
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Crush gets the guard in crushrc when there is no JSON config, and uninstall removes only its own line', () => {
+  const box = sandbox();
+  try {
+    const rc = path.join(box.repo, '.crushrc');
+    const mine = 'model add anthropic claude-opus-5-5\npermissions allow view ls grep\n';
+    fs.writeFileSync(rc, mine);
+    const out = cli(box, ['install-hook', '--agent', 'crush']);
+    assert.equal(out.status, 0, out.stderr);
+    const text = fs.readFileSync(rc, 'utf8');
+    assert.ok(text.startsWith(mine), 'the user\'s crushrc lines come first, untouched');
+    assert.match(text, /^hook add PreToolUse --name nofly-tool-guard --timeout \d+ --command '.*tool-guard --agent crush'$/m);
+    assert.match(cli(box, ['install-hook', '--agent', 'crush']).stdout, /already installed for/);
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'crush']).status, 0);
+    assert.equal(fs.readFileSync(rc, 'utf8'), mine);
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Crush with only a crush.json gets the guard there, so no new crushrc changes what Crush reads', () => {
+  const box = sandbox();
+  try {
+    const file = path.join(box.repo, 'crush.json');
+    const mine = { options: { debug: false }, hooks: { PreToolUse: [{ matcher: '^bash$', command: './no-haskell.sh' }] } };
+    fs.writeFileSync(file, JSON.stringify(mine));
+    const out = cli(box, ['install-hook', '--agent', 'crush']);
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(fs.existsSync(path.join(box.repo, '.crushrc')), false);
+    const cfg = read(file);
+    assert.equal(cfg.hooks.PreToolUse.length, 2);
+    assert.match(cfg.hooks.PreToolUse[1].command, /tool-guard --agent crush/);
+    assert.equal(cfg.hooks.PreToolUse[1].matcher, undefined, 'no matcher, so every tool call reaches the guard');
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'crush']).status, 0);
+    assert.deepEqual(read(file), mine);
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
 test('a Kiro hooks file NoFly did not write is never overwritten', () => {
   const box = sandbox();
   try {
@@ -116,11 +268,16 @@ test('each agent refuses a dangerous command in the shape it understands', () =>
   const box = sandbox();
   const cases = [
     ['qwen-code', { tool_name: 'run_shell_command', tool_input: { command: DANGER } }, (r) => r.status === 0 && /"permissionDecision":"deny"/.test(r.stdout)],
+    ['qoder', { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: DANGER }, tool_use_id: 't1' }, (r) => r.status === 0 && JSON.parse(r.stdout).hookSpecificOutput?.hookEventName === 'PreToolUse' && /"permissionDecision":"deny"/.test(r.stdout)],
+    ['droid', { hook_event_name: 'PreToolUse', permission_mode: 'auto-high', tool_name: 'Execute', tool_input: { command: DANGER } }, (r) => r.status === 0 && JSON.parse(r.stdout).hookSpecificOutput?.hookEventName === 'PreToolUse' && /"permissionDecision":"deny"/.test(r.stdout)],
+    ['kimi', { hook_event_name: 'PreToolUse', client_type: 'kimi_code_cli', tool_name: 'Bash', tool_input: { command: DANGER } }, (r) => r.status === 2 && r.stderr.length > 0],
+    ['crush', { event: 'PreToolUse', tool_name: 'bash', tool_input: { command: DANGER } }, (r) => r.status === 2 && r.stderr.length > 0 && !/"decision"\s*:\s*"allow"/.test(r.stdout)],
     ['augment', { tool_name: 'launch-process', tool_input: { command: DANGER }, conversation_id: 's1', workspace_roots: [box.repo] }, (r) => r.status === 0 && /"permissionDecision":"deny"/.test(r.stdout)],
     ['kiro', { hook_event_name: 'PreToolUse', tool_name: 'execute_bash', tool_input: { command: DANGER } }, (r) => r.status === 2 && r.stderr.length > 0],
     ['goose', { event: 'PreToolUse', tool_name: 'developer__shell', tool_input: { command: DANGER }, working_dir: box.repo }, (r) => r.status === 2 && r.stderr.length > 0],
     ['opencode', { tool_name: 'bash', tool_input: { command: DANGER } }, (r) => r.status === 0 && JSON.parse(r.stdout).decision === 'deny'],
     ['amp', { tool_name: 'Bash', tool_input: { command: DANGER } }, (r) => r.status === 0 && JSON.parse(r.stdout).decision === 'deny'],
+    ['antigravity', { conversationId: 's1', workspacePaths: [box.repo], toolCall: { name: 'run_command', args: { CommandLine: DANGER, Cwd: box.repo } } }, (r) => r.status === 0 && JSON.parse(r.stdout).decision === 'deny' && /Pipe-to-shell/.test(JSON.parse(r.stdout).reason)],
   ];
   try {
     for (const [agent, payload, refused] of cases) {
@@ -151,6 +308,53 @@ test('the OpenCode plugin throws on a call NoFly refuses and lets an ordinary on
     process.env.HOME = saved.HOME;
     process.env.USERPROFILE = saved.USERPROFILE;
     Object.assign(process.env, kept);
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Antigravity gets a named hook group in .agents/hooks.json, and uninstall leaves the user\'s own groups as they were', () => {
+  const box = sandbox();
+  try {
+    const file = path.join(box.repo, '.agents', 'hooks.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const mine = { 'safety-gate': { enabled: false, PreToolUse: [{ matcher: 'run_command', hooks: [{ command: './scripts/check.sh' }] }] } };
+    fs.writeFileSync(file, JSON.stringify(mine));
+    const out = cli(box, ['install-hook', '--agent', 'antigravity']);
+    assert.equal(out.status, 0, out.stderr);
+    const cfg = read(file);
+    assert.deepEqual(cfg['safety-gate'], mine['safety-gate']);
+    assert.equal(cfg.nofly.enabled, true);
+    const group = cfg.nofly.PreToolUse?.[0];
+    assert.equal(group.matcher, '*');
+    assert.match(group.hooks[0].command, /tool-guard --agent antigravity/);
+    assert.equal(group.hooks[0].type, 'command');
+    assert.equal(typeof group.hooks[0].timeout, 'number');
+    assert.ok(!cfg.nofly.PostToolUse && !cfg.nofly.PreInvocation, 'only the tool screen is installed - the other events cannot refuse anything');
+    assert.match(cli(box, ['install-hook', '--agent', 'antigravity']).stdout, /already installed for/);
+    assert.equal(cli(box, ['install-hook', '--uninstall', '--agent', 'antigravity']).status, 0);
+    assert.deepEqual(read(file), mine);
+  } finally {
+    fs.rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('Antigravity always gets an explicit decision - allow on an ordinary call and on unreadable input, and a hold that ignores cached approvals', () => {
+  const box = sandbox();
+  try {
+    const call = (name, args) => JSON.stringify({ conversationId: 's1', stepIdx: 1, workspacePaths: [box.repo], toolCall: { name, args } });
+    const ok = cli(box, ['tool-guard', '--agent', 'antigravity'], call('run_command', { CommandLine: 'ls -la', Cwd: box.repo }));
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.deepEqual(JSON.parse(ok.stdout), { decision: 'allow' }, 'an allow is spelled out, never left as empty output Antigravity does not document');
+    const junk = cli(box, ['tool-guard', '--agent', 'antigravity'], 'not json');
+    assert.equal(junk.status, 0);
+    assert.equal(JSON.parse(junk.stdout).decision, 'allow');
+    assert.ok(!/auto_approve/.test(ok.stdout + junk.stdout), 'NoFly never answers auto_approve, which would skip the user\'s own prompt');
+    const n = normalizeGuardInput('antigravity', JSON.parse(call('replace_file_content', { TargetFile: '/w/a.json', TargetContent: 'a', ReplacementContent: 'b' })));
+    assert.equal(n.tool_name, 'replace_file_content');
+    assert.deepEqual([n.tool_input.file_path, n.tool_input.old_string, n.tool_input.new_string, n.session_id, n.cwd], ['/w/a.json', 'a', 'b', 's1', box.repo]);
+    const emit = fs.readFileSync(path.join(HERE, '..', 'src', 'guard', 'emit.mjs'), 'utf8');
+    assert.match(emit, /antigravity: \(\) => \(\{ decision: 'force_ask', reason \}\)/, 'a hold uses force_ask, so an "Always Allow" rule cannot pass it silently');
+  } finally {
     fs.rmSync(box.root, { recursive: true, force: true });
   }
 });

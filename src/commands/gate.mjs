@@ -100,7 +100,7 @@ function readGateTarget(flags, positional) {
     process.exit(EXIT_USAGE);
   }
   const target = resolveGateFile(file);
-  
+
   if (/\.(?:dxt|mcpb)$/i.test(target)) {
     const bundleRel = path.relative(process.cwd(), target).split(path.sep).join('/');
     let bytes;
@@ -265,14 +265,14 @@ async function cmdGateAll(flags, positional, { apiKey, url }) {
   } else {
     console.log(
       '\n  ' +
-        (blocked > 0
-          ? red(`✗ ${blocked} blocked`) + dim(` · ${flagged} flagged · ${results.length - blocked - flagged} allowed`)
-          : flagged > 0
-            ? yellow(`⚠ ${flagged} flagged`) + dim(` · ${results.length - flagged} allowed`)
-            : green(`✓ All ${results.length} artifacts allowed.`)) +
-        (suppressed ? dim(` · ${suppressed} suppressed`) : '') +
-        (backendDown || !apiKey ? yellow('  (on-machine analysis - org policy not applied)') : dim(' - full activity in the NoFly dashboard → Gate Activity')) +
-        '\n',
+      (blocked > 0
+        ? red(`✗ ${blocked} blocked`) + dim(` · ${flagged} flagged · ${results.length - blocked - flagged} allowed`)
+        : flagged > 0
+          ? yellow(`⚠ ${flagged} flagged`) + dim(` · ${results.length - flagged} allowed`)
+          : green(`✓ All ${results.length} artifacts allowed.`)) +
+      (suppressed ? dim(` · ${suppressed} suppressed`) : '') +
+      (backendDown || !apiKey ? yellow('  (on-machine analysis - org policy not applied)') : dim(' - full activity in the NoFly dashboard → Gate Activity')) +
+      '\n',
     );
     for (const entry of rejected) console.log(`  ${yellow('!')} ${dim(`${entry.path} (${entry.kind}) - the backend refused it, org policy not applied: ${entry.reason}`)}`);
     if (strictOutage) console.log(`  ${red('✗ Failing closed (--strict): backend unreachable or the credential was refused, org policy unverified.')}\n`);

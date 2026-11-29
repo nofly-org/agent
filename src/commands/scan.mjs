@@ -74,7 +74,7 @@ export async function cmdScan(flags) {
   }
 
   if (flags.report) {
-    await sendReport(cfg, assets, flags, { artifacts, capped, available });
+    await sendReport(cfg, assets, flags, { artifacts, capped, available, unreadStores });
     const packs = await syncRulePacks(resolveSettings(cfg)).catch((e) => ({ ok: false, error: e?.message ?? String(e) }));
     if (!flags.json) {
       console.log(packs.ok ? dim(`  Rule packs: ${packs.rules} rules in ${packs.packs} packs, issued ${packs.issuedAt}\n`) : yellow(`  ⚠ Rule packs not updated: ${packs.error}\n`));
@@ -108,6 +108,13 @@ export function fitReport(body, limit = MAX_REPORT_BYTES) {
   return size(fitted) <= limit ? { body: fitted, left: left.size } : null;
 }
 
+export function unreadStoreRows(stores) {
+  return (Array.isArray(stores) ? stores : [])
+    .filter((s) => s && typeof s.file === 'string' && s.file)
+    .slice(0, 50)
+    .map((s) => ({ file: s.file.slice(0, 400), state: String(s.state ?? 'unread').slice(0, 120), ...(s.osUser ? { osUser: String(s.osUser).slice(0, 120) } : {}) }));
+}
+
 async function sendReport(cfg, assets, flags, extra = {}) {
   const { apiKey, url } = resolveSettings(cfg);
   if (!apiKey) {
@@ -116,12 +123,14 @@ async function sendReport(cfg, assets, flags, extra = {}) {
   const artifacts = extra.artifacts ?? [];
   const capped = extra.capped ?? [];
   const available = extra.available ?? [];
+  const unreadMcpStores = unreadStoreRows(extra.unreadStores);
   const fitted = fitReport({
     machine: { ...machineInfo(cfg), scope: flags['all-users'] ? 'all-users' : 'user' },
     assets: maskDeep(assets),
     artifacts: maskDeep(artifacts),
     capped,
     available,
+    ...(unreadMcpStores.length ? { unreadMcpStores } : {}),
   });
   if (!fitted) {
     console.error(`  ${red('✗')} The inventory is larger than the server accepts in one report even without artifact contents - nothing was sent. Narrow it with --path <dir>.`);

@@ -110,11 +110,7 @@ function trackRequest(pending, message) {
   pending.set(JSON.stringify(message.id), { method: message.method, tool: message.params?.name, args: message.params?.arguments });
 }
 
-/**
- * ⚠ ONE MESSAGE AT A TIME, IN ORDER. A backend screen is async; handling the next
- * line while the previous one waits would let a later message overtake a refused
- * one, or a result arrive before the call it answers was judged.
- */
+
 function serial(handler, onError) {
   let chain = Promise.resolve();
   const push = (message, line) => {
@@ -133,11 +129,7 @@ function serial(handler, onError) {
   return push;
 }
 
-/**
- * ⚠ A SCREEN THAT THREW NEVER PASSES THE MESSAGE UNREAD, AND NEVER SWALLOWS IT.
- * A request gets an explicit refusal (the client is waiting on that id and would
- * hang); a notification, which nobody waits on, is passed through.
- */
+
 function refuseUnscreenedClient(server, child) {
   return (message, line) => {
     if (isObject(message) && 'id' in message && typeof message.method === 'string') {
@@ -160,10 +152,7 @@ function refuseUnscreenedServer(server, child) {
   };
 }
 
-/**
- * Judge one tool call or result: the backend in `backend` mode, the local rules in
- * `local` mode or when the backend cannot answer. Returns { blocked, label, via }.
- */
+
 async function judgeItem({ ctx, remote, local }) {
   if (ctx.mode === 'backend') {
     const d = await remote();
@@ -241,8 +230,6 @@ function listingTelemetry({ settings, server, agent, withheld, total }) {
 
 async function forwardResultMethod({ message, line, entry, server, ctx }) {
   const { method } = entry;
-  // ⚠ tools/call results are the injection channel that matters most, and they were
-  // never screened here - only resources/read, prompts/get and completions were.
   const verdict = method === 'tools/call'
     ? await judgeItem({
       ctx,

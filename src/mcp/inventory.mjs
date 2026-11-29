@@ -126,7 +126,7 @@ export async function assessMcpInventory(records, { url = null, offline = false,
   for (const rec of records) {
     const raw = rec[RAW];
     const pkg = rec.package;
-    const seed = pkg?.version ? knownVulnerable(pkg.ecosystem === 'pypi' ? 'python' : 'npm', pkg.name, pkg.version) : null;
+    const seed = pkg?.version ? knownVulnerable(pkg.ecosystem === 'pypi' ? 'python' : pkg.ecosystem, pkg.name, pkg.version) : null;
     rec.knownVulns = seed ? [{ ids: [seed.cve], severity: seed.severity, fixed: [lastFix(seed)].filter(Boolean), source: 'nofly' }] : [];
     rec.findings = gradeServer({ ...raw })
       .filter((f) => !(seed && f.title.includes(seed.cve)))

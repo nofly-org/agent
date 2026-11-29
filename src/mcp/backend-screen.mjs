@@ -5,31 +5,8 @@ import { detectEnv } from '../gate/environment.mjs';
 import { keyedFetch } from '../core/keyed-fetch.mjs';
 import { guardWait } from '../guard/options.mjs';
 
-/**
- * WHERE THE SHIM JUDGES A TOOL CALL AND ITS RESULT.
- *
- *   backend   Each call goes to /gate/tool-call and each result to /gate/tool-result -
- *             the same screens the HTTP MCP gateway and the coding-agent hooks use:
- *             the agent's tool policy, taint, steering, the org's own policies, and
- *             findings that land in the org. The local rules still run if the backend
- *             cannot be reached (and NOFLY_GUARD_STRICT refuses instead).
- *   local     The built-in on-machine rules only. Nothing about the call leaves the
- *             machine - for a user who does not want tool arguments or results sent.
- *
- * ⚠ LOCAL IS A REAL, WEAKER TIER, and it is chosen, never fallen into silently: no
- * tool policy, no taint, no steering, no org policies. The startup check and the
- * tool-list screen still ask the backend in both modes when the machine is enrolled.
- */
 export const SCREEN_MODES = ['backend', 'local'];
 
-/**
- * Precedence: the `--screen` flag written into the wrapped launch line, then
- * NOFLY_MCP_SCREEN, then `mcpScreen` in ~/.nofly/config.json, then the default.
- *
- * ⚠ THE DEFAULT FOLLOWS ENROLMENT: `backend` when this machine has a NoFly key and
- * URL, `local` when it has neither - there is nothing to send to. An unrecognised
- * value is refused loudly rather than read as either mode.
- */
 export function resolveScreenMode({ flag, env, config, enrolled }) {
   for (const [source, raw] of [['--screen', flag], ['NOFLY_MCP_SCREEN', env], ['mcpScreen', config]]) {
     if (raw === undefined || raw === null || raw === '') continue;
@@ -42,12 +19,7 @@ export function resolveScreenMode({ flag, env, config, enrolled }) {
   return { mode: enrolled ? 'backend' : 'local', source: 'default' };
 }
 
-/**
- * One id per shim process. ⚠ A client starts a stdio server once per session, so the
- * process lifetime IS the conversation - which is what taint needs: the secret read
- * on the third call and the upload on the fifth share it. NOFLY_SESSION_ID wins when
- * the launcher knows the real one.
- */
+
 export function shimSessionId(server) {
   return process.env.NOFLY_SESSION_ID || `mcp-shim:${String(server).slice(0, 60)}:${randomUUID()}`;
 }
@@ -75,7 +47,6 @@ async function post(settings, route, body, agentId) {
     });
     if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
     const decision = await response.json();
-    // ⚠ A 2xx without a decision is not a pass - it is a screen that did not answer.
     if (!['ALLOW', 'FLAG', 'BLOCK'].includes(decision?.decision)) throw new Error('response carried no decision');
     breakerReset();
     return decision;

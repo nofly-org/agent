@@ -54,7 +54,7 @@ export function mcpLookupId(server, name) {
   const toks = [server.command, ...(server.args || [])].filter(Boolean).map(String);
   for (const t of toks) {
     if (MCP_RUNNERS.has(t) || t.startsWith('-')) continue;
-    if (/^@?[\w][\w./-]*$/.test(t)) return t;
+    if (/^@?[\w][\w./-]*(?:@[\w.+~^-]+|==[\w.+!-]+)?$/.test(t)) return t;
   }
   return name;
 }

@@ -21,26 +21,13 @@ const readOr = (read, p) => {
 
 const readUtf8 = (p) => readRegularText(p);
 
-/** Every index at which `needle` occurs in `hay` (non-overlapping is not required - two overlapping hits are still two). */
 function occurrences(hay, needle, max = 3) {
   const out = [];
   for (let at = hay.indexOf(needle); at !== -1 && out.length < max; at = hay.indexOf(needle, at + 1)) out.push(at);
   return out;
 }
 
-/**
- * ⚠ THE VENDOR'S RULE, NOT A LOOSER ONE. Claude Code's Edit REFUSES an
- * `old_string` that occurs more than once unless `replace_all` is set; this
- * replaced the FIRST hit, so a rebuild could be sent for an edit the agent
- * would never apply - or, worse, for the wrong occurrence of a line that is in
- * the file twice (a multi-stage Dockerfile has two `USER` lines). Ambiguity is
- * `null`: nothing is sent and the server grades the fragment as a fragment.
- *
- * ⚠ CRLF: the editor matches an LF `old_string` against a CRLF file and keeps
- * the file's line endings (observed Claude Code behaviour; not a documented
- * contract). Tried only when the exact match fails, and the result is written
- * back with the file's own endings.
- */
+
 function replaceOnce(text, oldStr, newStr, all) {
   if (typeof oldStr !== 'string' || typeof newStr !== 'string') return null;
   if (oldStr === '') return text === '' ? newStr : null;
@@ -160,17 +147,7 @@ function insertAt(text, line, insert) {
   return lines.join('\n');
 }
 
-/**
- * Codex's patch envelope, parsed the way `apply_patch` reads it.
- *
- * ⚠ AN `@@` LINE IS AN ANCHOR, NOT DECORATION. `@@ FROM node:20 AS runtime`
- * says "the lines below are AFTER this one". Ignoring it and replacing the
- * first `USER node` in the file rebuilt the BUILD stage of a multi-stage
- * Dockerfile: the endpoint sent a file that ran as `node` for a patch that makes
- * the runtime stage run as root - a clean verdict for a refused change, and one
- * an agent can steer at will. Anchors are honoured in order; `*** End of File`
- * pins a hunk to the end; `*** Move to:` renames the result.
- */
+
 function parsePatch(patch) {
   const files = [];
   let cur = null;
@@ -206,7 +183,6 @@ function parsePatch(patch) {
     }
     if (raw.startsWith('@@')) {
       const anchor = raw.slice(2).trim();
-      // consecutive `@@` lines narrow the SAME hunk (`@@ class A` then `@@ def f`)
       const h = hunk && !hunk.before.length && !hunk.after.length ? hunk : newHunk();
       if (anchor) h.anchors.push(anchor);
       continue;
@@ -223,7 +199,6 @@ function parsePatch(patch) {
   return files;
 }
 
-/** `apply_patch`'s tolerance ladder: exact, then trailing whitespace, then both ends. */
 const LINE_EQ = [(a, b) => a === b, (a, b) => a.trimEnd() === b.trimEnd(), (a, b) => a.trim() === b.trim()];
 
 function seqAt(lines, seq, at, eq) {
@@ -232,13 +207,7 @@ function seqAt(lines, seq, at, eq) {
   return true;
 }
 
-/**
- * ⚠ UNIQUE AFTER THE ANCHOR, OR NOTHING. `apply_patch` itself takes the first
- * match past its cursor; this is stricter on purpose - a block that occurs
- * twice after its anchor is one where our cursor and Codex's could disagree,
- * and a rebuild of the wrong occurrence is graded as the truth. `null` here
- * means "send nothing": the server grades the fragment as a fragment.
- */
+
 function findBlock(lines, seq, from, eof, firstMatch = false) {
   for (const eq of LINE_EQ) {
     if (eof) {
@@ -267,7 +236,6 @@ function applyHunks(text, hunks, firstMatch = false) {
       cursor = at + 1;
     }
     if (!h.before.length) {
-      // a pure addition lands at the end of the file, as `apply_patch` places it
       lines.push(...h.after);
       cursor = lines.length;
       continue;
@@ -292,12 +260,7 @@ function resolveAgainst(p, cwd) {
   return path.isAbsolute(p) ? p : path.resolve(cwd || process.cwd(), p);
 }
 
-/**
- * VS Code's Copilot agent tools speak camelCase (`replace_string_in_file`
- * `{ filePath, oldString, newString }`, `insert_edit_into_file { filePath, code }`),
- * and were read as carrying no edit at all. Aliased onto the shapes below;
- * `code` is Copilot's "…existing code…" sketch - a FRAGMENT, never the file.
- */
+
 function aliasEditKeys(i) {
   if (typeof i.newString !== 'string' && typeof i.code !== 'string') return i;
   const out = { ...i };
@@ -310,7 +273,6 @@ function aliasEditKeys(i) {
 export function memoryWritesFor(tool, input, { cwd, read = readUtf8 } = {}) {
   const name = String(tool ?? '');
   const i = aliasEditKeys(input ?? {});
-
   const section = SECTION_TOOLS.find((s) => s.re.test(name));
   if (section) {
     const fact = typeof i.fact === 'string' ? i.fact : typeof i.content === 'string' ? i.content : null;
@@ -331,7 +293,6 @@ export function memoryWritesFor(tool, input, { cwd, read = readUtf8 } = {}) {
         out.push({ path: abs, name: f.path, content: f.lines.join('\n'), before: readOr(read, abs), basis: 'whole' });
         continue;
       }
-      // ⚠ `*** Move to:` - the result lands at the NEW path, and that is the file a rule must read.
       const dest = f.moveTo ?? f.path;
       const destAbs = resolveAgainst(dest, cwd);
       const current = readOr(read, abs);
@@ -359,14 +320,12 @@ export function memoryWritesFor(tool, input, { cwd, read = readUtf8 } = {}) {
   const claudeEdit = /^(?:Edit|MultiEdit)$/.test(name);
   const withLikely = (rows, likely) => (likely != null && rows.length ? rows.map((r) => ({ ...r, likely })) : rows);
   if (typeof i.new_string === 'string') {
-    // ⚠ An Edit with an empty `old_string` on a file that does not exist CREATES it with `new_string`.
     if (current == null && i.old_string === '') return whole(i.new_string);
     const next = current == null ? null : replaceOnce(current, i.old_string, i.new_string, !!i.replace_all);
     if (next != null) return whole(next);
     return withLikely(fragment(i.new_string), claudeEdit && current != null && !i.replace_all ? replaceCurly(current, i.old_string, i.new_string) : null);
   }
   if (Array.isArray(i.edits)) {
-    // ⚠ `oldText` / `newText` is the filesystem MCP server's `edit_file` shape.
     const oldOf = (e) => e?.old_string ?? e?.old_str ?? e?.oldText;
     const newOf = (e) => e?.new_string ?? e?.new_str ?? e?.newText;
     let next = current;
@@ -397,25 +356,6 @@ export function memoryWritesFor(tool, input, { cwd, read = readUtf8 } = {}) {
 
 export const MAX_POST_CONTENT = 1024 * 1024;
 const MAX_POST_FILES = 8;
-
-/**
- * THE FILE AS IT WILL BE AFTER THIS CALL, for every governed file it edits.
- *
- * ⚠ AN EDIT IS NOT THE FILE, and the server was grading it as one. An Edit of
- * `package.json` carries `"left-pad": "^1.0.0",` - no manifest, no subject; an
- * Edit deleting `USER node` from a Dockerfile carries an empty string - no
- * image, though the result now runs as root; three lines of a workflow report
- * `triggers: []`. `memoryWritesFor` already rebuilt the post-edit file for
- * memory stores; the same reconstruction now serves every path `keep` names
- * (the subject-bearing ones), and travels with the escalation as
- * `post_content`.
- *
- * ⚠ ONLY A CLEAN APPLY IS SENT. An edit whose `old_string` is not in the file,
- * a patch hunk that does not match, a file over 1 MiB, an unreadable file - all
- * send NOTHING, and the server grades the fragment as a fragment. A guessed
- * file would be graded as the truth.
- * ⚠ A write that already carries the whole file (`content`) is not re-sent.
- */
 export function postEditContents(tool, input, { cwd, read = readUtf8, keep = () => true } = {}) {
   const i = input ?? {};
   const name = String(tool ?? '');
@@ -428,7 +368,6 @@ export function postEditContents(tool, input, { cwd, read = readUtf8, keep = () 
   } else if (/^apply_patch$/i.test(name)) {
     return [];
   } else if (/^append$/i.test(String(i.mode ?? '')) && typeof i.content === 'string' && pathOf(i)) {
-    // ⚠ desktop-commander `write_file` with `mode: "append"` - the content is a TAIL, not the file.
     const target = resolveAgainst(pathOf(i), cwd);
     const current = readOr(read, target);
     writes = current == null ? [] : [{ path: target, content: `${current}${i.content}`, before: current, basis: 'whole' }];

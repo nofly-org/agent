@@ -82,9 +82,9 @@ runs:
         if [ "$NOFLY_ACTION_FAIL_ON_FLAG" = "true" ] && [[ " ${argv[*]} " != *" --strict "* ]]; then
           argv+=("--strict")
         fi
-        # The CLI was published as @shomra/agent before the rename; older versions live only there.
+        # The CLI was published as @nofly/agent before the rename; older versions live only there.
         pkg="@nofly/agent"
-        npm view "${pkg}@${NOFLY_ACTION_VERSION}" version >/dev/null 2>&1 || pkg="@shomra/agent"
+        npm view "${pkg}@${NOFLY_ACTION_VERSION}" version >/dev/null 2>&1 || pkg="@nofly/agent"
         set +e
         npx --yes "${pkg}@${NOFLY_ACTION_VERSION}" "${argv[@]}"
         code=$?

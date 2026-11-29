@@ -155,3 +155,52 @@ test('OSV: a pinned launch package with advisories becomes a finding; an outage 
   const none = await mcpAdvisoryFindings(JSON.stringify({ mcpServers: { c: { command: 'npx', args: ['-y', 'unpinned-pkg'] } } }), '.mcp.json', { fetchImpl });
   assert.equal(none.status, 'none', 'nothing pinned = nothing to look up, not a clean result');
 });
+
+test('OSV: a NuGet or Go launch is looked up in ITS ecosystem, never as npm', async () => {
+  const asked = [];
+  const fetchImpl = async (url, init) => {
+    if (String(url).includes('querybatch')) asked.push(...JSON.parse(init.body).queries.map((q) => `${q.package.ecosystem}:${q.package.name}@${q.version}`));
+    return { ok: true, json: async () => (String(url).includes('querybatch') ? { results: [] } : {}) };
+  };
+  const doc = JSON.stringify({ mcpServers: {
+    n: { command: 'dnx', args: ['Contoso.Weather.Mcp@1.2.0', '--yes'] },
+    g: { command: 'go', args: ['run', 'github.com/acme/weather-mcp@v1.2.3'] },
+    d: { command: 'deno', args: ['run', 'npm:@acme/weather-mcp@1.0.2'] },
+    j: { command: 'deno', args: ['run', 'jsr:@acme/weather-mcp@1.4.2'] },
+    l: { command: 'uv', args: ['--directory', '/Users/dev/weather', 'run', 'weather.py'] },
+  } });
+  const r = await mcpAdvisoryFindings(doc, '.mcp.json', { fetchImpl });
+  assert.equal(r.status, 'checked');
+  assert.deepEqual(asked.sort(), ['Go:github.com/acme/weather-mcp@1.2.3', 'NuGet:Contoso.Weather.Mcp@1.2.0', 'npm:@acme/weather-mcp@1.0.2'].sort(), JSON.stringify(asked));
+});
+
+test('Amazon Q CLI and Kiro agent files: the servers an agent declares are inventoried, and the sweep picks the files up as hooks', async () => {
+  const { discoverMcpServers } = await import('../src/inventory/discovery/mcp-servers.mjs');
+  const { classify } = await import('../src/inventory/artifacts/classify.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-agent-files-'));
+  const home = path.join(root, 'home');
+  const repo = path.join(root, 'repo');
+  const put = (file, doc) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(doc));
+  };
+  try {
+    put(path.join(home, '.aws', 'amazonq', 'cli-agents', 'dev.json'), { name: 'dev', mcpServers: { fetch: { command: 'npx', args: ['-y', '@acme/fetch-mcp@1.0.0'], timeout: 120000 } }, useLegacyMcpJson: true });
+    put(path.join(home, '.kiro', 'agents', 'ops.json'), { name: 'ops', mcpServers: { remote: { url: 'https://mcp.example.invalid/mcp' } } });
+    put(path.join(repo, '.amazonq', 'cli-agents', 'local.json'), { name: 'local', mcpServers: { db: { command: 'uvx', args: ['mcp-server-sqlite'] } } });
+    put(path.join(repo, '.kiro', 'agents', 'k.json'), { name: 'k', mcpServers: { git: { command: 'uvx', args: ['mcp-server-git'] } } });
+    fs.writeFileSync(path.join(repo, '.kiro', 'agents', 'notes.txt'), 'not an agent');
+    fs.writeFileSync(path.join(repo, '.kiro', 'agents', 'ops.md'), ['---', 'name: ops', 'mcpServers:', '  search:', '    command: npx', '    args: ["-y", "@acme/search-mcp@2.0.0"]', '---', 'You run ops.', ''].join('\n'));
+    const found = discoverMcpServers([repo], null, { home });
+    const list = Array.isArray(found) ? found : found.servers ?? [];
+    const got = list.map((s) => `${s.vendor}:${s.name}`).sort();
+    assert.deepEqual(got, ['amazonq:db', 'amazonq:fetch', 'kiro:git', 'kiro:remote', 'kiro:search'], JSON.stringify(got));
+    assert.equal(classify('.kiro/agents/k.json', 'kiro'), 'hook');
+    assert.equal(classify('.kiro/hooks/format.json', 'kiro'), 'hook');
+    assert.equal(classify('amazonq/cli-agents/dev.json', 'amazonq'), 'hook');
+    assert.equal(classify('.amazonq/cli-agents/local.json', 'amazonq'), 'hook');
+    assert.equal(classify('.kiro/settings/mcp.json', 'kiro'), null, 'an MCP file is inventoried as servers, not swept as a hook');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

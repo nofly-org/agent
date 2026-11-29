@@ -64,7 +64,7 @@ export function forwardHeaders(incoming, { apiKey, actor, machineId, sessionId, 
   return headers;
 }
 
-export class BodyTooLarge extends Error {}
+export class BodyTooLarge extends Error { }
 
 export async function readBody(request, limit = MAX_BODY_BYTES) {
   const chunks = [];
@@ -112,7 +112,7 @@ async function relayResponse(upstream, response) {
     if (!dropped.has(name)) headers[name] = value;
   }
   response.once('close', () => {
-    if (!response.writableFinished) upstream.body?.cancel?.().catch(() => {});
+    if (!response.writableFinished) upstream.body?.cancel?.().catch(() => { });
   });
   response.writeHead(upstream.status, headers);
   await streamUpstreamBody(upstream, response);
@@ -121,8 +121,8 @@ async function relayResponse(upstream, response) {
 
 export function containRequestErrors(handler) {
   return async (request, response) => {
-    request.on('error', () => {});
-    response.on('error', () => {});
+    request.on('error', () => { });
+    response.on('error', () => { });
     try {
       await handler(request, response);
     } catch (error) {

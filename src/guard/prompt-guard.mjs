@@ -13,7 +13,7 @@ import { stoppedNote } from './emit.mjs';
 import { readHookPayload as readPayload } from './payload.mjs';
 import { refusalText, rejectionDetail } from './identity-refusal.mjs';
 
-export const PROMPT_HOOK_AGENTS = new Set(['claude', 'cursor', 'codex', 'gemini', 'qwen-code']);
+export const PROMPT_HOOK_AGENTS = new Set(['claude', 'cursor', 'codex', 'gemini', 'qwen-code', 'qoder', 'droid', 'kimi']);
 
 function normalizePromptInput(agent, payload) {
   const p = payload || {};
@@ -40,7 +40,15 @@ function emitPromptDeny(agent, reason, stopped) {
     process.stdout.write(JSON.stringify({ decision: 'deny', reason: stopped ? `${stopped} ${reason}` : reason }));
     process.exit(0);
   }
-  if (stopped && (agent === 'claude' || agent === 'codex' || !agent)) {
+  if (agent === 'qoder') {
+    process.stdout.write(JSON.stringify({ ...(stopped ? { continue: false, stopReason: stopped } : {}), decision: 'deny', reason }));
+    process.exit(0);
+  }
+  if (agent === 'kimi') {
+    process.stderr.write(stopped ? `${stopped} ${reason}` : reason);
+    process.exit(2);
+  }
+  if (stopped && (agent === 'claude' || agent === 'codex' || agent === 'droid' || !agent)) {
     process.stdout.write(JSON.stringify({ continue: false, stopReason: stopped, decision: 'block', reason }));
     process.exit(0);
   }

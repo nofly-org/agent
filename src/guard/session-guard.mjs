@@ -46,13 +46,6 @@ async function reachable(url) {
   }
 }
 
-/**
- * ⚠ THE ONE THING A CLOUD SESSION CAN TELL YOU IS THAT IT STARTED. Everything
- * downstream - the tool guard, the gap ledger, the enforcement record - needs
- * egress the container may not have, and the container is reclaimed either way.
- * So this runs first, says out loud what is and is not enforcing, and never
- * blocks: a session that refuses to start is a control nobody keeps installed.
- */
 function hookPayload() {
   return readPayload() ?? {};
 }

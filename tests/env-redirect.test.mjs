@@ -50,3 +50,15 @@ test('classifyPair ignores what it cannot parse and keys it does not own', () =>
   assert.equal(classifyPair('PATH', '/usr/bin'), null);
   assert.equal(classifyPair('NODE_TLS_REJECT_UNAUTHORIZED', '1'), null);
 });
+
+test('trust downgrades are reported by key and kind - the shared table, no value on the wire', () => {
+  assert.deepEqual(classifyPair('npm_config_strict_ssl', 'false'), { key: 'npm_config_strict_ssl', kind: 'tls-off' });
+  assert.deepEqual(classifyPair('GOSUMDB', 'off'), { kind: 'env-trust', key: 'GOSUMDB', trust: 'integrity-off' });
+  assert.deepEqual(classifyPair('NUGET_PLUGIN_PATHS', '/tmp/p/plugin.dll'), { kind: 'env-trust', key: 'NUGET_PLUGIN_PATHS', trust: 'plugin-path', writable: true });
+  assert.equal(classifyPair('GOPRIVATE', 'github.com/acme/*'), null);
+  assert.equal(classifyPair('NODE_EXTRA_CA_CERTS', '/etc/ssl/certs/corp.pem'), null);
+  const inherited = readEnvRedirects('claude-code', tmp, { GOSUMDB: 'off', NODE_EXTRA_CA_CERTS: '/tmp/ca.pem', HOME: '/home/u' }).filter((r) => r.scope === 'process');
+  assert.ok(inherited.some((r) => r.key === 'GOSUMDB' && r.trust === 'integrity-off'), JSON.stringify(inherited));
+  assert.ok(inherited.some((r) => r.key === 'NODE_EXTRA_CA_CERTS' && r.trust === 'ca-trust'), JSON.stringify(inherited));
+  assert.ok(!JSON.stringify(inherited).includes('/tmp/'), 'the value never leaves');
+});

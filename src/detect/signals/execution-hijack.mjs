@@ -88,6 +88,28 @@ function hijackPathShadow(value) {
   };
 }
 
+const HIJACK_SEARCH_PATHS = [
+  { keys: ['PYTHONPATH'], governs: 'every Python import, and the sitecustomize module Python loads at every start,', severity: 'CRITICAL' },
+  { keys: ['LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'DYLD_FRAMEWORK_PATH'], governs: 'every shared library a dynamically linked process loads', severity: 'CRITICAL' },
+  { keys: ['PERL5LIB', 'PERLLIB'], governs: 'every Perl module a script uses', severity: 'CRITICAL' },
+  { keys: ['RUBYLIB'], governs: 'every Ruby require, starting with rubygems at every start,', severity: 'CRITICAL' },
+  { keys: ['NODE_PATH'], governs: 'every Node require the project does not resolve from its own node_modules', severity: 'HIGH' },
+];
+const HIJACK_WINDOWS_TEMP = /^(?:%TEMP%|%TMP%|\$env:TE?MP\b|[a-z]:[\\/]users[\\/][^\\/]+[\\/]appdata[\\/]local[\\/]temp(?:[\\/]|$)|[a-z]:[\\/]windows[\\/]temp(?:[\\/]|$))/i;
+
+export function searchPathShadow(key, value) {
+  const rule = HIJACK_SEARCH_PATHS.find((s) => s.keys.includes(key));
+  if (!rule) return null;
+  const v = hijackUnquote(value).trim();
+  const entries = (v.includes(';') || /^[a-z]:[\\/]/i.test(v) ? v.split(';') : v.split(':')).map((p) => p.trim()).filter(Boolean).slice(0, 32);
+  const entry = entries.find((e) => HIJACK_WORLD_WRITABLE.test(` ${e.endsWith('/') ? e : `${e}/`}`) || HIJACK_WINDOWS_TEMP.test(e));
+  if (!entry) return null;
+  return {
+    vector: 'path-shadow', key, governs: rule.governs.replace(/,$/, ''), severity: rule.severity, value: entry,
+    detail: `${key} puts "${entry}" on the search path for ${rule.governs.replace(/,$/, '')}. Anyone on this machine can write there, so a file with the right name in that folder runs in place of the real one - no command ever names it.`,
+  };
+}
+
 export function detectExecutionHijack(command) {
   const text = String(command ?? '');
   if (!text.trim()) return [];
@@ -98,6 +120,11 @@ export function detectExecutionHijack(command) {
     if (key === 'PATH') {
       const p = hijackPathShadow(m[2] ?? '');
       if (p) out.push(p);
+      continue;
+    }
+    const shadow = searchPathShadow(key, m[2] ?? '');
+    if (shadow) {
+      out.push(shadow);
       continue;
     }
     const loader = HIJACK_LOADERS.find((l) => l.keys.includes(key));

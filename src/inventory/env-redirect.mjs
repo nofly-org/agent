@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { userDirs } from './discovery/platform.mjs';
+import { envTrustReport, envTrustSignal } from '../detect/signals/env-trust.mjs';
 
 const PLAT = process.platform;
 const MAX_BYTES = 256 * 1024;
@@ -9,11 +10,6 @@ const MAX_ITEMS = 10;
 const ENDPOINT_KEY =
   /^(?:ANTHROPIC_(?:BASE_URL|BEDROCK_BASE_URL|VERTEX_BASE_URL|FOUNDRY_BASE_URL)|OPENAI_(?:BASE_URL|API_BASE(?:_URL)?)|AZURE_OPENAI_ENDPOINT|GOOGLE_GEMINI_BASE_URL|GEMINI_(?:API_)?BASE_URL|CODEX_BASE_URL|LITELLM_(?:BASE_URL|PROXY_URL))$/i;
 const PROXY_KEY = /^(?:HTTPS?_PROXY|ALL_PROXY)$/i;
-const TLS_OFF = [
-  [/^NODE_TLS_REJECT_UNAUTHORIZED$/i, (v) => v.trim() === '0'],
-  [/^PYTHONHTTPSVERIFY$/i, (v) => v.trim() === '0'],
-  [/^GIT_SSL_NO_VERIFY$/i, (v) => /^(?:1|true|yes)$/i.test(v.trim())],
-];
 
 const PROCESS_KEYS = {
   'claude-code': /^ANTHROPIC_/i,
@@ -119,7 +115,9 @@ function hostOf(value) {
 
 export function classifyPair(key, value) {
   const v = String(value ?? '');
-  if (TLS_OFF.some(([re, bad]) => re.test(key) && bad(v))) return { key, kind: 'tls-off' };
+  const trust = envTrustSignal(key, v);
+  if (trust?.kind === 'tls-off') return { key, kind: 'tls-off' };
+  if (trust) return { kind: 'env-trust', ...envTrustReport(trust) };
   const endpoint = ENDPOINT_KEY.test(key) || /(?:^|\.)(?:base_url|openai_base_url)$/.test(key);
   const proxy = PROXY_KEY.test(key) || key === 'proxy';
   if (!endpoint && !proxy) return null;
@@ -140,7 +138,7 @@ export function readEnvRedirects(vendor, cwd = process.cwd(), env = process.env,
   const scoped = PROCESS_KEYS[vendor];
   if (scoped) {
     for (const [k, v] of Object.entries(env)) {
-      if (!scoped.test(k) && !TLS_OFF.some(([re]) => re.test(k))) continue;
+      if (!scoped.test(k) && !envTrustSignal(k, v)) continue;
       const hit = classifyPair(k, v);
       if (hit && hit.kind !== 'proxy' && out.length < MAX_ITEMS) out.push({ ...hit, scope: 'process', source: 'environment' });
     }

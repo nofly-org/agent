@@ -1,4 +1,4 @@
-import { gradeMcpDocument, knownVulnerable, launchPull } from './mcp-config.mjs';
+import { OSV_LAUNCH_ECOSYSTEM, gradeMcpDocument, knownVulnerable, launchPull } from './mcp-config.mjs';
 
 const OSV_BATCH = 'https://api.osv.dev/v1/querybatch';
 const OSV_VULN = 'https://api.osv.dev/v1/vulns/';
@@ -61,7 +61,7 @@ export async function packageAdvisories(pulls, { fetchImpl = globalThis.fetch, t
   if (todo.length) {
     let batch;
     try {
-      batch = await postJson(OSV_BATCH, { queries: todo.map(([, p]) => ({ package: { ecosystem: p.ecosystem === 'pypi' ? 'PyPI' : 'npm', name: p.name }, version: p.version })) }, fetchImpl, timeoutMs);
+      batch = await postJson(OSV_BATCH, { queries: todo.map(([, p]) => ({ package: { ecosystem: OSV_LAUNCH_ECOSYSTEM[p.ecosystem] ?? p.ecosystem, name: p.name }, version: p.version })) }, fetchImpl, timeoutMs);
     } catch {
       return { status: 'unavailable', checked: 0, advisories: new Map() };
     }
@@ -100,7 +100,7 @@ export async function mcpAdvisoryFindings(content, path = '', opts = {}) {
     if (s.disabled) continue;
     const p = launchPull(s.command, s.args);
     if (!p?.version) continue;
-    if (knownVulnerable(p.ecosystem === 'pypi' ? 'python' : 'npm', p.name, p.version)) continue; // the seed row already says it
+    if (knownVulnerable(p.ecosystem === 'pypi' ? 'python' : p.ecosystem, p.name, p.version)) continue; // the seed row already says it
     const key = advisoryKey(p);
     const slot = wanted.get(key) ?? { ...p, servers: [] };
     slot.servers.push(s.name);

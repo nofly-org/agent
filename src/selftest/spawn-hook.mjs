@@ -5,21 +5,6 @@ import { VENDOR_TOOLS } from '../agents/vendor-tools.mjs';
 import { clampInt } from '../core/numbers.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
-/**
- *  THE INSTALLED HOOK, SPAWNED THE WAY THE VENDOR SPAWNS IT.
- *
- * Every vendor runs its hook as a COMMAND STRING through a shell, with the
- * payload on stdin. Calling `cmdToolGuard` in-process instead would skip the
- * command string in the settings file - which is the part that goes stale, names
- * a checkout that no longer exists, or resolves through an npm version nobody
- * published - and would report a healthy hook on a machine where the agent's own
- * spawn fails silently.
- *
- * ⚠ ONLY OUR OWN ENTRY IS EVER SPAWNED. The command comes out of a settings file
- * that anything on this machine can write, so it is matched against the NoFly
- * tool-guard pattern first. A self-test that executed whatever the settings file
- * said would be a local privilege escalation wearing a test's clothes.
- */
 
 export function isNoFlyToolGuard(command) {
   return noflyHookRe('tool-guard').test(String(command ?? ''));

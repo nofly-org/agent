@@ -6,6 +6,7 @@ export const NPM_AGENT_PACKAGES = {
   'claude-code': '@anthropic-ai/claude-code',
   codex: '@openai/codex',
   gemini: '@google/gemini-cli',
+  qoder: '@qoder-ai/qodercli',
 };
 
 export const OLLAMA_PACKAGE = { ecosystem: 'go', name: 'github.com/ollama/ollama' };

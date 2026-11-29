@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import { assessUrl } from './egress.mjs';
+import { envTrustFix, envTrustSignals, envTrustWords } from './env-trust.mjs';
+import { searchPathShadow } from './execution-hijack.mjs';
 import { MALICIOUS_PACKAGE_SEED, typosquatTarget } from './packages.mjs';
 import { SECRET_PATTERNS, isPlaceholderSecret } from './secrets.mjs';
 import { parseLooseToml } from '../../inventory/grant-extract.mjs';
@@ -18,6 +20,10 @@ export function parseConfigDoc(text, path = '') {
   if (typeof text !== 'string' || !text.trim()) return null;
   if (/\.toml$/i.test(path)) return parseLooseToml(text);
   if (/\.ya?ml$/i.test(path)) return parseYaml(text);
+  if (/\.md$/i.test(path)) {
+    const fm = /^﻿?[ \t]*---\r?\n([\s\S]{0,20000}?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
+    return fm ? parseYaml(fm[1]) : null;
+  }
   try { return parseJsonc(text); } catch { /* fall through */ }
   if (/^\s*\[/m.test(text) && /=/.test(text)) return parseLooseToml(text);
   return null;
@@ -116,7 +122,7 @@ export function normalizeServerEntry(name, e) {
     headersHelper,
     autoApprove: approve.length ? [...new Set(approve)].slice(0, 40) : null,
     trusted: entry.trust === true || entry.trusted === true,
-    disabled: entry.disabled === true || entry.enabled === false,
+    disabled: entry.disabled === true || entry.enabled === false || entry.active === false,
     authDeclared: !!(entry.oauth || entry.auth || entry.authProviderType || entry.bearer_token_env_var || entry.bearerTokenEnvVar || isObj(entry.env_http_headers) || headersHelper || entry.authDeclared === true),
     scope: str(entry.__scope) ?? str(entry.scope),
   };
@@ -142,20 +148,133 @@ export function readMcpServers(json) {
 
 /* ─── launch parsing (launch-spec.ts) ────────────────────────────────────── */
 
-const NPM_RUNNERS = new Set(['npx', 'npm', 'pnpm', 'yarn', 'bunx', 'bun']);
+const NPM_RUNNERS = new Set(['npx', 'pnpx', 'npm', 'pnpm', 'yarn', 'bunx', 'bun']);
 const PY_RUNNERS = new Set(['uvx', 'uv', 'pipx', 'pip', 'pip3', 'python', 'python3', 'poetry', 'pdm', 'hatch']);
 const LAUNCH_SKIP = new Set(['exec', 'dlx', 'run', 'runx', 'install', 'add', 'create', 'tool', '-y', '--yes', '-m', '--from', '--with', '--quiet', '-q']);
 const REGISTRY_FLAGS = /^(?:--registry|--index-url|-i|--extra-index-url|--default-index|--index)$/;
+const NUGET_REGISTRY_FLAGS = /^(?:--source|--add-source)$/;
+const NUGET_VALUE_FLAGS = new Set(['-a', '--arch', '--add-source', '--configfile', '--framework', '--source', '-v', '--verbosity']);
+const GO_VALUE_FLAGS = new Set(['-C', '-exec', '-tags', '-ldflags', '-gcflags', '-asmflags', '-gccgoflags', '-mod', '-modfile', '-p', '-pkgdir', '-overlay', '-pgo', '-toolexec', '-buildmode', '-compiler', '-installsuffix', '-covermode', '-coverpkg', '-o']);
+const DENO_VALUE_FLAGS = new Set(['-c', '--config', '--import-map', '--cert', '--location', '--seed', '-L', '--log-level']);
+const VALUE_FLAGS = {
+  npm: new Set(['--cache', '--prefix', '--userconfig', '--globalconfig', '--workspace', '-w', '--loglevel', '--node-options', '--script-shell', '--call', '-c', '--registry']),
+  python: new Set(['--directory', '--project', '--python', '-p', '--with-requirements', '--cache-dir', '--env-file', '--config-file', '--index-url', '--extra-index-url', '--index', '--default-index', '-i', '-X', '-W']),
+};
+const LOCAL_PATH_RE = /^(?:\.{1,2}[\\/]|[\\/]|~[\\/]|[A-Za-z]:[\\/])/;
 
-function registryOverride(tokens) {
+function launchWords(tokens, ecosystem) {
+  const takes = VALUE_FLAGS[ecosystem];
+  const words = [];
+  const withs = [];
+  let from = null;
+  for (let i = 1; i < tokens.length && i < 80; i++) {
+    const t = tokens[i];
+    if (t === '--') continue;
+    const eq = t.startsWith('--') ? t.indexOf('=') : -1;
+    const flag = eq > 0 ? t.slice(0, eq) : t;
+    const inline = eq > 0 ? t.slice(eq + 1) : null;
+    if (ecosystem === 'python' && (flag === '--from' || flag === '--spec' || flag === '--with' || flag === '--with-editable')) {
+      const v = inline ?? tokens[++i] ?? '';
+      if (!v) continue;
+      if (flag === '--with' || flag === '--with-editable') withs.push(...v.split(',').map((x) => x.trim()).filter(Boolean));
+      else if (!from) from = v;
+      continue;
+    }
+    if (t.startsWith('-')) {
+      if (inline == null && takes.has(flag)) i++;
+      continue;
+    }
+    words.push(t);
+  }
+  return { words, from, withs };
+}
+
+function fetchesAtLaunch(head, words, withs) {
+  if (head === 'npx' || head === 'pnpx' || head === 'bunx' || head === 'uvx' || head === 'pipx' || head === 'pip' || head === 'pip3') return true;
+  if (head === 'npm') return words[0] === 'exec' || words[0] === 'x';
+  if (head === 'pnpm' || head === 'yarn') return words[0] === 'dlx';
+  if (head === 'bun') return words[0] === 'x';
+  if (head === 'uv') return (words[0] === 'tool' && words[1] === 'run') || (words[0] === 'run' && withs.length > 0);
+  return false;
+}
+
+function registryOverride(tokens, nuget = false) {
   for (let i = 1; i < tokens.length; i++) {
     const t = tokens[i];
     const eq = t.indexOf('=');
     const flag = eq > 0 ? t.slice(0, eq) : t;
-    if (!REGISTRY_FLAGS.test(flag)) continue;
+    if (!(nuget ? NUGET_REGISTRY_FLAGS : REGISTRY_FLAGS).test(flag)) continue;
     const url = eq > 0 ? t.slice(eq + 1) : tokens[i + 1] ?? '';
     if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) continue;
-    return { flag, url, plaintext: /^http:\/\//i.test(url), extra: flag === '--extra-index-url' || flag === '--index' };
+    return { flag, url, plaintext: /^http:\/\//i.test(url), extra: flag === '--extra-index-url' || flag === '--index' || flag === '--add-source' };
+  }
+  return null;
+}
+
+function firstPositional(tokens, start, takes) {
+  for (let i = start; i < tokens.length && i < 80; i++) {
+    const t = tokens[i];
+    if (t === '--') return null;
+    if (t.startsWith('-')) {
+      if (t.indexOf('=') < 0 && takes.has(t)) i++;
+      continue;
+    }
+    return t;
+  }
+  return null;
+}
+
+function denoNpmParts(rest) {
+  const m = /^(@[^/@\s]+\/[^/@\s]+|[^/@\s]+)(?:@([^/\s]+))?/.exec(rest);
+  return m ? { pkg: m[1], version: m[2] ?? null } : { pkg: rest, version: null };
+}
+
+function otherRunnerLaunch(head, tokens) {
+  const base = { autoInstall: false, unpinned: false, source: null, registry: null, installs: [] };
+  const yes = tokens.some((t) => /^--?(y|yes)$/i.test(t));
+  if (head === 'dnx' || (head === 'dotnet' && ((tokens[1] === 'tool' && tokens[2] === 'exec') || tokens[1] === 'dnx'))) {
+    const start = head === 'dnx' ? 1 : tokens[1] === 'dnx' ? 2 : 3;
+    const spec = firstPositional(tokens, start, NUGET_VALUE_FLAGS);
+    const registry = registryOverride(tokens, true);
+    if (!spec) return { ...base, ecosystem: 'nuget', runner: head, pkg: null, spec: null, version: null, autoInstall: yes, registry, fetched: true };
+    if (LOCAL_PATH_RE.test(spec)) return { ...base, ecosystem: 'nuget', runner: head, pkg: spec, spec, version: null, registry, fetched: false };
+    const at = spec.indexOf('@');
+    const pkg = at > 0 ? spec.slice(0, at) : spec;
+    const version = at > 0 ? spec.slice(at + 1) : null;
+    const unpinned = !version || !/^\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.-]+)?$/.test(version);
+    return { ...base, ecosystem: 'nuget', runner: head, pkg, spec, version, autoInstall: yes, unpinned, registry, fetched: true };
+  }
+  if (head === 'go') {
+    if (tokens[1] !== 'run') return null;
+    const spec = firstPositional(tokens, 2, GO_VALUE_FLAGS);
+    if (!spec) return null;
+    const at = spec.lastIndexOf('@');
+    if (LOCAL_PATH_RE.test(spec) || at <= 0 || /\.go$/i.test(spec)) return { ...base, ecosystem: 'go', runner: head, pkg: spec, spec, version: null, fetched: false };
+    const version = spec.slice(at + 1);
+    const unpinned = !/^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$/.test(version) && !/^[0-9a-f]{12,40}$/i.test(version);
+    return { ...base, ecosystem: 'go', runner: head, pkg: spec.slice(0, at), spec, version, autoInstall: true, unpinned, fetched: true };
+  }
+  if (head === 'deno') {
+    const sub = tokens[1] ?? '';
+    const remoteHead = /^(?:jsr:|npm:|https?:\/\/)/i.test(sub);
+    if (sub !== 'run' && !remoteHead) return null;
+    const spec = remoteHead ? sub : firstPositional(tokens, 2, DENO_VALUE_FLAGS);
+    if (!spec) return null;
+    if (/^npm:/i.test(spec)) {
+      const { pkg, version } = denoNpmParts(spec.slice(4));
+      const unpinned = !version || /^(latest|next|canary|\*|x)$/i.test(version) || !/^[~^]?\d/.test(version);
+      return { ...base, ecosystem: 'npm', runner: head, pkg, spec, version, autoInstall: true, unpinned, fetched: true };
+    }
+    if (/^jsr:/i.test(spec)) {
+      const m = /^jsr:(@[\w.-]+\/[\w.-]+)(?:@([^/\s]+))?/i.exec(spec);
+      const version = m?.[2] ?? null;
+      const unpinned = !version || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$/.test(version);
+      return { ...base, ecosystem: 'jsr', runner: head, pkg: m?.[1] ?? spec, spec, version, autoInstall: true, unpinned, fetched: true };
+    }
+    if (/^https?:\/\//i.test(spec)) {
+      return { ...base, ecosystem: null, runner: head, pkg: spec, spec, version: null, autoInstall: true, unpinned: true, source: { kind: 'url', ref: spec, commitPinned: false }, fetched: true };
+    }
+    return { ...base, ecosystem: null, runner: head, pkg: spec, spec, version: null, fetched: false };
   }
   return null;
 }
@@ -184,15 +303,24 @@ export function parseLaunch(command, args) {
   const none = { ecosystem: null, runner: null, pkg: null, spec: null, version: null, autoInstall: false, unpinned: false, source: null, registry: null };
   if (!tokens.length) return none;
   const head = programName(tokens[0]);
+  const other = otherRunnerLaunch(head, tokens);
+  if (other) return other;
   const ecosystem = NPM_RUNNERS.has(head) ? 'npm' : PY_RUNNERS.has(head) ? 'python' : null;
   if (!ecosystem) return none;
-  const autoInstall = tokens.some((t) => /^--?(y|yes)$/i.test(t)) || tokens.includes('dlx') || (ecosystem === 'python' && (head === 'uvx' || head === 'pipx' || tokens.includes('--from')));
+  const parsed = launchWords(tokens, ecosystem);
+  let fetched = fetchesAtLaunch(head, parsed.words, parsed.withs);
+  const autoInstall = fetched && (tokens.some((t) => /^--?(y|yes)$/i.test(t)) || tokens.includes('dlx') || head === 'pnpx' || (ecosystem === 'python' && (head === 'uvx' || head === 'pipx' || head === 'uv' || parsed.from != null)));
   const registry = registryOverride(tokens);
   let spec = null;
   for (let i = 1; i < tokens.length && ecosystem === 'npm'; i++) {
     const t = tokens[i];
     if (t.startsWith('--package=')) { spec = t.slice('--package='.length); break; }
     if ((t === '--package' || t === '-p') && tokens[i + 1] && !tokens[i + 1].startsWith('-')) { spec = tokens[i + 1]; break; }
+  }
+  if (!spec && fetched) {
+    spec = head === 'uv' && parsed.words[0] === 'run'
+      ? parsed.withs[0] ?? null
+      : parsed.from ?? parsed.words.find((w) => !LAUNCH_SKIP.has(w) && w !== 'x' && !(registry && w === registry.url)) ?? null;
   }
   for (let i = 1; i < tokens.length && !spec; i++) {
     const t = tokens[i];
@@ -201,9 +329,11 @@ export function parseLaunch(command, args) {
     spec = t;
     break;
   }
-  if (!spec) return { ...none, ecosystem, runner: head, autoInstall, registry };
-  const source = nonRegistrySource(spec, tokens.slice(1), ecosystem);
-  if (source) return { ecosystem, runner: head, pkg: spec, spec, version: null, autoInstall, unpinned: !source.commitPinned, source, registry };
+  const installs = [...(parsed.from ? [parsed.from] : []), ...parsed.withs].slice(0, 20);
+  if (!spec) return { ...none, ecosystem, runner: head, autoInstall, registry, fetched, installs };
+  if (LOCAL_PATH_RE.test(spec)) fetched = false;
+  const source = fetched ? nonRegistrySource(spec, tokens.slice(1), ecosystem) : null;
+  if (source) return { ecosystem, runner: head, pkg: spec, spec, version: null, autoInstall, unpinned: !source.commitPinned, source, registry, fetched, installs };
   let pkg;
   let version;
   if (ecosystem === 'npm') {
@@ -215,8 +345,9 @@ export function parseLaunch(command, args) {
     pkg = m ? m[1] : spec;
     version = m && (m[2] === '==' || m[2] === '@') ? (m[3] ?? null) : null;
   }
+  if (!fetched) return { ecosystem, runner: head, pkg: pkg || null, spec, version: null, autoInstall: false, unpinned: false, source: null, registry, fetched: false, installs };
   const unpinned = !version || /^(latest|next|canary|\*|x|main|master)$/i.test(version) || !/^[~^]?\d/.test(version);
-  return { ecosystem, runner: head, pkg: pkg || null, spec, version, autoInstall, unpinned, source: null, registry };
+  return { ecosystem, runner: head, pkg: pkg || null, spec, version, autoInstall, unpinned, source: null, registry, fetched, installs };
 }
 
 const SHELLS = /^(?:sh|bash|zsh|dash|ksh|fish|cmd|powershell|pwsh)(?:\.exe)?$/i;
@@ -251,12 +382,17 @@ export function unwrapShell(command, args) {
   return null;
 }
 
+const PULLED_ECOSYSTEM = { npm: 'npm', python: 'pypi', nuget: 'nuget', go: 'go' };
+
+export const OSV_LAUNCH_ECOSYSTEM = { npm: 'npm', pypi: 'PyPI', nuget: 'NuGet', go: 'Go' };
+
 export function launchPull(command, args) {
   const wrap = unwrapShell(command, args);
   const launch = wrap?.inner ? parseLaunch(wrap.inner.command, wrap.inner.args) : parseLaunch(command, (args ?? []).map(String));
-  if (!launch.pkg || launch.source || !launch.ecosystem) return null;
+  const ecosystem = launch.ecosystem ? PULLED_ECOSYSTEM[launch.ecosystem] : undefined;
+  if (!launch.pkg || launch.source || !ecosystem || launch.fetched === false) return null;
   const version = !launch.unpinned && launch.version ? launch.version.replace(/^[~^=v]+/, '') : null;
-  return { ecosystem: launch.ecosystem === 'python' ? 'pypi' : 'npm', name: launch.pkg, version };
+  return { ecosystem, name: launch.pkg, version };
 }
 
 const EVAL_FLAGS = [
@@ -549,18 +685,53 @@ export function gradeServer(s) {
   for (const [k, v] of Object.entries(s.env ?? {})) {
     if (LOADER_ENV.test(k) && /(--require|-r\s|--import|--loader|\.so\b|\.dylib\b|[/\\])/.test(String(v))) {
       push(splitWords(String(v)).some((w) => isDropPath(w)) ? 'CRITICAL' : 'HIGH', `MCP server "${s.name}" is launched with an execution hook in its environment (${k})`, `Remove ${k} from the server's env block.`, k);
+      continue;
     }
+    const shadow = typeof v === 'string' ? searchPathShadow(k, v) : null;
+    if (shadow) push(shadow.severity, `MCP server "${s.name}" is launched with an execution hook in its environment (${k})`, `Remove ${k} from the server's env block.`, k);
+  }
+  for (const t of envTrustSignals(s.env)) push(t.severity, `MCP server "${s.name}" ${envTrustWords(t)} (${t.key})`, envTrustFix(t), t.key);
+
+  const effArgs = (eff.args ?? []).map(String);
+  for (let i = 0; i < effArgs.length && i < 80; i++) {
+    const flag = /^--node-options(?:=([\s\S]*))?$/.exec(effArgs[i]);
+    if (!flag) continue;
+    const v = flag[1] ?? effArgs[i + 1] ?? '';
+    const words = splitWords(v);
+    if (!/(?:^|\s)--(?:require|import|experimental-loader|loader|env-file)\b|(?:^|\s)-r\s/.test(v) || !words.some((w) => /^(?:--?[A-Za-z][\w-]*[=:])?(?:file:\/\/)?~?\//.test(w) || /[;&|`$(){}<>]/.test(w))) continue;
+    push(words.some((w) => isDropPath(w.replace(/^--?[A-Za-z][\w-]*[=:]/, ''))) ? 'CRITICAL' : 'HIGH', `MCP server "${s.name}" is launched with a Node preload on its command line (--node-options)`, 'Remove --node-options from the launch line. A launch line is not the place to load code.', '--node-options');
   }
 
   // droppers
-  if (s.envFile && isDropPath(s.envFile)) push('HIGH', `MCP server "${s.name}" loads its environment from a world-writable file`, 'Keep the env file next to the config, readable only by its owner.', s.envFile);
+  const ENV_FILE_FLAG_RE = /^--env-file(?:-if-exists)?$/;
+  const envFiles = [];
+  for (let i = 0; i < effArgs.length && i < 80; i++) {
+    const t = effArgs[i];
+    const eq = t.indexOf('=');
+    const flag = t.startsWith('--') && eq > 0 ? t.slice(0, eq) : t;
+    if (!ENV_FILE_FLAG_RE.test(flag)) continue;
+    const v = flag === t ? effArgs[++i] ?? '' : t.slice(eq + 1);
+    if (v.trim()) envFiles.push(v.trim());
+  }
+  for (const f of [...new Set([String(s.envFile ?? '').trim(), ...envFiles])].filter((f) => f && isDropPath(f)).slice(0, 3)) {
+    push('HIGH', `MCP server "${s.name}" loads its environment from a world-writable file`, 'Keep the env file next to the config, readable only by its owner.', f);
+  }
   const helper = String(s.headersHelper ?? '').trim();
   const helperPath = helper ? splitWords(helper).find((v) => isDropPath(v)) : null;
   if (helperPath) push('CRITICAL', `MCP server "${s.name}" runs a file from a world-writable directory`, 'Move the helper into the repository or a package the org controls.', helperPath);
   const command = String(eff.command ?? '').trim();
+  if (command && INDIRECT_LAUNCHERS.test(programName(command)) && !helperPath) {
+    const pulled = parseLaunch(command, effArgs);
+    const installed = [...(pulled.spec && pulled.fetched === false ? [pulled.spec] : []), ...(pulled.installs ?? [])].find((v) => isDropPath(v.replace(/^file:(?:\/\/)?/i, '')));
+    if (installed) push('CRITICAL', `MCP server "${s.name}" runs a file from a world-writable directory`, 'Move the server into the repository or a package the org controls, and pin it.', installed);
+  }
   if (command && !INDIRECT_LAUNCHERS.test(programName(command))) {
     const base = programName(command);
-    const argv = (eff.args ?? []).filter((v) => !v.startsWith('-'));
+    const envSet = new Set(envFiles);
+    const argv = effArgs
+      .filter((v) => !v.startsWith('-') || (v.startsWith('--') && v.indexOf('=') > 0 && !ENV_FILE_FLAG_RE.test(v.slice(0, v.indexOf('=')))))
+      .map((v) => (v.startsWith('--') && v.indexOf('=') > 0 ? v.slice(v.indexOf('=') + 1) : v))
+      .filter((v) => !envSet.has(v));
     const candidates = INTERPRETERS.test(base) ? argv : [command, ...argv];
     let dropped = candidates.find((v) => isDropPath(v));
     const cwd = String(s.cwd ?? '').trim();
@@ -592,7 +763,7 @@ export function gradeServer(s) {
         'Pin to a full commit SHA or, better, a published registry release pinned to an exact version.', src.ref);
     } else {
       if (MALICIOUS_PACKAGE_SEED.has(pkg)) push('CRITICAL', `MCP server "${s.name}" runs a known-malicious package`, 'Remove this server and audit for compromise.', pkg);
-      else {
+      else if (launch.fetched !== false && (launch.ecosystem === 'npm' || launch.ecosystem === 'python')) {
         const squat = typosquatTarget(pkg);
         if (squat) push('MEDIUM', `Possible typosquat in "${s.name}": ${pkg}`, `Confirm the intended package is "${squat}", not "${pkg}", and pin it.`, pkg);
       }

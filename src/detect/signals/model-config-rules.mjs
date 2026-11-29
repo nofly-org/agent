@@ -9,6 +9,7 @@ import { inspectText } from './inspect-shim.mjs';
                
                   
                      
+                 
                 
             
             
@@ -50,6 +51,14 @@ const HF_JSON = new Set([
 const TOKENIZER_JSON = new Set(['tokenizer_config.json', 'special_tokens_map.json', 'tokenizer.json', 'added_tokens.json']);
 const VLLM_KEYS = ['tensor-parallel-size', 'tensor_parallel_size', 'gpu-memory-utilization', 'gpu_memory_utilization', 'max-model-len', 'max_model_len', 'served-model-name', 'served_model_name', 'trust-remote-code', 'enable-lora', 'kv-transfer-config', 'allowed-local-media-path'];
 const TORCHSERVE_KEYS = /^\s*(?:inference_address|management_address|metrics_address|model_store|load_models|allowed_urls|disable_token_authorization)\s*=/m;
+const SHARD_INDEX_RE = /\.index\.json$/;
+const CANDIDATE_JSON = new Set(['adapter_config.json', 'model_index.json', 'modules.json', ...TOKENIZER_JSON, ...HF_JSON]);
+
+export function isModelConfigCandidate(path        )          {
+  const b = base(path);
+  const lower = b.toLowerCase();
+  return CANDIDATE_JSON.has(lower) || SHARD_INDEX_RE.test(lower) || lower === 'mlmodel' || lower === 'config.pbtxt' || lower.endsWith('.properties') || lower === 'bentofile.yaml' || lower === 'bentofile.yml';
+}
 
 export function modelConfigFormat(path        , text                           )                           {
   const b = base(path);
@@ -57,6 +66,7 @@ export function modelConfigFormat(path        , text                           )
   const t = String(text ?? '');
   if (!t.trim()) return null;
   if (lower === 'adapter_config.json') return 'peft-adapter';
+  if (SHARD_INDEX_RE.test(lower) && /"weight_map"\s*:/.test(t)) return 'shard-index';
   if (lower === 'model_index.json' && /"_class_name"/.test(t)) return 'diffusers-index';
   if (lower === 'modules.json' && /"type"\s*:\s*"/.test(t) && /"path"\s*:/.test(t)) return 'st-modules';
   if (TOKENIZER_JSON.has(lower)) return 'tokenizer';
@@ -279,6 +289,57 @@ function peftFindings(doc     , file        )                       {
       detail: `\`base_model_name_or_path: ${baseModel}\` with no \`revision\`: loading the adapter pulls whatever that repo holds today - including an auto_map, a pickle or a chat template that were not there when the adapter was reviewed.`,
       remediation: 'Set `revision` to the reviewed base-model commit.',
       evidence: { baseModel, file },
+    });
+  }
+  return out;
+}
+
+const MAX_SHARDS_READ = 4096;
+const TORCH_FAMILY_INDEX = /(?:\.safetensors|\.bin|\.pt|\.pth)\.index\.json$/i;
+const PICKLE_SHARD = /\.(?:bin|pt|pth|ckpt|pkl|pickle)$/i;
+
+function shardEscapes(name        )          {
+  const n = name.replace(/\\/g, '/');
+  return n.startsWith('/') || /^[a-z]:\//i.test(n) || n.split('/').some((seg) => seg === '..');
+}
+
+function shardIndexFindings(doc     , file        )                       {
+  const map = isObj(doc) && isObj(doc.weight_map) ? doc.weight_map : null;
+  if (!map) return [];
+  const shards = [...new Set(Object.values(map).filter((v)              => typeof v === 'string' && !!v.trim()))].slice(0, MAX_SHARDS_READ);
+  const torchFamily = TORCH_FAMILY_INDEX.test(file);
+  const unpickled = (s        ) => (torchFamily ? !/\.(?:safetensors|gguf)$/i.test(s) : PICKLE_SHARD.test(s));
+  const quote = (xs          ) => xs.slice(0, 3).map((s) => `\`${s.slice(0, 120)}\``).join(', ');
+  const out                       = [];
+  const escaped = shards.filter(shardEscapes);
+  if (escaped.length) {
+    const viaPickle = escaped.filter(unpickled);
+    out.push({
+      ruleId: 'model_config.shard_path_escape',
+      cls: viaPickle.length ? 'SANDBOX' : 'INSECURE_CONFIG',
+      severity: viaPickle.length ? 'CRITICAL' : 'HIGH',
+      cwe: 'CWE-22',
+      anchor: escaped[0],
+      title: `Weight index loads a shard from outside the checkpoint (${escaped[0].slice(0, 80)})`,
+      detail:
+        `${file} maps weights to ${escaped.length} shard${escaped.length === 1 ? '' : 's'} named by an absolute or parent-relative path (${quote(escaped)}). transformers and diffusers join each weight_map value onto the model folder, so loading this checkpoint from a local copy reads a file no scan of this checkpoint saw${viaPickle.length ? ', and opens it with torch.load, which unpickles it' : ''}.`,
+      remediation: 'Do not load this checkpoint. A shard index names files beside it; restore the upstream index, whose values are bare shard file names.',
+      evidence: { shards: escaped.slice(0, 8), unpickled: viaPickle.slice(0, 8), file },
+    });
+  }
+  const disguised = /\.safetensors\.index\.json$/i.test(file) ? shards.filter((s) => !shardEscapes(s) && unpickled(s)) : [];
+  if (disguised.length) {
+    out.push({
+      ruleId: 'model_config.shard_pickle_loader',
+      cls: 'SANDBOX',
+      severity: 'HIGH',
+      cwe: 'CWE-502',
+      anchor: disguised[0],
+      title: `Safetensors index routes shards to the pickle loader (${disguised[0].slice(0, 80)})`,
+      detail:
+        `${file} presents this checkpoint as safetensors, and ${disguised.length} shard${disguised.length === 1 ? '' : 's'} it names ${disguised.length === 1 ? 'is' : 'are'} not safetensors (${quote(disguised)}). The loader picks each shard's reader by its file extension, so ${disguised.length === 1 ? 'that shard is' : 'those shards are'} opened with torch.load, which unpickles ${disguised.length === 1 ? 'it' : 'them'} - the safetensors name on the repository is not what runs.`,
+      remediation: 'Convert the listed shards to safetensors, or treat the checkpoint as a pickle checkpoint and load it only after every shard is scanned.',
+      evidence: { shards: disguised.slice(0, 8), file },
     });
   }
   return out;
@@ -697,6 +758,7 @@ export function gradeModelConfig(path        , text                           , 
     case 'tokenizer': out.push(...tokenizerFindings(doc, file), ...targetFindings(doc, file, { inWeightsConfig: true })); break;
     case 'peft-adapter': out.push(...peftFindings(doc, file), ...targetFindings(doc, file, { inWeightsConfig: true })); break;
     case 'diffusers-index': out.push(...diffusersFindings(doc, file)); break;
+    case 'shard-index': out.push(...shardIndexFindings(doc, file)); break;
     case 'st-modules': out.push(...stModulesFindings(doc, file)); break;
     case 'mlflow': out.push(...mlflowFindings(doc, file)); break;
     case 'triton': out.push(...tritonFindings(t, file)); break;
@@ -714,6 +776,6 @@ export function gradeModelConfig(path        , text                           , 
 export function hasModelConfigSignal(path        , text                           )          {
   const fmt = modelConfigFormat(path, text);
   if (!fmt) return false;
-  if (fmt !== 'hf-config' && fmt !== 'tokenizer') return true;
+  if (fmt !== 'hf-config' && fmt !== 'tokenizer' && fmt !== 'shard-index') return true;
   return gradeModelConfig(path, text, fmt).length > 0;
 }

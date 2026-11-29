@@ -8,6 +8,7 @@ import { locate } from './agentic-shim.mjs';
 const BYPASS_RULES                                                               = [
   { re: /--dangerously-skip-permissions\b/, label: 'claude --dangerously-skip-permissions', severity: 'HIGH' },
   { re: /--permission-mode[= ]+['"]?bypassPermissions\b/i, label: 'claude --permission-mode bypassPermissions', severity: 'HIGH' },
+  { re: /--permission-mode[= ]+['"]?bypass_permissions\b/i, label: 'qodercli --permission-mode bypass_permissions', severity: 'HIGH' },
   { re: /--dangerously-bypass-approvals-and-sandbox\b/, label: 'codex --dangerously-bypass-approvals-and-sandbox', severity: 'HIGH' },
   { re: /(?:--sandbox|(?:^|\s)-s)[= ]+['"]?danger-full-access\b|\bsandbox\s*[:=]\s*['"]?danger-full-access\b/im, label: 'sandbox danger-full-access', severity: 'HIGH' },
   { re: /\bsafety-strategy\s*[:=]\s*['"]?unsafe\b/i, label: 'codex-action safety-strategy: unsafe', severity: 'HIGH' },

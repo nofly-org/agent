@@ -92,7 +92,7 @@ test('⚠ the committed hook pins a version and never says latest', () => {
 
 test('a global hook keeps the fast absolute path', () => {
   const local = hookCommand('tool-guard --agent claude');
-  assert.ok(local.includes(process.execPath));
+  assert.ok(local.replace(/\\/g, '/').includes(process.execPath.replace(/\\/g, '/')), local);
   assert.ok(!local.includes('npx'));
 });
 

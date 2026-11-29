@@ -549,3 +549,32 @@ test('a sub-agent start reaches the guard on Claude Code, and an older install i
   const after = group.matcher;
   assert.ok(matcherCovers(after, 'Task', 'Task') && matcherCovers(after, 'Agent', 'Agent'), `widened matcher covers sub-agent starts: ${after}`);
 });
+
+test('a Droid guard that hooks.json shadows is reported as never running', () => {
+  const factory = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-droid-static-')), '.factory');
+  fs.mkdirSync(factory);
+  const guard = { hooks: [{ type: 'command', command: 'npx -y @nofly/agent@1.0.0 tool-guard --agent droid' }] };
+  const settings = path.join(factory, 'settings.json');
+  fs.writeFileSync(settings, JSON.stringify({ hooks: { PreToolUse: [guard] } }));
+  const live = hookEntries('droid', settings);
+  assert.equal(live.length, 1);
+  assert.equal(live[0].legacy, undefined);
+  fs.writeFileSync(path.join(factory, 'hooks.json'), JSON.stringify({ PreToolUse: [{ hooks: [{ type: 'command', command: './lint.sh' }] }] }));
+  assert.match(hookEntries('droid', settings)[0].legacy, /hooks\.json/, 'hooks.json defines the event, so the settings.json copy never runs');
+  fs.writeFileSync(path.join(factory, 'hooks.json'), JSON.stringify({ PreToolUse: [guard] }));
+  assert.equal(hookEntries('droid', path.join(factory, 'hooks.json')).length, 1, 'a guard in hooks.json is read from its event map');
+});
+
+test('a Crush guard is read from a crushrc hook line and from crush.json', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-crush-static-'));
+  const rc = path.join(dir, '.crushrc');
+  fs.writeFileSync(rc, "permissions allow view\nhook add PreToolUse --name nofly-tool-guard --timeout 30 --command 'npx -y @nofly/agent@1.0.0 tool-guard --agent crush'\n");
+  const fromRc = hookEntries('crush', rc);
+  assert.equal(fromRc.length, 1);
+  assert.equal(fromRc[0].matcher, '', 'no matcher means every tool');
+  const json = path.join(dir, 'crush.json');
+  fs.writeFileSync(json, JSON.stringify({ hooks: { PreToolUse: [{ matcher: '^bash$', command: 'npx -y @nofly/agent@1.0.0 tool-guard --agent crush' }] } }));
+  const fromJson = hookEntries('crush', json);
+  assert.equal(fromJson.length, 1);
+  assert.equal(fromJson[0].matcher, '^bash$');
+});

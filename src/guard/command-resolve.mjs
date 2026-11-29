@@ -37,11 +37,7 @@ function inlineAssignments(command) {
   return { vars, rest };
 }
 
-/**
- * ⚠ A VARIABLE NOBODY DEFINED STAYS LITERAL AND IS REPORTED UNRESOLVED. Letting
- * it fall through to the empty string is how `rm -rf $DIR/` becomes `rm -rf /`
- * and gets screened as the second one. Absence is reported, never substituted.
- */
+
 function substitute(text, vars, env, unresolved) {
   let room = MAX_RESOLVED - text.length;
   let cut = false;
@@ -80,16 +76,7 @@ function isExecutable(file, statSync) {
   }
 }
 
-/**
- * PATH as the shell running the command splits it.
- *
- * ⚠ The commands screened here are shell text - bash, or Git Bash on Windows -
- * where `PATH=/tmp/bin:$PATH` is colon-separated. Splitting on the HOST's
- * delimiter read that on Windows as one directory named `/tmp/bin:/usr/bin`, so
- * the shadowing binary the prefix planted was never found and the report named
- * nothing. A `$PATH` substituted from a Windows environment adds `;` and drive
- * letters, so: split on `;`, and on `:` except the one after a drive letter.
- */
+
 function pathEntries(value) {
   const out = [];
   let cur = '';
@@ -116,7 +103,6 @@ function locate(word, effectivePath, cwd, statSync) {
     return isExecutable(abs, statSync) ? abs : null;
   }
   for (const dir of pathEntries(effectivePath)) {
-    // A relative entry (`.`, `bin`) is relative to where the COMMAND runs - which is how it shadows.
     const at = flavour(dir).isAbsolute(dir) ? dir : flavour(base).join(base, dir);
     const candidate = flavour(at).join(at, word);
     if (isExecutable(candidate, statSync)) return candidate;
@@ -124,19 +110,7 @@ function locate(word, effectivePath, cwd, statSync) {
   return null;
 }
 
-/**
- * What this command's indirection points at, resolved from the environment and
- * the filesystem this machine actually has - the two things the server does not
- * hold and no pattern can recover from the string.
- *
- *  IT NEVER EXECUTES ANYTHING. `$(…)` and backticks are REPORTED unresolved,
- * never evaluated: running attacker-influenced text in order to screen it is the
- * vulnerability, not the control. Same reason the scanner resolves an MCP source
- * without launching it.
- *
- * ⚠ The result CLEARS NOTHING server-side. It is evidence the backend screens
- * with the same detectors it ran on the literal text, and it may only ever add.
- */
+
 export function resolveCommand(command, opts = {}) {
   const cmd = typeof command === 'string' ? command.slice(0, MAX_LEN) : '';
   if (!cmd.trim()) return null;

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { NOFLY_ANY_HOOK_RE, noflyHookRe } from './hook-command.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
+import { kimiHome } from '../inventory/discovery/platform.mjs';
 
 export const CLINE_EVENTS = { PreToolUse: 'tool-guard', PostToolUse: 'result-guard' };
 
@@ -63,6 +64,11 @@ function hookFileCandidates(agent) {
     case 'cline': return [...clineHookDirs(true), ...clineHookDirs(false)].flatMap((d) => Object.keys(CLINE_EVENTS).map((e) => path.join(d, e)));
     case 'aider': return [path.join(home, '.aider.conf.yml'), path.join(cwd, '.aider.conf.yml')];
     case 'qwen-code': return [path.join(home, '.qwen', 'settings.json'), path.join(cwd, '.qwen', 'settings.json')];
+    case 'qoder': return [path.join(home, '.qoder', 'settings.json'), path.join(cwd, '.qoder', 'settings.json')];
+    case 'antigravity': return [path.join(home, '.gemini', 'config', 'hooks.json'), path.join(cwd, '.agents', 'hooks.json')];
+    case 'droid': return [path.join(home, '.factory'), path.join(cwd, '.factory')].flatMap((d) => ['settings.local.json', 'hooks.json', 'settings.json'].map((f) => path.join(d, f)));
+    case 'kimi': return [path.join(kimiHome(home, true), 'config.toml')];
+    case 'crush': return [path.join(home, '.config', 'crush', 'crushrc'), path.join(home, '.config', 'crush', 'crush.json'), ...['.crushrc', 'crushrc', 'crush.json', '.crush.json'].map((f) => path.join(cwd, f))];
     case 'augment': return [path.join(home, '.augment', 'settings.json'), path.join(cwd, '.augment', 'settings.json')];
     case 'kiro': return [path.join(home, '.kiro', 'hooks', 'nofly.json'), path.join(cwd, '.kiro', 'hooks', 'nofly.json')];
     case 'goose': return [path.join(home, '.agents', 'plugins', 'nofly', 'hooks', 'hooks.json'), path.join(cwd, '.agents', 'plugins', 'nofly', 'hooks', 'hooks.json')];

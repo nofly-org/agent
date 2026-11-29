@@ -1,12 +1,3 @@
-/**
- * WHICH TEXT IS THE COMMAND, AND WHICH TEXT IS THE PATCH - one place for both
- * `classify.mjs` (the send decision) and `memory-write.mjs` (the post-edit
- * rebuild), so the two can never disagree about what a call carries. Mirrors
- * the server's `argvCommand` / `shellCommandText` / `patchPayloadOf`
- * (`subject-wiring.ts`); the backend's `test/gate/subject-wiring-bench` runs
- * both on the same inputs.
- */
-
 const SHELL_BIN = /^(?:.*[\\/])?(?:(?:ba|z|da|k|fi|a)?sh|pwsh|powershell|cmd)(?:\.exe)?$/i;
 const POSIX_SCRIPT_FLAG = /^-[a-z]*c[a-z]*$/;
 const REST_SCRIPT_FLAG = /^(?:\/[ck]|-command|-c)$/i;
@@ -16,11 +7,6 @@ function quoteArg(a) {
   return /[\s'"\\$`|&;<>()*?!#~{}[\]]/.test(a) ? `'${a.split("'").join("'\\''")}'` : a;
 }
 
-/**
- * ⚠ AN ARGV IS NOT A COMMAND LINE. Codex sends `["bash","-lc","npm i x"]`;
- * joined with spaces the installer became an argument of `bash`. The script a
- * shell is told to run IS the command; any other argv is re-quoted.
- */
 export function argvCommand(argv) {
   const a = (Array.isArray(argv) ? argv : []).filter((x) => typeof x === 'string' || typeof x === 'number').map(String);
   if (!a.length) return '';
@@ -50,11 +36,7 @@ export function shellCommandOf(input = {}) {
   return Array.isArray(i.argv) ? argvCommand(i.argv) : '';
 }
 
-/**
- * ⚠ `apply_patch <<'EOF' … EOF` INSIDE A SHELL SCRIPT IS A PATCH TOO. Codex
- * runs `bash -lc "apply_patch <<'EOF' …"` as often as it sends the argv form,
- * and only argv[0] was recognised - the heredoc patch reached nobody.
- */
+
 export function heredocPatch(script) {
   const s = String(script ?? '');
   const m = /(?:^|[\s;&|(])apply_patch\s+<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\2[ \t]*(?:\r?\n|$)/.exec(s);
@@ -65,10 +47,6 @@ export function heredocPatch(script) {
 
 const isApplyPatchArgv = (argv) => Array.isArray(argv) && /(?:^|[\\/])apply_patch$/.test(String(argv[0] ?? '')) && typeof argv[1] === 'string';
 
-/**
- * Codex's patch in every shape it arrives in: `{ patch }`, `{ input }`, argv
- * `["apply_patch", "<patch>"]`, a heredoc in a shell script, or a unified diff.
- */
 export function patchTextOf(tool, input = {}) {
   const i = input ?? {};
   if (typeof i.patch === 'string') return i.patch;

@@ -15,24 +15,6 @@ import { OK_STATES, STATE, assessCanary, exitCodeFor, expectsEscalation, rollUpV
 import { environmentChecks, installedVendors, staticCheck } from '../selftest/static-checks.mjs';
 import { runCanary } from '../selftest/spawn-hook.mjs';
 
-/**
- *  THE ONE THING A SERVER-SIDE SIMULATION CANNOT PROVE: that this machine's
- * agents actually reach the policy.
- *
- * A rule can be live, correct and tested on the server while every call on this
- * laptop walks past it - because the matcher in a settings file does not name
- * the vendor's shell tool, because the hook command points at a checkout that
- * was deleted, because the payload shape this vendor sends is unwrapped into
- * nothing. None of that is visible from the server: a machine whose hook never
- * fires and a machine whose agents are idle send exactly the same thing, which
- * is nothing.
- *
- * So this drives the REAL install - the command string out of the vendor's own
- * settings file, the payload shape the vendor really posts - and reports what
- * happened to each canary, including the cases where deciding locally was the
- * right answer.
- */
-
 const STATE_ICON = {
   pass: green('✓'),
   escalated: green('✓'),
@@ -53,11 +35,7 @@ function toolOf(payload) {
   return payload.tool_name ?? payload.toolName ?? null;
 }
 
-/**
- * The installed entry the vendor itself would run for this call.
- * ⚠ No entry means the call never reaches the hook - the same hole the static
- * matcher check reports, observed a second way.
- */
+
 export function entryForCanary(vendor, installs, payload) {
   const event = eventOf(vendor, payload);
   const tool = toolOf(payload);
@@ -162,12 +140,6 @@ export async function cmdSelftest(flags = {}) {
       const started = await startSession(url, apiKey, machineInfo(cfg), vendors);
       if (!started?.nonce || !started?.marker) throw new Error('the server did not issue a self-test nonce (an older backend)');
       session = started;
-      /**
-       * ⚠ The hook decides what to escalate against the set it has CACHED, so the
-       * expectation is computed against the same value - refreshed here from the
-       * answer the server just gave, which is what any escalation would have
-       * refreshed it with anyway.
-       */
       if (Array.isArray(started.subjectTypes)) rememberSubjectTypes(started.subjectTypes, { url });
     } catch (e) {
       liveError = e?.message ?? String(e);
@@ -238,7 +210,6 @@ export async function cmdSelftest(flags = {}) {
   console.log(dim('  Whether this machine\'s agents actually put their tool calls in front of your policy.\n'));
 
   for (const r of env) console.log(`  ${r.ok ? green('✓') : yellow('!')} ${String(r.label).padEnd(22)} ${dim(r.detail)}`);
-  /** ⚠ Said ONCE, not per agent: a machine that could not reach the server proved nothing anywhere, and repeating it per row buries the readings that ARE evidence. */
   if (!session) console.log(`  ${yellow('!')} ${'Live canaries'.padEnd(22)} ${dim(`not run (${liveError}) - the static reading below is all that was measured`)}`);
 
   if (!results.length) {

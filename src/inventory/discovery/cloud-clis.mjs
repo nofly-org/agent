@@ -4,47 +4,15 @@ import { parseYaml } from '../../core/yaml-lite.mjs';
 import { exists, firstExisting, readJson, readText } from './fs-read.mjs';
 import { userDirs } from './platform.mjs';
 
-/**
- * WHAT THIS MACHINE IS LOGGED INTO.
- *
- *  THE ASSET IS THE AMBIENT CREDENTIAL, NOT THE BINARY. "az is installed" is
- * worth nothing. "az on this host is authenticated as `sp-jamesr-automation`
- * against subscription `prod-01`" is the whole finding, because an agent with a
- * shell on this host inherits exactly that - a reach nothing in the agent's own
- * policy granted, that YOUR credential rotation does not touch, and that
- * SUSPENDING THE AGENT DOES NOT REVOKE.
- *
- *  NOTHING HERE EXECUTES A COMMAND. `az account show` would be the obvious
- * way and it is the wrong one: spawning cloud CLIs on a customer's machine is
- * slow, can trigger interactive re-auth, and can itself mint or refresh tokens -
- * a collector that changes the estate it measures. Every fact below is read out
- * of a config file the CLI already wrote.
- *
- *  AND IT NEVER READS SECRET MATERIAL. `~/.aws/credentials` holds
- * `aws_secret_access_key`; `gh` holds an OAuth token; gcloud's `credentials.db`
- * holds refresh tokens. This parses the IDENTITY-BEARING keys only and is
- * written so a secret cannot reach the payload even by accident - see
- * `SECRET_KEYS` and the profile-name-only parse of the credentials file.
- */
-
-/**
- * Keys that carry secret material. A parser that meets one drops the VALUE and
- * keeps only the fact that it was present.
- *
- * ⚠ Presence is a finding ("this host holds a long-lived key"); the value is
- * never ours to move.
- */
 const SECRET_KEYS =
   /^(aws_secret_access_key|aws_session_token|password|client_secret|oauth_token|token|refresh_token|access_token|private_key|id_token)$/i;
 
-/** ⚠ The one place a value is allowed to leave this file. */
 function safeValue(key, value) {
   if (SECRET_KEYS.test(String(key ?? '').trim())) return null;
   const v = String(value ?? '').trim();
   return v.length > 200 ? v.slice(0, 200) : v;
 }
 
-/** A minimal INI reader - `~/.aws/config` and `~/.aws/credentials`. */
 function parseIni(text) {
   const out = {};
   let section = '';
@@ -62,8 +30,6 @@ function parseIni(text) {
     const key = line.slice(0, eq).trim();
     const value = safeValue(key, line.slice(eq + 1));
     out[section] = out[section] ?? {};
-    // ⚠ The KEY is kept even when the value is dropped, so "this profile has a
-    // long-lived secret key" survives without the key itself.
     out[section][key] = value;
   }
   return out;
@@ -107,20 +73,6 @@ function listDir(dir) {
   }
 }
 
-/**
- * EVERY VENDOR THIS FILE CAN EMIT, DECLARED IN ONE PLACE.
- *
- *  THE VENDOR VOCABULARY IS A GATED SURFACE. `vendor-vocabulary-bench`
- * greps the agent for `vendor: '…'` and requires every slug to land in exactly
- * one bucket, so a new vendor fails loudly instead of arriving unclassified.
- * Most vendors here are passed POSITIONALLY to `asset()`, which that grep cannot
- * see - so it caught four of the twenty and stayed silent about the rest. This
- * list exists so the gate sees ALL of them.
- *
- * ⚠ THESE ARE NOT AI VENDORS. They answer "what is this host logged into",
- * not "which AI destination does this org use" - see `CLOUD_PLATFORM_VENDORS`
- * on the backend, the bucket that says so.
- */
 export const CLOUD_CLI_VENDORS = [
   { vendor: '1password' }, { vendor: 'aws' }, { vendor: 'azure' }, { vendor: 'cargo' },
   { vendor: 'databricks' }, { vendor: 'digitalocean' }, { vendor: 'docker' }, { vendor: 'env' },
@@ -138,10 +90,7 @@ const asset = (name, vendor, identifier, metadata) => ({
   metadata: { category: 'cloud-cli', ...metadata },
 });
 
-/**
- * Azure. `azureProfile.json` names every subscription the CLI is logged into
- * AND the principal it authenticated as - `user` or `servicePrincipal`.
- */
+
 function azure(HOME, own) {
   const file = path.join(envPath(own, 'AZURE_CONFIG_DIR') || path.join(HOME, '.azure'), 'azureProfile.json');
   if (!exists(file)) return [];
@@ -153,8 +102,6 @@ function azure(HOME, own) {
     asset('Azure CLI', 'azure', `${file}#${s.id ?? s.name ?? ''}`, {
       provider: 'azure',
       principal: s?.user?.name ?? null,
-      // ⚠ `servicePrincipal` is the one that matters most: it is a NON-HUMAN
-      // credential sitting on a developer's laptop, and nobody is prompted.
       principalType: s?.user?.type ?? null,
       account: s?.name ?? null,
       accountId: s?.id ?? null,
@@ -202,17 +149,11 @@ function aws(HOME, own) {
       ssoStartUrl,
       sourceProfile: c.source_profile ?? null,
       ssoSession: c.sso_session ?? null,
-      /*
-       * ⚠ A LONG-LIVED STATIC KEY, reported as a PRESENCE and never as a value.
-       * It is the worst shape on this list: no expiry, no device binding, and
-       * an agent with a shell reads it as easily as the CLI does.
-       */
       hasStaticKey: Object.prototype.hasOwnProperty.call(k, 'aws_access_key_id'),
     });
   });
 }
 
-/** Google Cloud. The active account and project out of the config file. */
 function gcp(HOME, APPDATA, own) {
   const dir = firstExisting([envPath(own, 'CLOUDSDK_CONFIG'), path.join(APPDATA, 'gcloud'), path.join(HOME, '.config', 'gcloud')]);
   if (!dir) return [];
@@ -223,12 +164,6 @@ function gcp(HOME, APPDATA, own) {
     .map((n) => n.slice(7))
     .sort((a, b) => Number(b === active) - Number(a === active) || a.localeCompare(b))
     .slice(0, 10);
-  /*
-   *  `gcp`, NOT `google`. The shadow-AI vocabulary aliases `google` to
-   * `google-ai`, so emitting it here would have turned "this host has gcloud
-   * logged in" into "this org uses Google AI" - an AI-usage claim manufactured
-   * from a cloud CLI that has never served a token.
-   */
   return names.map((name) => {
     const file = path.join(cfgDir, `config_${name}`);
     const core = parseIni(readText(file) ?? '').core ?? {};
@@ -243,10 +178,6 @@ function gcp(HOME, APPDATA, own) {
   });
 }
 
-/**
- * Kubernetes. The CURRENT context is the one a bare `kubectl` acts on, which is
- * the only one an agent reaches without naming anything.
- */
 const KUBE_STATIC_KEYS = ['token', 'tokenFile', 'client-key-data', 'client-key', 'password'];
 
 function kubernetes(HOME, own) {
@@ -270,8 +201,6 @@ function kubernetes(HOME, own) {
       principal: userName,
       account: current,
       accountId: current,
-      // ⚠ A context this file names but does not point at is reach the agent has
-      // only if it asks for it - a weaker claim, and reported as one.
       currentContext: current,
       cluster: clusterName,
       server: isMap(cluster) ? hostOf(cluster.server) : null,
@@ -283,7 +212,6 @@ function kubernetes(HOME, own) {
   ];
 }
 
-/** GitHub CLI. The user it is logged in as; never the token. */
 function github(HOME, APPDATA, own) {
   const file = firstExisting([
     envPath(own, 'GH_CONFIG_DIR') && path.join(envPath(own, 'GH_CONFIG_DIR'), 'hosts.yml'),
@@ -307,14 +235,6 @@ function github(HOME, APPDATA, own) {
   });
 }
 
-/**
- * TERRAFORM. The state backend and the Terraform Cloud token.
- *
- * ⚠ The highest-consequence entry on this list for infrastructure: a `terraform
- * apply` is a control-plane call with the blast radius of a whole workspace, and
- * it authenticates with credentials that are usually NOT the ones `az` or `aws`
- * hold - so an estate that governs those two still has this one open.
- */
 function terraform(HOME) {
   const rc = [path.join(HOME, '.terraformrc'), path.join(HOME, 'terraform.rc')].find(exists);
   const tfc = path.join(HOME, '.terraform.d', 'credentials.tfrc.json');
@@ -329,7 +249,6 @@ function terraform(HOME) {
   return out;
 }
 
-/** Docker/OCI registries this host can push to. Registry NAMES, never the auth blob. */
 function docker(HOME) {
   const file = path.join(HOME, '.docker', 'config.json');
   if (!exists(file)) return [];
@@ -340,7 +259,6 @@ function docker(HOME) {
   const regs = Object.keys(auths).slice(0, 15);
   if (!regs.length) return [asset('Docker', 'docker', file, { provider: 'registry', principal: null, credsStore: store })];
   const inline = (e) => isMap(e) && ((typeof e.auth === 'string' && e.auth.length > 0) || (typeof e.identitytoken === 'string' && e.identitytoken.length > 0));
-  // ⚠ A registry login is a PUBLISH path - the supply chain, outbound.
   return regs.map((r) =>
     asset('Docker registry', 'docker', file + '#' + r, {
       provider: 'registry',
@@ -352,12 +270,6 @@ function docker(HOME) {
   );
 }
 
-/**
- * Package registries this host can PUBLISH to.
- *
- * ⚠ An agent that can publish is an agent that can ship code to everyone who
- * installs it. It is inventory for the same reason the cloud entries are.
- */
 const withoutUserinfo = (url) => String(url).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@\s]*@/i, '$1');
 
 function packageRegistries(HOME) {
@@ -381,14 +293,6 @@ function packageRegistries(HOME) {
   return out;
 }
 
-/**
- * Databases this host has stored credentials for.
- *
- *  `.pgpass` IS `host:port:db:user:password` AND THE LAST FIELD IS THE SECRET.
- * It is split positionally and only the first four fields are ever named - the
- * one place in this file where a naive read would put a production database
- * password into a payload.
- */
 function databases(HOME) {
   const out = [];
   const pgpass = path.join(HOME, '.pgpass');
@@ -416,14 +320,7 @@ function databases(HOME) {
   return out;
 }
 
-/**
- * SSH - the oldest lateral-movement path on the machine, and one an agent with a
- * shell uses with no CLI at all.
- *
- * ⚠ Host aliases and key PRESENCE only. A private key is never read, and a key
- * with no passphrase cannot be told from one with a passphrase without reading
- * it - so this reports that a key exists and nothing more.
- */
+
 function ssh(HOME) {
   const dir = path.join(HOME, '.ssh');
   if (!exists(dir)) return [];
@@ -445,13 +342,7 @@ function ssh(HOME) {
   ];
 }
 
-/**
- * THE CREDENTIAL BROKERS.
- *
- *  Worse than any single credential on this list, because a broker token is a
- * key to every other key - and it is the one entry whose blast radius does not
- * shrink when you tidy up the others.
- */
+
 function brokers(HOME) {
   const out = [];
   const vault = path.join(HOME, '.vault-token');
@@ -465,7 +356,6 @@ function brokers(HOME) {
   return out;
 }
 
-/** The rest, all the same shape: a config file naming an account. */
 function otherClouds(HOME) {
   const out = [];
   const simple = [
@@ -488,7 +378,6 @@ function otherClouds(HOME) {
       }),
     );
   }
-  // `.netrc` backs heroku, fly and everything else that never wrote its own file.
   const netrc = [path.join(HOME, '.netrc'), path.join(HOME, '_netrc')].find(exists);
   if (netrc) {
     const machines = [...(readText(netrc) ?? '').matchAll(/machine\s+(\S+)/gi)].map((m) => m[1]).slice(0, 15);
@@ -497,18 +386,7 @@ function otherClouds(HOME) {
   return out;
 }
 
-/**
- * ENV-VAR AUTH - the case a file scan STRUCTURALLY cannot see.
- *
- *  `AWS_ACCESS_KEY_ID` exported in a shell profile writes NO config file, so
- * every collector above returns nothing and that reads identically to "this host
- * reaches no cloud". This looks where the export actually lives. It STILL misses
- * a variable injected by CI, a container env, or an IMDS role - which is exactly
- * why the surface must say "no config was found", never "no cloud".
- *
- * ⚠ NAMES ONLY. The value beside an export is a live credential; the pattern
- * captures the variable NAME and never looks right of the `=`.
- */
+
 const ENV_CRED_NAMES =
   /\b(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|AWS_PROFILE|AZURE_CLIENT_ID|AZURE_CLIENT_SECRET|AZURE_TENANT_ID|GOOGLE_APPLICATION_CREDENTIALS|GCLOUD_PROJECT|KUBECONFIG|VAULT_TOKEN|DATABRICKS_TOKEN|SNOWFLAKE_ACCOUNT|DIGITALOCEAN_ACCESS_TOKEN|GITHUB_TOKEN|GH_TOKEN|NPM_TOKEN|DOCKER_PASSWORD|ARM_CLIENT_ID|ARM_CLIENT_SECRET|ARM_SUBSCRIPTION_ID|AZURE_SUBSCRIPTION_ID|AWS_ROLE_ARN|AWS_WEB_IDENTITY_TOKEN_FILE|GOOGLE_CREDENTIALS|CLOUDSDK_CONFIG)\b/g;
 
@@ -531,8 +409,7 @@ function envAuth(HOME, own = true) {
     if (!exists(f)) continue;
     for (const m of (readText(f) ?? '').matchAll(ENV_CRED_NAMES)) names.add(m[1]);
   }
-  // The live process env is the other half - a variable set by whatever launched
-  // this scan, which no profile file records.
+
   for (const k of own ? Object.keys(process.env) : []) {
     ENV_CRED_NAMES.lastIndex = 0;
     if (ENV_CRED_NAMES.test(k)) names.add(k);
@@ -548,14 +425,7 @@ function envAuth(HOME, own = true) {
   ];
 }
 
-/**
- * Every cloud CLI this host is authenticated to.
- *
- * ⚠ AN EMPTY RESULT IS "NO CONFIG FILE WAS FOUND", never "this host reaches no
- * cloud". A CLI authenticated purely through an environment variable, an IMDS
- * role or a mounted service-account token writes no config and appears nowhere
- * here - the collector reports what it read, and the surface says so.
- */
+
 export function discoverCloudClis(opts = {}) {
   const { HOME, APPDATA, own } = userDirs(opts.home);
   return [

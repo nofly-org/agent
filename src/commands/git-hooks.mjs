@@ -65,7 +65,7 @@ export async function cmdInstallPrecommit(flags, positional) {
   fs.writeFileSync(hookPath, managed, 'utf8');
   try {
     fs.chmodSync(hookPath, 0o755);
-  } catch {}
+  } catch { }
   console.log('\n  ' + green('✓ Installed') + ' NoFly pre-commit hook ' + dim('→ ' + hookPath));
   console.log(dim('  Staged AI artifacts are now gated on every commit. Override once with ') + bold('git commit --no-verify') + dim('.\n'));
 }
@@ -153,7 +153,7 @@ function installPreReceive(flags, positional) {
     console.log(dim('  Note: this is a working checkout, so the hook runs only for pushes into it. Install it in the bare repository your git server hosts.'));
   }
   fs.writeFileSync(hookPath, managed, 'utf8');
-  try { fs.chmodSync(hookPath, 0o755); } catch {  }
+  try { fs.chmodSync(hookPath, 0o755); } catch { }
 
   if (ours) {
     console.log('\n  ' + green('✓ Updated') + ' NoFly pre-receive hook ' + dim('→ ' + hookPath));

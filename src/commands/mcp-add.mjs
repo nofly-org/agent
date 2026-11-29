@@ -65,11 +65,17 @@ function printIndexSummary(index) {
   if (!index) return;
   if (index.found && index.scanned) {
     const colour = index.verdict === 'FAIL' ? red : index.verdict === 'REVIEW' ? yellow : green;
-    console.log(dim('    ── MCP Security Index: ') + bold(index.slug) + dim(' · verdict ') + colour(String(index.verdict)) + dim(` · risk ${index.riskScore} ──`));
+    const version = index.version ? dim(` @ ${index.version}`) : '';
+    console.log(dim('    ── MCP Security Index: ') + bold(index.slug) + version + dim(' · verdict ') + colour(String(index.verdict)) + dim(` · risk ${index.riskScore} ──`));
     for (const finding of (index.findings || []).slice(0, MAX_FINDINGS_SHOWN)) {
       console.log(`    ${(SEV_COLOR[finding.severity] || dim)(String(finding.severity).padEnd(8))} ${finding.title} ${dim('(index)')}`);
     }
     printAlternatives(index.alternatives, 'mcp', '    ');
+    return;
+  }
+  if (index.found && index.versionScanned === false) {
+    const latest = index.latest?.version && index.latest?.verdict ? ` The latest scanned version, ${index.latest.version}, reads ${index.latest.verdict}.` : '';
+    console.log(dim(`    MCP Security Index: found "${index.slug}" but version ${index.requestedVersion} has not been scanned.${latest} Using local checks only.`));
     return;
   }
   if (index.found && !index.scanned) {

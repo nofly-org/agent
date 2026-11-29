@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SettingsFileError, readJsonFile, writeFileAtomic, writeJsonFile } from '../core/json-file.mjs';
-import { LLM_PROXY_BASE, PACKAGE_SPEC, NOFLY_ANY_HOOK_RE, SELF_PATH, hookCommand, powershellCommand, refreshedHookCommand } from './hook-command.mjs';
+import { LLM_PROXY_BASE, PACKAGE_SPEC, NOFLY_ANY_HOOK_RE, SELF_PATH, hookCommand, noflyHookRe, powershellCommand, refreshedHookCommand } from './hook-command.mjs';
+import { kimiHome } from '../inventory/discovery/platform.mjs';
 import { VERSION } from '../core/version.mjs';
 import { CLINE_EVENTS, clineHookDirs, copilotHookFile, hasFlatHook, hasGroupedHook } from './hook-files.mjs';
 import { matcherFor } from './vendor-tools.mjs';
@@ -18,6 +19,11 @@ export const AGENT_LABELS = {
   cline: 'Cline',
   aider: 'Aider',
   'qwen-code': 'Qwen Code',
+  qoder: 'Qoder',
+  antigravity: 'Antigravity',
+  droid: 'Factory Droid',
+  kimi: 'Kimi Code',
+  crush: 'Crush',
   augment: 'Augment',
   kiro: 'Kiro',
   goose: 'Goose',
@@ -46,33 +52,14 @@ function readSettingsText(file) {
   }
 }
 
-/**
- * ⚠ THE MATCHER DECIDES WHETHER THE HOOK RUNS AT ALL, and a tool it does not
- * name is never screened - not locally, not by the server. Claude Code's own
- * `PowerShell` tool (the shell on Windows) was missing, so every `npm install`
- * and `docker run` an agent ran there reached no hook. Codex sends shell calls
- * as `Bash` and edits as `apply_patch` (`Edit|Write` alias to it, per the Codex
- * hooks docs); `apply_patch` and the older shell names are named explicitly so
- * the matcher does not rest on an alias.
- *
- * ⚠ DERIVED FROM `vendor-tools.mjs`, which is the ONE list of what each vendor
- * puts in front of the hook - the same list `nofly selftest` reads to say which
- * names an installed matcher is missing. Two copies is how `PowerShell` went
- * missing in the first place.
- */
+
 export const TOOL_GUARD_MATCHERS = {
   claude: matcherFor('claude'),
   codex: matcherFor('codex'),
   cline: matcherFor('cline'),
 };
 
-/**
- * ⚠ AN UPGRADE MUST WIDEN AN EXISTING INSTALL, not only a fresh one. The
- * installer skipped any settings file that already had a NoFly tool-guard
- * group, so a machine installed before a name was added kept the old matcher
- * forever. Every missing required name is appended to the NoFly group's
- * matcher; names the user added are kept, and a match-all matcher is left alone.
- */
+
 export const RESULT_GUARD_MATCHERS = {
   claude: 'WebFetch|WebSearch|Read|NotebookRead|Bash|PowerShell|mcp__.*',
   codex: 'WebFetch|WebSearch|web_search|Read|Bash|shell|local_shell|exec_command|mcp__.*',
@@ -385,6 +372,109 @@ export const AGENT_INSTALLERS = {
     return { file, changed, ...(global ? {} : { note: 'Qwen Code loads project hooks only in a folder you have trusted.' }) };
   },
 
+  qoder(global) {
+    const portable = !global;
+    const file = homeOrCwd(global, '.qoder', 'settings.json');
+    const settings = readJsonFile(file);
+    const hooks = hooksOf(settings, file);
+    let changed = false;
+    for (const [event, verb] of QODER_EVENTS) {
+      const list = eventList(hooks, event, file);
+      if (hasGroupedHook(list, verb)) continue;
+      list.push({ hooks: [{ type: 'command', command: hookCommand(`${verb} --agent qoder`, { portable }), timeout: HOOK_TIMEOUT_SEC }] });
+      changed = true;
+    }
+    if (refreshGrouped(hooks)) changed = true;
+    if (changed) writeJsonFile(file, settings);
+    return { file, changed };
+  },
+
+  antigravity(global) {
+    const file = antigravityHookFile(global);
+    const cfg = readJsonFile(file);
+    if (cfg.nofly !== undefined && (cfg.nofly === null || typeof cfg.nofly !== 'object' || Array.isArray(cfg.nofly))) {
+      throw new SettingsFileError(`${file}: "nofly" is not an object - fix it first; nothing was changed.`);
+    }
+    const group = cfg.nofly ?? (cfg.nofly = {});
+    let changed = false;
+    if (group.enabled !== true) {
+      group.enabled = true;
+      changed = true;
+    }
+    const pre = eventList(group, 'PreToolUse', file);
+    if (!hasGroupedHook(pre, 'tool-guard')) {
+      pre.push({ matcher: '*', hooks: [{ type: 'command', command: hookCommand('tool-guard --agent antigravity', { portable: !global }), timeout: HOOK_TIMEOUT_SEC }] });
+      changed = true;
+    }
+    if (refreshGrouped(group)) changed = true;
+    if (changed) writeJsonFile(file, cfg);
+    return { file, changed, note: ANTIGRAVITY_NOTE };
+  },
+
+  crush(global) {
+    const command = hookCommand('tool-guard --agent crush', { portable: !global });
+    const { rc, json } = crushHookFiles(global);
+    const rcFile = rc.find((f) => fs.existsSync(f));
+    const jsonFile = json.find((f) => fs.existsSync(f));
+    if (rcFile || !jsonFile) {
+      const file = rcFile ?? rc[0];
+      const text = rcFile ? readSettingsText(file) : '';
+      if (noflyHookRe('tool-guard').test(text)) return { file, changed: false, note: CRUSH_NOTE };
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const head = text.trim() ? `${text.replace(/\s+$/, '')}\n` : '';
+      writeFileAtomic(file, `${head}hook add PreToolUse --name ${CRUSH_HOOK_NAME} --timeout ${HOOK_TIMEOUT_SEC} --command ${shSingle(command)}\n`);
+      return { file, changed: true, note: CRUSH_NOTE };
+    }
+    const settings = readJsonFile(jsonFile);
+    const list = eventList(hooksOf(settings, jsonFile), 'PreToolUse', jsonFile);
+    if (hasFlatHook(list)) return { file: jsonFile, changed: false, note: CRUSH_NOTE };
+    list.push({ name: CRUSH_HOOK_NAME, command, timeout: HOOK_TIMEOUT_SEC });
+    writeJsonFile(jsonFile, settings);
+    return { file: jsonFile, changed: true, note: CRUSH_NOTE };
+  },
+
+  kimi() {
+    const file = kimiConfigFile();
+    const text = fs.existsSync(file) ? readSettingsText(file) : '';
+    if (/^\s*hooks\s*=/m.test(text)) throw new SettingsFileError(`${file}: "hooks" is written as an inline value, and a [[hooks]] table beside it would stop Kimi Code loading the file - fix it first; nothing was changed.`);
+    const blocks = kimiHookBlocks(text);
+    const add = KIMI_EVENTS.filter(([, verb]) => !blocks.some((b) => noflyHookRe(verb).test(b.body))).map(([event, verb]) =>
+      `[[hooks]]\nevent = "${event}"\ncommand = ${tomlString(hookCommand(`${verb} --agent kimi`))}\ntimeout = ${HOOK_TIMEOUT_SEC}\n`);
+    if (!add.length) return { file, changed: false, note: KIMI_NOTE };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const head = text.trim() ? `${text.replace(/\s+$/, '')}\n\n` : '';
+    writeFileAtomic(file, `${head}${add.join('\n')}`);
+    return { file, changed: true, note: KIMI_NOTE };
+  },
+
+  droid(global) {
+    const portable = !global;
+    const docs = droidHookFiles(homeOrCwd(global, '.factory')).map((file) => ({
+      file,
+      direct: path.basename(file) === 'hooks.json',
+      doc: fs.existsSync(file) ? readJsonFile(file) : null,
+    }));
+    const touched = new Set();
+    for (const [event, verb] of DROID_EVENTS) {
+      const target = docs.find((d) => Array.isArray(droidEvents(d)?.[event])) ?? docs[2];
+      target.doc ??= {};
+      const container = target.direct ? target.doc : hooksOf(target.doc, target.file);
+      const list = eventList(container, event, target.file);
+      if (hasGroupedHook(list, verb)) continue;
+      list.push({ hooks: [{ type: 'command', command: hookCommand(`${verb} --agent droid`, { portable }), timeout: HOOK_TIMEOUT_SEC }] });
+      touched.add(target);
+    }
+    for (const d of docs) if (refreshGrouped(droidEvents(d))) touched.add(d);
+    for (const d of touched) writeJsonFile(d.file, d.doc);
+    const written = [...touched].map((d) => d.file);
+    const disabled = docs.find((d) => droidEvents(d)?.hooksDisabled === true);
+    const notes = [
+      written.length > 1 ? `Droid takes each event from the first of settings.local.json, hooks.json and settings.json that defines it, so the guard was added where each event already lives: ${written.map((f) => path.basename(f)).join(', ')}.` : null,
+      disabled ? `${disabled.file} sets hooksDisabled, so Droid runs no hooks at all until that is removed.` : null,
+    ].filter(Boolean);
+    return { file: written[0] ?? docs[2].file, changed: written.length > 0, ...(notes.length ? { note: notes.join(' ') } : {}) };
+  },
+
   augment(global) {
     const portable = !global;
     const base = homeOrCwd(global, '.augment');
@@ -439,6 +529,74 @@ const QWEN_EVENTS = [
   ['UserPromptSubmit', 'prompt-guard', null],
   ['SessionStart', 'session-guard', null],
 ];
+
+const QODER_EVENTS = [
+  ['PreToolUse', 'tool-guard'],
+  ['PostToolUse', 'result-guard'],
+  ['UserPromptSubmit', 'prompt-guard'],
+  ['SessionStart', 'session-guard'],
+];
+
+const DROID_EVENTS = QODER_EVENTS;
+
+const ANTIGRAVITY_NOTE = 'Antigravity screens tool calls only: its prompt and tool-result hooks cannot refuse anything, and it does not document what it does when a hook fails, so NoFly always answers with an explicit decision. Run "nofly selftest --agent antigravity" in the surface you use - a forum report says the IDE may not run PreToolUse hooks yet.';
+
+export const antigravityHookFile = (global) => (global ? path.join(os.homedir(), '.gemini', 'config', 'hooks.json') : path.join(process.cwd(), '.agents', 'hooks.json'));
+
+function stripAntigravity(cfg) {
+  const group = cfg?.nofly;
+  if (!group || typeof group !== 'object' || Array.isArray(group)) return 0;
+  const removed = stripEvents(group, stripGrouped);
+  if (removed && !Object.keys(group).some((k) => k !== 'enabled')) delete cfg.nofly;
+  return removed;
+}
+
+const KIMI_EVENTS = QODER_EVENTS;
+
+const KIMI_NOTE = 'Kimi Code reads hooks only from its user config, so the guard covers every project on this machine. Kimi Code lets a call run when a hook fails, so a guard that cannot start screens nothing.';
+
+export const kimiConfigFile = () => path.join(kimiHome(os.homedir(), true), 'config.toml');
+
+const tomlString = (s) => (/['\r\n]/.test(s) ? JSON.stringify(s) : `'${s}'`);
+
+export function kimiHookBlocks(text) {
+  const lines = String(text ?? '').split('\n');
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*\[\[\s*hooks\s*\]\]\s*(?:#.*)?\r?$/.test(lines[i])) continue;
+    let j = i + 1;
+    while (j < lines.length && !/^\s*\[/.test(lines[j])) j++;
+    blocks.push({ start: i, end: j, body: lines.slice(i, j).join('\n') });
+    i = j - 1;
+  }
+  return blocks;
+}
+
+const CRUSH_HOOK_NAME = 'nofly-tool-guard';
+
+const CRUSH_NOTE = 'Crush runs only PreToolUse hooks, so the guard screens tool calls but not what they return or the prompt. Crush lets a call run when a hook fails or times out.';
+
+const shSingle = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+export function crushHookFiles(global) {
+  if (global) {
+    const dir = path.join(os.homedir(), '.config', 'crush');
+    return { rc: [path.join(dir, 'crushrc')], json: [path.join(dir, 'crush.json')] };
+  }
+  const dir = process.cwd();
+  return { rc: [path.join(dir, '.crushrc'), path.join(dir, 'crushrc')], json: [path.join(dir, 'crush.json'), path.join(dir, '.crush.json')] };
+}
+
+export function droidHookFiles(dir) {
+  return [path.join(dir, 'settings.local.json'), path.join(dir, 'hooks.json'), path.join(dir, 'settings.json')];
+}
+
+function droidEvents(d) {
+  if (!d.doc) return null;
+  if (d.direct) return d.doc;
+  const h = d.doc.hooks;
+  return h && typeof h === 'object' && !Array.isArray(h) ? h : null;
+}
 
 const AUGMENT_EVENTS = [
   ['PreToolUse', 'tool-guard', '.*'],
@@ -765,6 +923,58 @@ export const AGENT_UNINSTALLERS = {
     return { file, changed: true, removed: 1 };
   },
   'qwen-code': (global) => uninstallJson(homeOrCwd(global, '.qwen', 'settings.json'), nestedStrip(stripGrouped)),
+  qoder: (global) => uninstallJson(homeOrCwd(global, '.qoder', 'settings.json'), nestedStrip(stripGrouped)),
+  antigravity: (global) => uninstallJson(antigravityHookFile(global), stripAntigravity),
+  crush(global) {
+    const { rc, json } = crushHookFiles(global);
+    let removed = 0;
+    let changed = false;
+    let last = rc[0];
+    for (const file of rc) {
+      if (!fs.existsSync(file)) continue;
+      const lines = readSettingsText(file).split('\n');
+      const kept = lines.filter((l) => !(/^\s*hook\s+add\b/.test(l) && NOFLY_ANY_HOOK_RE.test(l)));
+      if (kept.length === lines.length) continue;
+      removed += lines.length - kept.length;
+      changed = true;
+      last = file;
+      const next = kept.join('\n').replace(/\s+$/, '');
+      if (!next.trim()) fs.rmSync(file, { force: true });
+      else writeFileAtomic(file, `${next}\n`);
+    }
+    for (const file of json) {
+      const res = uninstallJson(file, nestedStrip(stripFlat));
+      removed += res.removed;
+      if (res.changed) {
+        changed = true;
+        last = file;
+      }
+    }
+    return { file: last, changed, removed };
+  },
+  kimi() {
+    const file = kimiConfigFile();
+    if (!fs.existsSync(file)) return { file, changed: false, removed: 0 };
+    const text = readSettingsText(file);
+    const ours = kimiHookBlocks(text).filter((b) => NOFLY_ANY_HOOK_RE.test(b.body));
+    if (!ours.length) return { file, changed: false, removed: 0 };
+    const drop = new Set(ours.flatMap((b) => Array.from({ length: b.end - b.start }, (_, k) => b.start + k)));
+    const kept = text.split('\n').filter((_, i) => !drop.has(i)).join('\n').replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+    if (!kept.trim()) fs.rmSync(file, { force: true });
+    else writeFileAtomic(file, `${kept}\n`);
+    return { file, changed: true, removed: ours.length };
+  },
+  droid(global) {
+    const files = droidHookFiles(homeOrCwd(global, '.factory'));
+    let removed = 0;
+    let changed = false;
+    for (const file of files) {
+      const res = uninstallJson(file, path.basename(file) === 'hooks.json' ? (cfg) => stripEvents(cfg, stripGrouped) : nestedStrip(stripGrouped));
+      removed += res.removed;
+      changed ||= res.changed;
+    }
+    return { file: files[2], changed, removed };
+  },
   augment(global) {
     const base = homeOrCwd(global, '.augment');
     const isOurs = (h) => AUGMENT_SCRIPT_RE.test(String(h?.command ?? ''));

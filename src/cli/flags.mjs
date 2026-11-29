@@ -13,17 +13,11 @@ const VALUE_FLAGS = new Set([
   'scenarios', 'objectives', 'turns', 'target', 'run', 'port', 'config', 'env',
   'command', 'base', 'repo', 'pr', 'token', 'sha', 'session', 'since', 'depth', 'rev', 'base-rev',
   'scope', 'writer', 'type', 'slug', 'framework', 'chunk-size', 'manifest',
-
   'fail-on',
-
   'subject', 'title', 'note', 'actor',
-
   'input',
-
   'screen',
-
   'every', 'os',
-
   'owner', 'purpose', 'workload', 'audience', 'for', 'role',
 ]);
 

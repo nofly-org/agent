@@ -5,7 +5,32 @@ import { emptyGrant, extractGrant, grantIsEmpty, parseLooseToml, parseLooseYaml,
 import { readMcpServers } from '../detect/signals/mcp-config.mjs';
 import { CURSOR_APP_USER_KEY, INTERPRETERS, readStateKeys } from './vscode-state.mjs';
 import { projectRoots } from './project-roots.mjs';
-import { userDirs } from './discovery/platform.mjs';
+import { kimiHome, userDirs, vscodeUserRoots } from './discovery/platform.mjs';
+
+function kimiGrant(doc) {
+  const rules = Array.isArray(doc?.permission?.rules) ? doc.permission.rules : [];
+  const by = (decision) => rules.filter((r) => r && r.decision === decision && typeof r.pattern === 'string').map((r) => r.pattern);
+  return { ...doc, permissions: { allow: by('allow'), deny: by('deny'), ask: by('ask') } };
+}
+
+function crushrcGrant(text) {
+  const allow = [];
+  const deny = [];
+  for (const line of String(text).split(/\r?\n/).slice(0, 2000)) {
+    const m = /^\s*permissions\s+(allow|deny)\s+(.+?)\s*$/.exec(line);
+    if (!m) continue;
+    const tools = m[2].split(/[\s,]+/).map((s) => s.replace(/^['"]|['"]$/g, '')).filter(Boolean);
+    (m[1] === 'allow' ? allow : deny).push(...tools);
+  }
+  return { permissions: { allow, deny } };
+}
+
+function crushGrant(doc) {
+  const allowed = Array.isArray(doc?.permissions?.allowed_tools) ? doc.permissions.allowed_tools.filter((t) => typeof t === 'string') : [];
+  return { ...doc, permissions: { allow: allowed } };
+}
+
+const FILE_INTERPRETERS = { kimi: kimiGrant, crush: crushGrant };
 
 const PLAT = process.platform;
 const MAX_SETTINGS_BYTES = 512 * 1024;
@@ -23,6 +48,7 @@ function readJsonc(file, maxBytes = MAX_SETTINGS_BYTES) {
     const st = fs.statSync(file);
     if (!st.isFile() || st.size > maxBytes) return { state: 'unreadable', reason: st.isFile() ? 'oversized' : 'not-a-file' };
     const raw = fs.readFileSync(file, 'utf8');
+    if (/(?:^|[\\/])\.?crushrc$/i.test(file)) return { state: 'read', json: crushrcGrant(raw) };
     if (/\.(?:toml|ya?ml)$/i.test(file)) {
       const doc = /\.toml$/i.test(file) ? parseLooseToml(raw) : parseLooseYaml(raw);
       return doc ? { state: 'read', json: doc } : { state: 'unreadable', reason: 'parse-failed' };
@@ -65,6 +91,71 @@ export const VENDOR_POSTURE = {
       { rel: ['system-defaults.json'], base: 'gemini-system', scope: 'managed' },
     ],
   },
+  antigravity: {
+    tier: 'declared',
+    label: 'Antigravity',
+    partial: true,
+    sources: [
+      { rel: ['.gemini', 'antigravity-cli', 'settings.json'], base: 'home', scope: 'user' },
+      { rel: ['.gemini', 'config', 'mcp_config.json'], base: 'home', scope: 'user' },
+      { rel: ['.gemini', 'antigravity', 'mcp_config.json'], base: 'home', scope: 'user' },
+      { rel: ['.agents', 'mcp_config.json'], base: 'cwd', scope: 'project' },
+    ],
+  },
+  qoder: {
+    tier: 'declared',
+    label: 'Qoder',
+    partial: true,
+    sources: [
+      { rel: ['.qoder', 'settings.json'], base: 'home', scope: 'user' },
+      { rel: ['.qoder', 'settings.json'], base: 'cwd', scope: 'project' },
+      { rel: ['.qoder', 'settings.local.json'], base: 'cwd', scope: 'project' },
+    ],
+  },
+  crush: {
+    tier: 'declared',
+    label: 'Crush',
+    partial: true,
+    sources: [
+      { rel: ['.config', 'crush', 'crushrc'], base: 'home', scope: 'user' },
+      { rel: ['.config', 'crush', 'crush.json'], base: 'home', scope: 'user', interpret: 'crush' },
+      { rel: ['.crushrc'], base: 'cwd', scope: 'project' },
+      { rel: ['crushrc'], base: 'cwd', scope: 'project' },
+      { rel: ['crush.json'], base: 'cwd', scope: 'project', interpret: 'crush' },
+      { rel: ['.crush.json'], base: 'cwd', scope: 'project', interpret: 'crush' },
+    ],
+  },
+  kimi: {
+    tier: 'declared',
+    label: 'Kimi Code',
+    sources: [
+      { rel: ['config.toml'], base: 'kimi-home', scope: 'user', interpret: 'kimi' },
+      { rel: ['mcp.json'], base: 'kimi-home', scope: 'user' },
+      { rel: ['.kimi-code', 'local.toml'], base: 'cwd', scope: 'project', interpret: 'kimi' },
+      { rel: ['.kimi-code', 'mcp.json'], base: 'cwd', scope: 'project' },
+    ],
+  },
+  factory: {
+    tier: 'flag',
+    label: 'Factory Droid',
+    sources: [
+      { rel: ['.factory', 'settings.json'], base: 'home', scope: 'user' },
+      { rel: ['.factory', 'settings.local.json'], base: 'home', scope: 'user' },
+      { rel: ['.factory', 'mcp.json'], base: 'home', scope: 'user' },
+      { rel: ['.factory', 'settings.json'], base: 'cwd', scope: 'project' },
+      { rel: ['.factory', 'settings.local.json'], base: 'cwd', scope: 'project' },
+      { rel: ['.factory', 'mcp.json'], base: 'cwd', scope: 'project' },
+      { rel: ['settings.json'], base: 'factory-managed', scope: 'managed' },
+    ],
+  },
+  trae: {
+    tier: 'flag',
+    label: 'Trae',
+    sources: [
+      { rel: ['mcp.json'], base: 'trae-user', scope: 'user' },
+      { rel: ['.trae', 'mcp.json'], base: 'cwd', scope: 'project' },
+    ],
+  },
   'qwen-code': {
     tier: 'declared',
     label: 'Qwen Code',
@@ -99,7 +190,7 @@ export const VENDOR_POSTURE = {
       { rel: ['.cursor', 'sandbox.json'], base: 'cwd', scope: 'project' },
       { rel: ['.cursor', 'mcp.json'], base: 'cwd', scope: 'project' },
       { rel: ['.cursor', 'settings.json'], base: 'cwd', scope: 'project' },
-      { rel: ['User', 'settings.json'], base: 'cursor-user', scope: 'user' },
+      { rel: ['settings.json'], base: 'cursor-user', scope: 'user' },
     ],
   },
   windsurf: {
@@ -222,17 +313,31 @@ function systemDir(win, mac, linux) {
   return PLAT === 'win32' ? win : PLAT === 'darwin' ? mac : linux;
 }
 
+const PROFILED_BASES = {
+  'cursor-user': ['Cursor'],
+  'vscode-user': ['Code'],
+  'vscode-insiders-user': ['Code - Insiders'],
+  'windsurf-user': ['Windsurf'],
+  'trae-user': ['Trae'],
+  'cline-storage': ['Code', 'globalStorage', 'saoudrizwan.claude-dev'],
+  'roo-storage': ['Code', 'globalStorage', 'rooveterinaryinc.roo-cline'],
+};
+
+function resolveBases(base, cwd, home) {
+  const profiled = PROFILED_BASES[base];
+  if (!profiled) return [{ dir: resolveBase(base, cwd, home), profile: false }];
+  const [app, ...rest] = profiled;
+  const user = userDirs(home).vscodeUserDir(app);
+  return vscodeUserRoots(user).map((root) => ({ dir: path.join(root, ...rest), profile: root !== user }));
+}
+
 function resolveBase(base, cwd, home) {
-  const { HOME, APPDATA, vscodeUserDir } = userDirs(home);
+  const { HOME, APPDATA } = userDirs(home);
   switch (base) {
     case 'home': return HOME;
     case 'cwd': return cwd;
-    case 'cursor-user': return path.dirname(vscodeUserDir('Cursor'));
-    case 'cline-storage': return path.join(vscodeUserDir('Code'), 'globalStorage', 'saoudrizwan.claude-dev');
-    case 'roo-storage': return path.join(vscodeUserDir('Code'), 'globalStorage', 'rooveterinaryinc.roo-cline');
-    case 'vscode-user': return vscodeUserDir('Code');
-    case 'vscode-insiders-user': return vscodeUserDir('Code - Insiders');
-    case 'windsurf-user': return vscodeUserDir('Windsurf');
+    case 'factory-managed': return systemDir('C:\\Program Files\\Factory', '/Library/Application Support/Factory', '/etc/factory');
+    case 'kimi-home': return kimiHome(HOME, userDirs(home).own);
     case 'claude-managed': return systemDir('C:\\Program Files\\ClaudeCode', '/Library/Application Support/ClaudeCode', '/etc/claude-code');
     case 'gemini-system': return systemDir('C:\\ProgramData\\gemini-cli', '/Library/Application Support/GeminiCli', '/etc/gemini-cli');
     case 'qwen-system': return systemDir('C:\\ProgramData\\qwen-code', '/Library/Application Support/QwenCode', '/etc/qwen-code');
@@ -245,17 +350,19 @@ function resolveBase(base, cwd, home) {
 const MAX_DIR_FILES = 20;
 
 function expandSource(src, cwd, home) {
-  const target = path.join(resolveBase(src.base, cwd, home), ...src.rel);
-  if (!src.dir) return [target];
-  try {
-    return fs.readdirSync(target)
-      .filter((n) => n.toLowerCase().endsWith(src.dir))
-      .sort()
-      .slice(0, MAX_DIR_FILES)
-      .map((n) => path.join(target, n));
-  } catch {
-    return [];
-  }
+  return resolveBases(src.base, cwd, home).flatMap(({ dir, profile }) => {
+    const target = path.join(dir, ...src.rel);
+    if (!src.dir) return [{ file: target, profile }];
+    try {
+      return fs.readdirSync(target)
+        .filter((n) => n.toLowerCase().endsWith(src.dir))
+        .sort()
+        .slice(0, MAX_DIR_FILES)
+        .map((n) => ({ file: path.join(target, n), profile }));
+    } catch {
+      return [];
+    }
+  });
 }
 
 function pickKeys(json, prefixes) {
@@ -303,16 +410,20 @@ function collectMcpServers(json) {
 
 function readSource(src, cwd, home) {
   if (src.stateDb) {
-    const file = path.join(userDirs(home).vscodeUserDir(src.stateDb), 'globalStorage', 'state.vscdb');
-    const res = readStateKeys(file, src.dbKeys);
-    const docs = res.state === 'read' ? res.values.map((v) => INTERPRETERS[src.interpret](v.json)) : [];
-    return [{ path: `${file}#${src.dbKeys.join('|')}`, res, docs }];
+    const user = userDirs(home).vscodeUserDir(src.stateDb);
+    return vscodeUserRoots(user).map((root) => {
+      const file = path.join(root, 'globalStorage', 'state.vscdb');
+      const res = readStateKeys(file, src.dbKeys);
+      const docs = res.state === 'read' ? res.values.map((v) => INTERPRETERS[src.interpret](v.json)) : [];
+      return { path: `${file}#${src.dbKeys.join('|')}`, res, docs, profile: root !== user };
+    });
   }
-  return expandSource(src, cwd, home).map((file) => {
+  return expandSource(src, cwd, home).map(({ file, profile }) => {
     const res = readJsonc(file, src.maxBytes);
     const raw = res.state === 'read' ? pickKeys(res.json ?? {}, src.keys) : null;
-    const doc = raw && src.interpret ? INTERPRETERS[src.interpret](raw) : raw;
-    return { path: file, res, docs: doc ? [doc] : [] };
+    const interpret = src.interpret ? INTERPRETERS[src.interpret] ?? FILE_INTERPRETERS[src.interpret] : null;
+    const doc = raw && interpret ? interpret(raw) : raw;
+    return { path: file, res, docs: doc ? [doc] : [], profile };
   });
 }
 
@@ -330,8 +441,8 @@ export function readVendorPosture(vendor, cwd = process.cwd(), roots = null, opt
   for (const src of def.sources) {
     const bases = src.base !== 'cwd' ? [cwd] : cwd ? [cwd, ...extraRoots] : extraRoots;
     for (const base of bases) {
-      for (const { path: file, res, docs } of readSource(src, base, opts.home)) {
-        const primary = base === cwd;
+      for (const { path: file, res, docs, profile } of readSource(src, base, opts.home)) {
+        const primary = base === cwd && !profile;
         if (primary || res.state !== 'absent') sources.push({ path: file, scope: src.scope, state: res.state, reason: res.reason ?? null });
         if (res.state !== 'read') continue;
         if (src.base === 'cwd') projectsRead.add(base);
@@ -370,7 +481,7 @@ export function readVendorPosture(vendor, cwd = process.cwd(), roots = null, opt
     truncated: grant.truncated === true,
     projectsScanned: (cwd ? 1 : 0) + extraRoots.length,
     projectsWithSettings: projectsRead.size,
-    claim: def.tier === 'declared' && read.length > 0 && holes.length === 0 && !grant.truncated ? 'complete' : 'floor',
+    claim: def.tier === 'declared' && !def.partial && read.length > 0 && holes.length === 0 && !grant.truncated ? 'complete' : 'floor',
   };
 }
 

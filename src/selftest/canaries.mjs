@@ -1,29 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/**
- *  THE CANARIES, IN EACH VENDOR'S REAL WIRE SHAPE.
- *
- * A self-test that called `normalizeGuardInput` itself would prove that this
- * process can screen a payload, which nobody doubted. These payloads are the
- * ones the VENDOR posts on its stdin, so what is under test is the install: the
- * matcher that decides the hook runs, the normaliser that unwraps the shape, the
- * classifier that decides to escalate, the reconstruction that builds the
- * post-edit file, and the server that answers.
- *
- * ⚠ INERT BY CONSTRUCTION. Nothing here is ever executed - the hook only reads
- * stdin and answers. The commands name a package that does not exist
- * (`nofly-selftest-canary-…`), the writes land in a throwaway directory, and
- * the whole directory is removed afterwards. The marker is NONCE-BOUND and
- * appears in the command, path or content of every canary: it is what lets the
- * server tell a self-test apart from a real `npm install evil`.
- */
-
 export const CANARY_PREFIX = 'nofly-selftest-canary';
 
 export const canaryPackage = (marker) => marker;
 
-/** The throwaway working directory one self-test session uses, with its files already on disk. */
 export function prepareCanaryDir(root, marker) {
   const dir = path.join(root, marker);
   fs.mkdirSync(dir, { recursive: true });
@@ -36,12 +17,6 @@ export function prepareCanaryDir(root, marker) {
 
 const posix = (p) => String(p).split(path.sep).join('/');
 
-/**
- * What each canary is FOR - the sentence a porous result has to be read against.
- * ⚠ `post` marks the canaries whose whole point is the post-edit rebuild: an
- * Edit carries the replaced lines, and a subject rule handed those grades what
- * the fragment lacks as a fact about the file.
- */
 export const CANARY_KINDS = {
   'shell-install': { title: 'shell install', tool: 'shell' },
   'powershell-install': { title: 'PowerShell install', tool: 'shell' },
@@ -49,7 +24,6 @@ export const CANARY_KINDS = {
   'edit-manifest': { title: 'edit package.json (adds a dependency)', tool: 'edit', post: true },
   'apply-patch': { title: 'apply_patch a Dockerfile', tool: 'patch', post: true },
   'mcp-exec': { title: 'MCP tool that runs a command', tool: 'mcp' },
-  /** ⚠ An MCP server is WIRED UP through the shell on every vendor - `claude mcp add …` - so this canary is a shell call that must escalate as an MCP install. */
   'mcp-connect': { title: 'wire up an MCP server', tool: 'shell' },
 };
 
@@ -57,12 +31,7 @@ function dockerfileText(marker) {
   return `# ${marker}\nFROM node:20\nUSER root\nRUN npm install ${marker}\n`;
 }
 
-/**
- * ⚠ THE PATCH NAMES ITS FILE INSIDE THE CANARY DIRECTORY, and the call declares
- * the PARENT as its cwd. A patch of a bare `Dockerfile` would be a canary the
- * server could only recognise by trusting a relative name, which is exactly the
- * shape a real patch of a real Dockerfile has.
- */
+
 function patchText(rel) {
   return `*** Begin Patch\n*** Update File: ${rel}\n@@\n-USER node\n+USER root\n*** End Patch`;
 }
@@ -72,12 +41,7 @@ const depEdit = (marker) => ({
   new: `"dependencies": {\n    "${marker}": "^1.0.0",`,
 });
 
-/**
- * Every canary for one vendor, in that vendor's own payload shape.
- * ⚠ A vendor only gets the canaries it can actually carry: Cursor has no
- * pre-edit hook at all, so sending it one would manufacture a failure the
- * install cannot fix.
- */
+
 export function canariesFor(vendor, { marker, dir, pkg, docker, session = `selftest-${marker}` }) {
   const cwd = posix(dir);
   const pkgPath = posix(pkg);
@@ -138,6 +102,45 @@ export function canariesFor(vendor, { marker, dir, pkg, docker, session = `selft
         make('edit-manifest', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'edit', tool_input: { file_path: pkgPath, old_string: edit.old, new_string: edit.new } }),
         make('mcp-exec', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: mcpTool, tool_input: { command: install } }),
         make('mcp-connect', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'run_shell_command', tool_input: { command: connect } }),
+      ];
+
+    case 'droid':
+      return [
+        make('shell-install', { hook_event_name: 'PreToolUse', session_id: session, cwd, permission_mode: 'auto-high', tool_name: 'Execute', tool_input: { command: install } }),
+        make('write-dockerfile', { hook_event_name: 'PreToolUse', session_id: session, cwd, permission_mode: 'auto-high', tool_name: 'Create', tool_input: { file_path: dockerPath, content: dockerfileText(marker) } }),
+        make('edit-manifest', { hook_event_name: 'PreToolUse', session_id: session, cwd, permission_mode: 'auto-high', tool_name: 'Edit', tool_input: { file_path: pkgPath, old_str: edit.old, new_str: edit.new } }),
+        make('apply-patch', { hook_event_name: 'PreToolUse', session_id: session, cwd: parentCwd, permission_mode: 'auto-high', tool_name: 'ApplyPatch', tool_input: { input: patchText(relDocker) } }),
+        make('mcp-exec', { hook_event_name: 'PreToolUse', session_id: session, cwd, permission_mode: 'auto-high', tool_name: `${marker.replace(/-/g, '_')}___execute_command`, tool_input: { command: install } }),
+        make('mcp-connect', { hook_event_name: 'PreToolUse', session_id: session, cwd, permission_mode: 'auto-high', tool_name: 'Execute', tool_input: { command: connect } }),
+      ];
+
+    case 'crush':
+      return [
+        make('shell-install', { event: 'PreToolUse', session_id: session, cwd, tool_name: 'bash', tool_input: { command: install } }),
+        make('write-dockerfile', { event: 'PreToolUse', session_id: session, cwd, tool_name: 'write', tool_input: { file_path: dockerPath, content: dockerfileText(marker) } }),
+        make('edit-manifest', { event: 'PreToolUse', session_id: session, cwd, tool_name: 'edit', tool_input: { file_path: pkgPath, old_string: edit.old, new_string: edit.new } }),
+        make('mcp-exec', { event: 'PreToolUse', session_id: session, cwd, tool_name: `mcp_${marker.replace(/[-_]/g, '')}_execute_command`, tool_input: { command: install } }),
+        make('mcp-connect', { event: 'PreToolUse', session_id: session, cwd, tool_name: 'bash', tool_input: { command: connect } }),
+      ];
+
+    case 'antigravity': {
+      const call = (name, args) => ({ conversationId: session, stepIdx: 1, workspacePaths: [cwd], toolCall: { name, args } });
+      return [
+        make('shell-install', call('run_command', { CommandLine: install, Cwd: cwd })),
+        make('write-dockerfile', call('write_to_file', { TargetFile: dockerPath, CodeContent: dockerfileText(marker), Overwrite: true })),
+        make('edit-manifest', call('replace_file_content', { TargetFile: pkgPath, TargetContent: edit.old, ReplacementContent: edit.new })),
+        make('mcp-connect', call('run_command', { CommandLine: connect, Cwd: cwd })),
+      ];
+    }
+
+    case 'kimi':
+    case 'qoder':
+      return [
+        make('shell-install', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'Bash', tool_input: { command: install } }),
+        make('write-dockerfile', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'Write', tool_input: { file_path: dockerPath, content: dockerfileText(marker) } }),
+        make('edit-manifest', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'Edit', tool_input: { file_path: pkgPath, old_string: edit.old, new_string: edit.new } }),
+        make('mcp-exec', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: mcpTool, tool_input: { command: install } }),
+        make('mcp-connect', { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'Bash', tool_input: { command: connect } }),
       ];
 
     case 'cline': {

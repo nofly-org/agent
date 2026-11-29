@@ -54,7 +54,6 @@ export function readMachineSerial(platform = process.platform, env = process.env
         const v = cleanSerial(fs.readFileSync(f, 'utf8'));
         if (v) return v;
       } catch {
-        /* root-only on most distributions */
       }
     }
   }

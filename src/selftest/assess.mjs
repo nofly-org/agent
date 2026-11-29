@@ -1,16 +1,6 @@
 import { CANARY_KINDS } from './canaries.mjs';
 import { serverScreened } from '../guard/subject-preclassify.mjs';
 
-/**
- *  WHAT ONE CANARY PROVED, AND WHAT IT DID NOT.
- *
- * Pure on purpose: every state below is a sentence somebody will act on, and the
- * one that costs the most to get wrong is the difference between "the hook never
- * saw this call" (POROUS - the matcher leaves a hole) and "the hook saw it and
- * decided it alone" (correct, when the org has no rule of that type). Both look
- * identical from the server, which is why they are decided here, on the machine,
- * against the org's live subject types.
- */
 
 export const STATE = {
   ESCALATED: 'escalated',
@@ -22,11 +12,7 @@ export const STATE = {
 
 export const OK_STATES = new Set([STATE.ESCALATED, STATE.LOCAL]);
 
-/**
- * The subject types each canary could carry - the same pre-classification the
- * hook makes (`subject-preclassify.mjs`). ⚠ `null` means the call escalates
- * whatever the org's rules say: an `mcp__` call and an MCP install always do.
- */
+
 export const CANARY_SUBJECTS = {
   'shell-install': ['package', 'remote-script'],
   'powershell-install': ['package', 'remote-script'],
@@ -37,12 +23,7 @@ export const CANARY_SUBJECTS = {
   'mcp-connect': null,
 };
 
-/**
- * ⚠ AN ORG WITH NO RULE OF THIS TYPE IS *SUPPOSED* TO DECIDE THE CALL LOCALLY.
- * Grading that as a hole would make every self-test fail on a fresh org and
- * teach everyone to ignore the result. An UNKNOWN set escalates everything, by
- * the same rule the hook itself follows.
- */
+
 export function expectsEscalation(canary, subjectTypes) {
   const types = CANARY_SUBJECTS[canary];
   if (!types) return true;

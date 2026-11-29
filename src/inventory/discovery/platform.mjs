@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -26,4 +27,27 @@ export function userDirs(home = HOME) {
 
 export function vscodeUserDir(variant = 'Code') {
   return userDirs().vscodeUserDir(variant);
+}
+
+const MAX_PROFILES = 24;
+
+export function vscodeProfileDirs(user) {
+  try {
+    return fs.readdirSync(path.join(user, 'profiles'), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()
+      .slice(0, MAX_PROFILES)
+      .map((name) => path.join(user, 'profiles', name));
+  } catch {
+    return [];
+  }
+}
+
+export function vscodeUserRoots(user) {
+  return [user, ...vscodeProfileDirs(user)];
+}
+
+export function kimiHome(home = HOME, own = true) {
+  return own && process.env.KIMI_CODE_HOME ? path.resolve(process.env.KIMI_CODE_HOME) : path.join(home, '.kimi-code');
 }

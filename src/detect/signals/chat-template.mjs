@@ -270,6 +270,6 @@ export function extractChatTemplates(raw                           , file       
 export const CHAT_TEMPLATE_FILES = ['chat_template.jinja', 'chat_template.json', 'chat_template.jinja2'];
 
 export function isChatTemplateFile(path        )          {
-  const base = path.split('/').pop()?.toLowerCase() ?? '';
+  const base = String(path ?? '').split(/[\\/]/).pop()?.toLowerCase() ?? '';
   return CHAT_TEMPLATE_FILES.includes(base);
 }

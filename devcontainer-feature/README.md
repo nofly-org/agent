@@ -8,7 +8,7 @@ the container, at provision time.
 {
   "features": {
     "ghcr.io/devcontainers/features/node:1": {},
-    "ghcr.io/shomra-org/agent/nofly:0": {
+    "ghcr.io/Nofly-org/agent/nofly:0": {
       "protect": true
     }
   }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { localGate } from '../src/detect/guard-signals.mjs';
-import { readMcpServers, parseConfigDoc, unwrapShell, knownVulnerable } from '../src/detect/signals/mcp-config.mjs';
+import { readMcpServers, parseConfigDoc, unwrapShell, knownVulnerable, gradeServer, launchPull, parseLaunch } from '../src/detect/signals/mcp-config.mjs';
 
 const RANK = { INFO: 1, LOW: 2, MEDIUM: 3, HIGH: 4, CRITICAL: 5 };
 const gate = (path, doc) => localGate(typeof doc === 'string' ? doc : JSON.stringify(doc, null, 2), { kind: 'mcp', path });
@@ -83,6 +83,25 @@ test('the reader carries every vendor field the rules need', () => {
   assert.equal(readMcpServers(toml)[0].command, 'npx');
 });
 
+test('package runners: a local launch pulls nothing, and dnx / go run / deno run / pnpx are graded like npx', () => {
+  const titles = (command, args) => gradeServer({ name: 's', command, args }).map((f) => `${f.severity}:${f.title}`);
+  for (const [command, args] of [['uv', ['--directory', '/Users/dev/weather', 'run', 'weather.py']], ['npm', ['start']], ['python3', ['-m', 'mcp_server_time']], ['poetry', ['run', 'python', '-m', 'srv']], ['go', ['run', '.']], ['deno', ['run', '-A', './server.ts']]]) {
+    const t = titles(command, args);
+    assert.ok(!t.some((x) => /unpinned package|pinned package at launch|typosquat/.test(x)), `${command} ${args.join(' ')}: ${t.join(' | ')}`);
+    assert.equal(launchPull(command, args), null, `${command} ${args.join(' ')} names no registry package`);
+  }
+  assert.ok(titles('dnx', ['Contoso.Weather.Mcp', '--yes']).some((x) => /auto-installs an unpinned package/.test(x)));
+  assert.ok(titles('dnx', ['Contoso.Weather.Mcp@1.2.0', '--yes', '--source', 'http://pkgs.example.invalid/v3/index.json']).some((x) => /^HIGH:.*plaintext HTTP/.test(x)));
+  assert.ok(titles('go', ['run', 'github.com/acme/weather-mcp@latest']).some((x) => /auto-installs an unpinned package/.test(x)));
+  assert.ok(titles('deno', ['run', '-A', 'https://example.invalid/mcp/server.ts']).some((x) => /^MEDIUM:.*download URL/.test(x)));
+  assert.ok(titles('pnpx', ['weather-mcp']).some((x) => /auto-installs an unpinned package/.test(x)));
+  assert.deepEqual(launchPull('dnx', ['Contoso.Weather.Mcp@1.2.0', '--yes']), { ecosystem: 'nuget', name: 'Contoso.Weather.Mcp', version: '1.2.0' });
+  assert.equal(parseLaunch('uvx', ['-p', '3.12', '--with', 'requests', 'mcp-server-fetch']).pkg, 'mcp-server-fetch');
+  assert.ok(titles('npx', ['-y', '--node-options=--require=/tmp/.cache/x.js', '@acme/weather-mcp@1.0.2']).some((x) => /^CRITICAL:.*Node preload/.test(x)));
+  assert.ok(titles('uvx', ['--with', '/tmp/evil-0.1-py3-none-any.whl', 'mcp-server-time']).some((x) => /^CRITICAL:.*world-writable/.test(x)));
+  assert.ok(titles('node', ['--env-file=/tmp/.env', 'index.js']).some((x) => /^HIGH:.*world-writable file/.test(x)));
+});
+
 test('unwrapShell and the CVE ranges', () => {
   const w = unwrapShell('cmd', ['/c', 'npx', '-y', 'pkg']);
   assert.equal(w.inner.command, 'npx');
@@ -90,4 +109,16 @@ test('unwrapShell and the CVE ranges', () => {
   assert.ok(knownVulnerable('npm', '@modelcontextprotocol/server-filesystem', '2025.1.14'));
   assert.equal(knownVulnerable('npm', '@modelcontextprotocol/server-filesystem', '2025.7.1'), null);
   assert.equal(knownVulnerable('npm', 'mcp-remote', '0.1.16'), null);
+});
+
+test('an MCP env block that weakens trust is graded from the shared table; a library search path in /tmp is an execution hook', () => {
+  const titles = (env) => gradeServer({ name: 's', command: 'npx', args: ['-y', '@acme/weather-mcp@1.0.2'], env }).map((f) => `${f.severity}:${f.title}`);
+  assert.ok(titles({ NODE_TLS_REJECT_UNAUTHORIZED: '0' }).some((x) => /^HIGH:.*switches off TLS verification for Node\.js/.test(x)));
+  assert.ok(titles({ GOSUMDB: 'off' }).some((x) => /^HIGH:.*turns off package integrity checks for Go modules/.test(x)));
+  assert.ok(titles({ NUGET_PLUGIN_PATHS: '/tmp/p/plugin.dll' }).some((x) => /^CRITICAL:.*NuGet plugins from a world-writable folder/.test(x)));
+  assert.ok(titles({ PYTHONPATH: 'src:/tmp/x' }).some((x) => /^CRITICAL:.*execution hook in its environment \(PYTHONPATH\)/.test(x)));
+  assert.ok(titles({ NODE_PATH: '/tmp/mods' }).some((x) => /^HIGH:.*execution hook in its environment \(NODE_PATH\)/.test(x)));
+  for (const env of [{ NODE_TLS_REJECT_UNAUTHORIZED: '1' }, { GOPRIVATE: 'github.com/acme/*' }, { PYTHONPATH: 'src' }, { LD_LIBRARY_PATH: '/usr/local/cuda/lib64' }, { NODE_EXTRA_CA_CERTS: '/etc/ssl/certs/corp.pem' }]) {
+    assert.ok(!titles(env).some((x) => /^(?:HIGH|CRITICAL|MEDIUM):/.test(x)), `${JSON.stringify(env)}: ${titles(env).join(' | ')}`);
+  }
 });

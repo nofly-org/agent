@@ -52,7 +52,7 @@ function isSymlink(p) {
 
 export async function fixOneFile(target, { apiKey, url, flags }) {
   const rel = path.relative(process.cwd(), target).split(path.sep).join('/');
-  const say = flags.silent ? () => {} : (line) => console.log(line);
+  const say = flags.silent ? () => { } : (line) => console.log(line);
   const fail = (line) => {
     fixFailed.add(target);
     if (!flags.json && !flags.silent) console.error(line);

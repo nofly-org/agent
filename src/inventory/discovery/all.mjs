@@ -48,8 +48,6 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...(extensions ? fromSource('ide-extensions', () => discoverIdeExtensions({ home, onCap: (c) => failures.push(c) })) : []),
     ...(extensions ? fromSource('jetbrains-plugins', () => discoverJetbrainsPlugins({ home, onCap: (c) => failures.push(c) })) : []),
     ...(own ? fromSource('model-keys', () => discoverModelKeys()) : []),
-    // ⚠ What this HOST is logged into - the reach an agent with a shell
-    // inherits and no agent policy granted. See `cloud-clis.mjs`.
     ...fromSource('cloud-clis', () => discoverCloudClis({ home })),
   ];
 

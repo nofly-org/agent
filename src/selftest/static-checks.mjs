@@ -6,6 +6,7 @@ import { PACKAGE_SPEC, SELF_PATH, noflyHookRe } from '../agents/hook-command.mjs
 import { KIND_LABEL, VENDOR_TOOLS, matcherCovers, missingTools } from '../agents/vendor-tools.mjs';
 import { VERSION } from '../core/version.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
+import { parseLooseToml } from '../inventory/grant-extract.mjs';
 
 
 const home = () => os.homedir();
@@ -63,8 +64,37 @@ function readJson(file) {
 }
 
 
+function kimiEntries(file, event) {
+  let doc;
+  try {
+    doc = parseLooseToml(readRegularText(file));
+  } catch {
+    return [];
+  }
+  const re = noflyHookRe('tool-guard');
+  return (Array.isArray(doc?.hooks) ? doc.hooks : [])
+    .filter((h) => h && h.event === event && re.test(String(h.command ?? '')))
+    .map((h) => ({ event, matcher: typeof h.matcher === 'string' ? h.matcher : '', command: String(h.command) }));
+}
+
+function crushrcEntries(file) {
+  let text;
+  try {
+    text = readRegularText(file);
+  } catch {
+    return [];
+  }
+  const re = noflyHookRe('tool-guard');
+  return text.split('\n').filter((l) => /^\s*hook\s+add\s+PreToolUse\b/.test(l) && re.test(l)).map((l) => {
+    const matcher = /--matcher\s+(?:'([^']*)'|"([^"]*)"|(\S+))/.exec(l);
+    return { event: 'PreToolUse', matcher: matcher ? matcher[1] ?? matcher[2] ?? matcher[3] : '', command: l.trim() };
+  });
+}
+
 export function hookEntries(vendor, file) {
   if (VENDOR_TOOLS[vendor]?.settings?.shape === 'cline-scripts') return path.basename(file) === 'PreToolUse' ? clineEntry(file, 'PreToolUse') : [];
+  if (VENDOR_TOOLS[vendor]?.settings?.shape === 'crush' && /crushrc$/i.test(file)) return crushrcEntries(file);
+  if (VENDOR_TOOLS[vendor]?.settings?.shape === 'kimi-toml') return kimiEntries(file, VENDOR_TOOLS[vendor].event);
   const cfg = readJson(file);
   if (!cfg) return [];
   const re = noflyHookRe('tool-guard');
@@ -88,12 +118,35 @@ export function hookEntries(vendor, file) {
 
   const event = VENDOR_TOOLS[vendor]?.event;
   if (shape === 'claude' || shape === 'gemini') grouped(cfg.hooks?.[event], event);
+  else if (shape === 'droid') {
+    if (path.basename(file) === 'hooks.json') grouped(cfg[event], event);
+    else {
+      const before = out.length;
+      grouped(cfg.hooks?.[event], event);
+      const sibling = path.basename(file) === 'settings.json' ? readJson(path.join(path.dirname(file), 'hooks.json')) : null;
+      if (Array.isArray(sibling?.[event])) for (const e of out.slice(before)) e.legacy = `hooks.json in the same folder defines ${event}, and Droid takes that event from hooks.json, so this entry never runs`;
+    }
+  }
   else if (shape === 'codex') {
     grouped(cfg.hooks?.[event], event);
     const before = out.length;
     grouped(cfg[event], event);
     for (const e of out.slice(before)) e.legacy = 'Codex reads hooks only under the "hooks" key of hooks.json, so this entry at the top level never runs';
   } else if (shape === 'flat-events') for (const e of [...VENDOR_TOOLS[vendor].events, ...VENDOR_TOOLS[vendor].postEvents]) flat(cfg.hooks?.[e.name], e.name);
+  else if (shape === 'antigravity') {
+    for (const [name, group] of Object.entries(cfg && typeof cfg === 'object' ? cfg : {})) {
+      if (!group || typeof group !== 'object' || Array.isArray(group)) continue;
+      const before = out.length;
+      grouped(group[event], event);
+      if (group.enabled === false) for (const e of out.slice(before)) e.legacy = `the "${name}" hook group is disabled ("enabled": false), so Antigravity never runs this entry`;
+    }
+  }
+  else if (shape === 'crush') {
+    for (const h of Array.isArray(cfg.hooks?.[event]) ? cfg.hooks[event] : []) {
+      const command = String(h?.command ?? '');
+      if (re.test(command)) out.push({ event, matcher: typeof h.matcher === 'string' ? h.matcher : '', command });
+    }
+  }
   else if (shape === 'copilot') {
     const legacy = cfg.version !== 1 || !cfg.hooks ? 'Copilot CLI rejects a hook file without "version": 1 and a "hooks" object, so this file never runs' : null;
     for (const e of VENDOR_TOOLS[vendor].events) {

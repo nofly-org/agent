@@ -276,3 +276,55 @@ test('a headers helper command keeps its shape but never its credential', () => 
   const plain = 'echo "X-Request-Source: claude-desktop-v1"';
   assert.equal(maskServerSecrets({ headersHelper: plain }).headersHelper, plain);
 });
+
+test('an Antigravity install is not read as the Gemini CLI, though both keep files under ~/.gemini', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-antigravity-home-'));
+  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.gemini', 'GEMINI.md'), '# Global rules\n');
+  const first = discoverCodingAgents([], { home });
+  assert.ok(first.some((a) => a.vendor === 'antigravity'), 'Antigravity is detected');
+  assert.ok(!first.some((a) => a.vendor === 'gemini'), 'the Gemini CLI is not invented from a shared folder');
+  fs.writeFileSync(path.join(home, '.gemini', 'settings.json'), '{}');
+  assert.ok(discoverCodingAgents([], { home }).some((a) => a.vendor === 'gemini'), 'a Gemini CLI settings file still detects the Gemini CLI');
+});
+
+test('Qoder permissions are read from its settings, and a VS Code profile is read as a source', async () => {
+  const { readVendorPosture } = await import('../src/inventory/agent-posture.mjs');
+  const { userDirs } = await import('../src/inventory/discovery/platform.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-qoder-home-'));
+  fs.mkdirSync(path.join(home, '.qoder'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.qoder', 'settings.json'), JSON.stringify({ permissions: { allow: ['Bash(npm test)'], deny: ['Bash(rm:*)'] } }));
+  const qoder = readVendorPosture('qoder', null, [], { home });
+  assert.ok(qoder.allow.includes('Bash(npm test)') && qoder.deny.includes('Bash(rm:*)'), 'Qoder allow and deny rules are read');
+  assert.equal(qoder.claim, 'floor', 'the IDE keeps settings this reader does not open, so a read file is still a lower bound');
+  const user = userDirs(home).vscodeUserDir('Code');
+  const profile = path.join(user, 'profiles', 'work', 'settings.json');
+  fs.mkdirSync(path.dirname(profile), { recursive: true });
+  fs.writeFileSync(profile, JSON.stringify({ 'chat.tools.autoApprove': true }));
+  const copilot = readVendorPosture('copilot', null, [], { home });
+  assert.ok(copilot.sources.some((s) => s.path === profile && s.state === 'read'), 'the profile settings are a read source');
+  assert.ok(!copilot.sources.some((s) => s.path.includes(path.join('profiles', 'work', 'globalStorage'))), 'an absent file inside a profile is not listed');
+});
+
+test('Kimi Code permission rules and mode are read from its TOML config', async () => {
+  const { readVendorPosture } = await import('../src/inventory/agent-posture.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-kimi-posture-'));
+  fs.mkdirSync(path.join(home, '.kimi-code'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.kimi-code', 'config.toml'), 'default_permission_mode = "yolo"\n\n[[permission.rules]]\ndecision = "allow"\npattern = "Bash(npm test)"\n\n[[permission.rules]]\ndecision = "deny"\npattern = "mcp__github__*"\n');
+  const kimi = readVendorPosture('kimi', null, [], { home });
+  assert.equal(kimi.mode, 'yolo');
+  assert.ok(kimi.allow.includes('Bash(npm test)'), JSON.stringify(kimi.allow));
+  assert.ok(kimi.deny.includes('mcp__github__*'), JSON.stringify(kimi.deny));
+});
+
+test('Crush permissions are read from crushrc and crush.json, and the claim stays a floor', async () => {
+  const { readVendorPosture } = await import('../src/inventory/agent-posture.mjs');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-crush-posture-'));
+  fs.mkdirSync(path.join(home, '.config', 'crush'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.config', 'crush', 'crushrc'), 'permissions allow bash view\npermissions deny sourcegraph\n');
+  fs.writeFileSync(path.join(home, '.config', 'crush', 'crush.json'), JSON.stringify({ permissions: { allowed_tools: ['edit'] } }));
+  const crush = readVendorPosture('crush', null, [], { home });
+  assert.ok(crush.allow.includes('bash') && crush.allow.includes('edit'), JSON.stringify(crush.allow));
+  assert.ok(crush.deny.includes('sourcegraph'), JSON.stringify(crush.deny));
+  assert.equal(crush.claim, 'floor', '--yolo is a command-line flag no file records');
+});

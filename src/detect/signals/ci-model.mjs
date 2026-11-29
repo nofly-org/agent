@@ -25,7 +25,7 @@ const AI_ACTIONS                                                      = [
 ];
 
 const AI_CLI_RE =
-  /(?:^|[\s;&|(`$'"])(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@anthropic-ai\/claude-code|@openai\/codex|@google\/gemini-cli|@github\/copilot|@qwen-code\/qwen-code|@sourcegraph\/amp)(?:@[\w.-]+)?(?=$|[\s;&|)`'"])|(?:^|[\s;&|(`$'"])(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:opencode-ai|claude|codex|gemini|qwen|copilot|cursor-agent|aider|opencode|openhands|goose|kiro-cli|amp)(?:@[\w.-]+)?\s+(?:-{1,2}[a-z]|exec\b|run\b|chat\b|"|')|(?:^|[\s;&|])aider(?=$|[\s;&|])|(?:^|[\s;&|])q\s+chat\b|(?:^|[\s;&|])agent\s+(?:-p|--print)\b/im;
+  /(?:^|[\s;&|(`$'"])(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@anthropic-ai\/claude-code|@openai\/codex|@google\/gemini-cli|@github\/copilot|@qwen-code\/qwen-code|@sourcegraph\/amp|@qoder-ai\/qodercli)(?:@[\w.-]+)?(?=$|[\s;&|)`'"])|(?:^|[\s;&|(`$'"])(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:opencode-ai|claude|codex|gemini|qwen|copilot|cursor-agent|aider|opencode|openhands|goose|kiro-cli|amp|qodercli|qoderclicn)(?:@[\w.-]+)?\s+(?:-{1,2}[a-z]|exec\b|run\b|chat\b|"|')|(?:^|[\s;&|])aider(?=$|[\s;&|])|(?:^|[\s;&|])q\s+chat\b|(?:^|[\s;&|])agent\s+(?:-p|--print)\b/im;
 const MODEL_API_RE = /\b(?:api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|models\.github\.ai|models\.inference\.ai\.azure\.com|api\.mistral\.ai|api\.groq\.com|openrouter\.ai\/api)\b/i;
 
 export function aiStepOf(uses               , run               )                {

@@ -38,6 +38,7 @@ const VALUE                                      = {
   composer: S('-d', '--working-dir'),
   nuget: S('-version', '-source', '-outputdirectory', '-o', '-configfile', '-framework', '-fallbacksource', '-packagesavemode', '-dependencyversion', '-verbosity', '-solutiondirectory', '-apikey'),
   dotnet: S('-v', '--version', '-s', '--source', '-f', '--framework', '--package-directory', '--add-source', '--configfile', '--tool-path', '-a', '--arch', '--verbosity', '--tool-manifest'),
+  dnx: S('-a', '--arch', '--add-source', '--configfile', '--framework', '--source', '-v', '--verbosity'),
   pub: S('--git-url', '--git-ref', '--git-path', '--hosted-url', '--path', '--sdk', '--directory', '-C'),
 };
 
@@ -145,11 +146,20 @@ function resolve(toks          )                  {
   }
   if (mgr === 'deno') {
     const v = verbAt(S());
+    if (toks[v] === 'run' || /^(?:jsr:|npm:|https?:\/\/)/i.test(toks[v] ?? '')) {
+      const at = toks[v] === 'run' ? v + 1 : v;
+      const op = toks[operand(toks, at, VALUE.deno)] ?? '';
+      return /^(?:jsr:|npm:|https?:\/\/)/i.test(op) ? { ecosystem: 'jsr', manager: 'deno', verb: 'run', at, runner: true, global: true, value: VALUE.deno } : null;
+    }
     return toks[v] === 'add' || toks[v] === 'install' || toks[v] === 'i' ? { ecosystem: 'jsr', manager: 'deno', verb: toks[v], at: v + 1, value: VALUE.deno } : null;
   }
 
   if (mgr === 'go') {
     const v = verbAt(S('-C'));
+    if (toks[v] === 'run') {
+      const op = toks[operand(toks, v + 1, VALUE.go)] ?? '';
+      return op.includes('@') && !LOCAL_SPEC.test(op) ? { ecosystem: 'go', manager: 'go', verb: 'run', at: v + 1, runner: true, global: true, value: VALUE.go } : null;
+    }
     if (toks[v] === 'get' || toks[v] === 'install') return { ecosystem: 'go', manager: 'go', verb: toks[v], at: v + 1, global: toks[v] === 'install', value: VALUE.go };
     if (toks[v] === 'mod' && toks[v + 1] === 'download') return { ecosystem: 'go', manager: 'go', verb: 'mod download', at: v + 2, manifestVerb: true, global: false, value: VALUE.go };
     return null;
@@ -176,7 +186,10 @@ function resolve(toks          )                  {
     return null;
   }
   if (mgr === 'nuget') return (toks[1] ?? '').toLowerCase() === 'install' ? { ecosystem: 'nuget', manager: 'nuget', verb: 'install', at: 2, global: false, value: VALUE.nuget } : null;
+  if (mgr === 'dnx') return { ecosystem: 'nuget', manager: 'dnx', verb: 'exec', at: 1, runner: true, global: true, value: VALUE.dnx };
   if (mgr === 'dotnet') {
+    if (toks[1] === 'tool' && toks[2] === 'exec') return { ecosystem: 'nuget', manager: 'dotnet', verb: 'tool exec', at: 3, runner: true, global: true, value: VALUE.dnx };
+    if (toks[1] === 'dnx') return { ecosystem: 'nuget', manager: 'dotnet', verb: 'tool exec', at: 2, runner: true, global: true, value: VALUE.dnx };
     if (toks[1] === 'add') {
       const pi = toks.indexOf('package', 2);
       return pi > 0 && pi <= 3 ? { ecosystem: 'nuget', manager: 'dotnet', verb: 'add package', at: pi + 1, global: false, value: VALUE.dotnet } : null;
@@ -230,8 +243,8 @@ function nameOf(t        , ecosystem               )                            
       m = /^([a-z0-9][a-z0-9._-]*)(?::([\w.\-~><= ]{1,60}))?$/i.exec(t);
       return m && /[a-z]/i.test(m[1]) ? { name: m[1], version: m[2]?.trim() || undefined } : null;
     case 'nuget':
-      m = /^([a-z0-9][\w.\-]*)$/i.exec(t);
-      return m && /[a-z]/i.test(m[1]) ? { name: m[1] } : null;
+      m = /^([a-z0-9][\w.\-]*)(?:@([\w.\-*[\](), ]{1,100}))?$/i.exec(t);
+      return m && /[a-z]/i.test(m[1]) ? { name: m[1], ...(m[2]?.trim() ? { version: m[2].trim() } : {}) } : null;
     case 'composer':
       m = /^([a-z0-9][a-z0-9._-]*\/[a-z0-9._-]+)(?:[:=]([\w.\-*^~><=| ,@]{1,100}))?$/i.exec(t);
       return m ? { name: m[1], version: m[2]?.trim() || undefined } : null;
@@ -426,7 +439,7 @@ export function installCommand(toks          )                        {
     }
   }
 
-  const vflag = r.verb === 'tool install' ? S('--version') : VERSION_FLAG[r.manager];
+  const vflag = r.verb === 'tool install' ? S('--version') : r.verb === 'tool exec' ? undefined : VERSION_FLAG[r.manager];
   const flagged = vflag ? optionValue(rest, vflag, caseless) : null;
   const registry = specs.filter((s) => s.source === 'registry');
   if (flagged && registry.length === 1 && !registry[0].version) registry[0].version = flagged;

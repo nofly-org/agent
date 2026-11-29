@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readTextBounded } from './fs-read.mjs';
 import { redactEnv } from './model-keys.mjs';
-import { PLAT, userDirs } from './platform.mjs';
+import { PLAT, kimiHome, userDirs, vscodeUserRoots } from './platform.mjs';
 import { walkWorkspace } from './workspace.mjs';
 import { boundedJson } from '../../core/wire-limits.mjs';
 import { maskServerSecrets, parseConfigDoc, readMcpServers } from '../../detect/signals/mcp-config.mjs';
@@ -43,7 +43,29 @@ export function vendorFromPath(file) {
   if (/[\\/]\.roo[\\/]/.test(file)) return 'roo';
   if (/[\\/]\.windsurf[\\/]/.test(file)) return 'windsurf';
   if (/[\\/]\.codex[\\/]/.test(file)) return 'codex';
+  if (/[\\/]\.trae[\\/]/.test(file)) return 'trae';
+  if (/[\\/]\.qoder[\\/]/.test(file)) return 'qoder';
+  if (/[\\/]\.factory[\\/]/.test(file)) return 'factory';
+  if (/[\\/]\.kimi-code[\\/]/.test(file)) return 'kimi';
+  if (/[\\/]\.?crush\.json$/i.test(file)) return 'crush';
+  if (/[\\/]\.agents[\\/]mcp_config\.json$/i.test(file)) return 'antigravity';
   return 'project';
+}
+
+const AGENT_FILE_DIRS = [
+  { rel: ['.aws', 'amazonq', 'cli-agents'], project: ['.amazonq', 'cli-agents'], vendor: 'amazonq' },
+  { rel: ['.kiro', 'agents'], project: ['.kiro', 'agents'], vendor: 'kiro' },
+];
+
+function agentFiles(dir, vendor) {
+  let names = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const ext = vendor === 'kiro' ? /\.(?:json|md)$/i : /\.json$/i;
+  return names.filter((n) => ext.test(n)).sort().slice(0, 50).map((n) => ({ vendor, file: path.join(dir, n) }));
 }
 
 function appSupport(home, ...rel) {
@@ -63,6 +85,12 @@ function claudeMsixConfigs(home) {
   } catch {
     return [];
   }
+}
+
+export function janDataFile(HOME, APPDATA, own, name) {
+  if (PLAT === 'win32') return path.join(APPDATA, 'Jan', 'data', name);
+  if (PLAT === 'darwin') return path.join(HOME, 'Library', 'Application Support', 'Jan', 'data', name);
+  return path.join(own && process.env.XDG_DATA_HOME ? process.env.XDG_DATA_HOME : path.join(HOME, '.local', 'share'), 'Jan', 'data', name);
 }
 
 function managedClaudeMcp() {
@@ -85,14 +113,24 @@ function globalMcpCandidates(home) {
   c.push({ vendor: 'continue', file: path.join(HOME, '.continue', 'config.yaml') });
   c.push({ vendor: 'gemini', file: path.join(HOME, '.gemini', 'settings.json') });
   c.push({ vendor: 'qwen-code', file: path.join(HOME, '.qwen', 'settings.json') });
+  c.push({ vendor: 'antigravity', file: path.join(HOME, '.gemini', 'config', 'mcp_config.json') });
+  c.push({ vendor: 'antigravity', file: path.join(HOME, '.gemini', 'antigravity', 'mcp_config.json') });
+  c.push({ vendor: 'antigravity', file: path.join(HOME, '.gemini', 'antigravity-cli', 'settings.json') });
+  c.push({ vendor: 'qoder', file: path.join(HOME, '.qoder', 'settings.json') });
+  c.push({ vendor: 'factory', file: path.join(HOME, '.factory', 'mcp.json') });
+  c.push({ vendor: 'kimi', file: path.join(kimiHome(HOME, own), 'mcp.json') });
+  c.push({ vendor: 'anythingllm', file: appSupport(home, 'anythingllm-desktop', 'storage', 'plugins', 'anythingllm_mcp_servers.json') });
+  c.push({ vendor: '5ire', file: appSupport(home, '5ire', 'mcp.json') });
   c.push({ vendor: 'codex', file: path.join(HOME, '.codex', 'config.toml') });
   c.push({ vendor: 'copilot', file: path.join(HOME, '.copilot', 'mcp-config.json') });
   c.push({ vendor: 'kiro', file: path.join(HOME, '.kiro', 'settings', 'mcp.json') });
   c.push({ vendor: 'amazonq', file: path.join(HOME, '.aws', 'amazonq', 'mcp.json') });
+  for (const d of AGENT_FILE_DIRS) c.push(...agentFiles(path.join(HOME, ...d.rel), d.vendor));
   c.push({ vendor: 'opencode', file: path.join(HOME, '.config', 'opencode', 'opencode.json') });
   c.push({ vendor: 'crush', file: path.join(HOME, '.config', 'crush', 'crush.json') });
   c.push({ vendor: 'goose', file: PLAT === 'win32' ? path.join(APPDATA, 'Block', 'goose', 'config', 'config.yaml') : path.join(HOME, '.config', 'goose', 'config.yaml') });
   c.push({ vendor: 'lmstudio', file: path.join(HOME, '.lmstudio', 'mcp.json') });
+  c.push({ vendor: 'jan', file: janDataFile(HOME, APPDATA, own, 'mcp_config.json') });
   c.push({ vendor: 'junie', file: path.join(HOME, '.junie', 'mcp', 'mcp.json') });
   c.push({ vendor: 'visualstudio', file: path.join(HOME, '.mcp.json') }); // Visual Studio's user-scope config
   c.push({ vendor: 'copilot', file: PLAT === 'win32' ? path.join(LOCALAPPDATA, 'github-copilot', 'intellij', 'mcp.json') : path.join(HOME, '.config', 'github-copilot', 'intellij', 'mcp.json') });
@@ -105,26 +143,34 @@ function globalMcpCandidates(home) {
     { variant: 'VSCodium', vendor: 'vscode' },
     { variant: 'Cursor', vendor: 'cursor' },
     { variant: 'Windsurf', vendor: 'windsurf' },
+    { variant: 'Trae', vendor: 'trae' },
+    { variant: 'Qoder', vendor: 'qoder' },
+    { variant: 'Antigravity', vendor: 'antigravity' },
   ];
   for (const { variant, vendor } of FORKS) {
-    const user = vscodeUserDir(variant);
-    c.push({ vendor, file: path.join(user, 'mcp.json') });
-    c.push({ vendor, file: path.join(user, 'settings.json') });
-    c.push({ vendor: 'cline', file: path.join(user, 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json') });
-    c.push({ vendor: 'roo', file: path.join(user, 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json') });
+    for (const user of vscodeUserRoots(vscodeUserDir(variant))) {
+      c.push({ vendor, file: path.join(user, 'mcp.json') });
+      c.push({ vendor, file: path.join(user, 'settings.json') });
+      c.push({ vendor: 'cline', file: path.join(user, 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json') });
+      c.push({ vendor: 'roo', file: path.join(user, 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json') });
+    }
   }
   c.push({ vendor: 'zed', file: PLAT === 'darwin' ? path.join(HOME, 'Library', 'Application Support', 'Zed', 'settings.json') : PLAT === 'win32' ? path.join(APPDATA, 'Zed', 'settings.json') : path.join(HOME, '.config', 'zed', 'settings.json') });
   return c;
 }
 
-/** Project-scope configs in the directories being swept (the workspace walker finds `.mcp.json` / `mcp.json` itself). */
 function projectMcpCandidates(roots) {
   const rels = [
     ['.cursor', 'mcp.json'], ['.vscode', 'mcp.json'], ['.gemini', 'settings.json'], ['.kiro', 'settings', 'mcp.json'],
     ['.amazonq', 'mcp.json'], ['.roo', 'mcp.json'], ['.windsurf', 'mcp.json'], ['.codex', 'config.toml'],
     ['.junie', 'mcp', 'mcp.json'], ['opencode.json'], ['.zed', 'settings.json'], ['.vs', 'mcp.json'],
+    ['.trae', 'mcp.json'], ['.qoder', 'settings.json'], ['.qoder', 'settings.local.json'], ['.agents', 'mcp_config.json'], ['.factory', 'mcp.json'],
+    ['.kimi-code', 'mcp.json'], ['crush.json'], ['.crush.json'],
   ];
-  return roots.flatMap((root) => rels.map((rel) => ({ vendor: vendorFromPath(path.join(root, ...rel)), file: path.join(root, ...rel) })));
+  return roots.flatMap((root) => [
+    ...rels.map((rel) => ({ vendor: vendorFromPath(path.join(root, ...rel)), file: path.join(root, ...rel) })),
+    ...AGENT_FILE_DIRS.flatMap((d) => agentFiles(path.join(root, ...d.project), d.vendor)),
+  ]);
 }
 
 const MAX_STORE_BYTES = 8 * 1024 * 1024;
@@ -151,6 +197,10 @@ function readServers(file, store) {
 }
 
 let unreadStores = [];
+
+const DATABASE_STORES = [
+  { dir: ['CherryStudio'], state: 'Cherry Studio keeps its MCP servers in its own LevelDB database, which this reader does not open' },
+];
 export function unreadMcpStores() {
   return unreadStores.slice();
 }
@@ -174,6 +224,10 @@ export function collectMcpServerSources(roots = [process.cwd()], files = null, o
     if (servers) sources.push({ vendor, file, servers, scope });
   }
   if (machine) for (const s of readClaudeExtensions(claudeDataDir(opts.home))) sources.push({ vendor: 'claude', file: s.file, servers: [s], scope: 'machine' });
+  if (machine) for (const store of DATABASE_STORES) {
+    const dir = appSupport(opts.home, ...store.dir);
+    if (fs.existsSync(dir)) unreadStores.push({ file: dir, state: store.state });
+  }
   return sources;
 }
 

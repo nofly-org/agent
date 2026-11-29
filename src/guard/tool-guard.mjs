@@ -22,7 +22,7 @@ import { SHELL_TOOLS_RE, WRITE_TOOLS, callSubjectTypes, guardNeedsServer, guardT
 import { patchTextOf, shellCommandOf } from './command-text.mjs';
 import { runTargets } from './run-targets.mjs';
 import { redactLocally } from '../detect/local-redact.mjs';
-import { confirmationNote, emitGuardAsk, emitGuardDeny, emitGuardNotice, stoppedNote } from './emit.mjs';
+import { answerAllowOnExit, confirmationNote, emitGuardAsk, emitGuardDeny, emitGuardNotice, stoppedNote } from './emit.mjs';
 import { guardPathAllowlisted } from './ignore.mjs';
 import { screenModelLoad } from './model-load.mjs';
 import { screenSkillInvocation } from './skill-check.mjs';
@@ -383,17 +383,10 @@ function enforceServerDecision(agent, decision) {
   }
 }
 
-/** ⚠ Bounded BEFORE the read: a 2 GB file named by an Edit must not be pulled into memory to be refused. */
 function boundedRead(p) {
   return readRegularText(p, MAX_POST_CONTENT);
 }
 
-/**
- * The post-edit file of every governed path this call edits - see
- * `postEditContents`. ⚠ Built only for a call that is being escalated, never
- * on the local-only path, and never allowed to fail the call: a reconstruction
- * that throws sends nothing and the server grades the fragment as a fragment.
- */
 export function postContentField(tool, input, normalized, read = boundedRead) {
   try {
     const post = postEditContents(tool, input, {
@@ -426,6 +419,7 @@ export function runTargetsOf(tool, input, normalized, read) {
 
 export async function cmdToolGuard(flags) {
   const agent = resolveAgentFlag(flags);
+  answerAllowOnExit(agent);
   const strict = envFlag('NOFLY_GUARD_STRICT');
   const alwaysEscalate = envFlag('NOFLY_GUARD_ALWAYS_ESCALATE');
   const cfg = loadConfig();
@@ -488,11 +482,6 @@ export async function cmdToolGuard(flags) {
 
   await screenSkillInvocation({ agent, tool, input, normalized, url, apiKey: settings.apiKey, agentId, strict });
 
-  /**
-   * ⚠ The org's subject types come from the server's last answer, cached on
-   * disk - reading them costs no round trip. Unknown (no answer yet, stale, an
-   * older server) escalates every subject-bearing call: see `subject-preclassify`.
-   */
   const subjectTypes = readSubjectTypes({ url });
   const candidates = callSubjectTypes(tool, input, { cwd: normalized.cwd });
   const subjectCall = subjectEscalation(candidates, subjectTypes);
@@ -505,14 +494,7 @@ export async function cmdToolGuard(flags) {
     process.exit(0);
   }
 
-  /**
-   * ⚠ A SUBJECT CALL FOLLOWS THE MACHINE'S FAIL MODE, and says so. There is no
-   * org-level fail mode: `NOFLY_GUARD_STRICT` is the setting. Strict skips the
-   * breaker and DENIES when the server cannot answer (`requestServerDecision`);
-   * the default fails open - and the ledger records that an org subject rule
-   * was NOT evaluated, distinct from an ordinary unscreened call, so a breaker
-   * window of unchecked installs is visible on the server once it answers.
-   */
+
   const onUnreachable = (why, { tooLarge = false } = {}) => {
     recordSelftest({ stage: 'unreachable', tool, reason: why });
     countUnscreened(subjectCall ? `${why} - org subject rules NOT evaluated` : supplyCall ? `${why} - package and image checks NOT run` : why);
@@ -527,13 +509,6 @@ export async function cmdToolGuard(flags) {
 
   const flagged = local.verdict === 'FLAG';
   const post = postContentField(tool, input, normalized);
-  /**
-   * ⚠ A SELF-TEST CANARY CARRIES NO LEDGER. The envelope is ACKNOWLEDGED the
-   * moment the server answers, and a canary is answered by the simulator, which
-   * records nothing - so sending it would retire a real fail-open window that
-   * nobody ever stored. The self-test proves the path; it must not consume the
-   * evidence of an outage on the way.
-   */
   const selftest = selftestField();
   const startedAt = Date.now();
   const decision = await requestServerDecision({
