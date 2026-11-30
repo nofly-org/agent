@@ -349,6 +349,17 @@ function shardIndexFindings(doc     , file        )                       {
 
 const DIFFUSERS_LIBS = new Set(['diffusers', 'transformers', 'peft', 'sentence_transformers', 'onnxruntime', 'onnxruntime.training', null       ]);
 
+const DIFFUSERS_PIPELINE_MODULES = new Set(
+  ('allegro amused animatediff audioldm audioldm2 aura_flow blip_diffusion bria chroma cogvideo cogview3 cogview4 consisid ' +
+    'consistency_models controlnet controlnet_hunyuandit controlnet_sd3 controlnet_xs cosmos dance_diffusion ddim ddpm deepfloyd_if dit ' +
+    'easyanimate flux hidream_image hunyuan_video hunyuandit i2vgen_xl kandinsky kandinsky2_2 kandinsky3 kolors latent_consistency_models ' +
+    'latent_diffusion latte ledits_pp ltx lumina lumina2 marigold mochi musicldm omnigen pag paint_by_example pia pixart_alpha qwenimage ' +
+    'sana semantic_stable_diffusion shap_e skyreels_v2 stable_audio stable_cascade stable_diffusion stable_diffusion_3 ' +
+    'stable_diffusion_attend_and_excite stable_diffusion_diffedit stable_diffusion_gligen stable_diffusion_k_diffusion stable_diffusion_ldm3d ' +
+    'stable_diffusion_panorama stable_diffusion_safe stable_diffusion_sag stable_diffusion_xl stable_video_diffusion t2i_adapter ' +
+    'text_to_video_synthesis unclip unidiffuser visualcloze wan wuerstchen').split(' '),
+);
+
 function diffusersFindings(doc     , file        )                       {
   const out                       = [];
   if (!isObj(doc)) return out;
@@ -358,7 +369,7 @@ function diffusersFindings(doc     , file        )                       {
   for (const [k, v] of Object.entries(doc)) {
     if (k.startsWith('_') || !Array.isArray(v) || v.length !== 2) continue;
     const lib = v[0];
-    if (!DIFFUSERS_LIBS.has(lib) && typeof lib === 'string') custom.push(`${k} → ${lib}.${v[1]}`);
+    if (!DIFFUSERS_LIBS.has(lib) && typeof lib === 'string' && !DIFFUSERS_PIPELINE_MODULES.has(lib)) custom.push(`${k} → ${lib}.${v[1]}`);
   }
   if (custom.length) {
     out.push({
@@ -374,9 +385,13 @@ function diffusersFindings(doc     , file        )                       {
 
 /* ─── sentence-transformers modules.json ────────────────────────────────── */
 
-function stModulesFindings(doc     , file        )                       {
+export function stCustomModules(doc         )           {
   if (!Array.isArray(doc)) return [];
-  const custom = doc.filter((m     ) => isObj(m) && typeof m.type === 'string' && !/^sentence_transformers\./.test(m.type)).map((m     ) => `${m.type}${m.path ? ` (${m.path})` : ''}`);
+  return doc.filter((m     ) => isObj(m) && typeof m.type === 'string' && !/^sentence_transformers\./.test(m.type)).map((m     ) => `${m.type}${m.path ? ` (${m.path})` : ''}`);
+}
+
+function stModulesFindings(doc     , file        )                       {
+  const custom = stCustomModules(doc);
   if (!custom.length) return [];
   return [{
     ruleId: 'sentence_transformers.custom_module', cls: 'SANDBOX', severity: 'HIGH', cwe: 'CWE-829', anchor: custom[0].split(' ')[0],

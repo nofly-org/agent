@@ -13,6 +13,8 @@ const KNOWN_PACKAGES = new Set        ();
 
 const MALICIOUS_NAMES = new Set        ();
 
+const PACK_MALICIOUS = new Set        ();
+
 const COMPROMISED_RELEASES = new Map                                                 ();
 
 const releaseKey = (ecosystem        , name        ) => {
@@ -35,6 +37,7 @@ export function loadPackageIntel(intel              , source        )       {
 
   MALICIOUS_PACKAGE_SEED.clear();
   MALICIOUS_NAMES.clear();
+  PACK_MALICIOUS.clear();
   COMPROMISED_RELEASES.clear();
   for (const m of intel.malicious) {
     const k = releaseKey(m.ecosystem, m.name);
@@ -62,6 +65,17 @@ export function isKnownPackage(name        )          {
 
 export function isMaliciousPackage(ecosystem        , name        )          {
   return MALICIOUS_NAMES.has(releaseKey(ecosystem, name));
+}
+
+export function addMaliciousName(name        )       {
+  MALICIOUS_PACKAGE_SEED.add(name);
+  PACK_MALICIOUS.add(name);
+}
+
+export function maliciousByName(ecosystem                           , name        )          {
+  if (!name) return false;
+  if (PACK_MALICIOUS.has(name)) return true;
+  return ecosystem ? isMaliciousPackage(ecosystem, name) : MALICIOUS_PACKAGE_SEED.has(name);
 }
 
 export function releaseScoped(ecosystem        , name        )          {

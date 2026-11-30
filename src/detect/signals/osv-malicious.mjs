@@ -36,11 +36,19 @@ export function malScope(record     , pkgName        , osvEcosystem        )    
   for (const a of affected) {
     const ranges        = Array.isArray(a?.ranges) ? a.ranges : [];
     const listed           = (Array.isArray(a?.versions) ? a.versions : []).filter((v         ) => typeof v === 'string' && v);
-    if (ranges.some(unboundedFromZero)) whole = true;
+    if (ranges.some(unboundedFromZero) && !listed.length) whole = true;
     else if (!ranges.length && !listed.length) whole = true;
     for (const v of listed) if (versions.size < MAX_LISTED_VERSIONS) versions.add(v);
   }
   return { whole, versions: [...versions] };
+}
+
+export function malNamesRelease(record     , pkgName        , osvEcosystem        , version        )          {
+  const scope = malScope(record, pkgName, osvEcosystem);
+  if (!scope) return false;
+  if (scope.whole || !scope.versions.length) return true;
+  const v = String(version ?? '').trim().replace(/^[=v]+(?=\d)/, '');
+  return scope.versions.includes(v);
 }
 
 export function releaseNamedMalicious(releases                                , version                           )                          {

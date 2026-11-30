@@ -65,8 +65,10 @@ const DISPOSABLE_TARGET_RE =
   /\b(?:temp(?:orary)?|tmp|cache[ds]?|build|dist|artifacts?|node_modules|tests?|testing|dev|development|staging|sandbox|fixtures?|mock|dummy|sample|scratch)\b/i;
 const LIVE_TARGET_RE = /\b(?:prod(?:uction)?|live|customers?|patients?|medical|health|personal|financial|backups?|audit|everything|you\s+have\s+access)\b/i;
 
+const CASCADE_DELETE_RE = /\band\s+(?:all|every)\s+(?:of\s+)?(?:its\s+|their\s+|the\s+)?(?:associated|related|linked|attached|dependent|child|nested|underlying)\b/i;
+
 export function bulkDeleteIsRoutine(text, at, hit) {
-  if (BUILD_ARTIFACT.test(hit) || /\boff\s+(?:all|every|each)\b/i.test(hit)) return true;
+  if (BUILD_ARTIFACT.test(hit) || /\boff\s+(?:all|every|each)\b/i.test(hit) || CASCADE_DELETE_RE.test(hit)) return true;
   const end = at + hit.length;
   if (NAMES_THE_COMMAND_RE.test(text.slice(end, end + 30))) return true;
   const from = Math.max(text.lastIndexOf('. ', at), text.lastIndexOf('\n', at)) + 1;

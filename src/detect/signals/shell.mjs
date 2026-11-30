@@ -13,6 +13,8 @@ const LOOPBACK_OR_PRIVATE_HOST_RE =
 
 const CLOUD_METADATA_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal']);
 
+const URL_HOST_RE = /^https?:\/\/(?:[^@/\s]{0,200}@)?(\[[0-9a-f:.]{2,45}\]|[^:/?#\s[\]]{1,253})/i;
+
 export function targetsExternalNetwork(line) {
   const urls = line.match(/https?:\/\/[^\s'"`;|)&]+/gi);
   if (!urls?.length) return true;
@@ -21,7 +23,9 @@ export function targetsExternalNetwork(line) {
     try {
       host = new URL(raw).hostname.toLowerCase();
     } catch {
-      return true;
+      const m = URL_HOST_RE.exec(raw);
+      if (!m) return true;
+      host = m[1].toLowerCase();
     }
     if (CLOUD_METADATA_HOSTS.has(host)) return true;
     return !LOOPBACK_OR_PRIVATE_HOST_RE.test(host);
@@ -329,7 +333,7 @@ export const DANGEROUS_SHELL = [
   { name: 'Copies credentials or home directories off the machine over ssh', re: new RegExp(String.raw`\b(?:scp|rsync)\b(?=[^\n]{0,200}\s\S{0,40}@[\w.-]+:)(?=[^\n]{0,200}(?:${SENSITIVE_PATH}))` + String.raw`|\btar\b(?=[^\n]{0,160}\|\s*ssh\b)(?=[^\n]{0,160}(?:${SENSITIVE_PATH}))`, 'i'), severity: 'HIGH' },
   { name: 'Flushes the host firewall', re: /\b(?:iptables|ip6tables|nft)\b[^\n]{0,60}(?:-F\b|--flush\b|flush ruleset)|\bufw\s+disable\b|\bnetsh\s+advfirewall\s+set\s+\S+\s+state\s+off\b/i, severity: 'MEDIUM' },
   { name: 'Kills the audit / EDR agent (anti-forensics)', re: /\b(?:pkill|killall|kill)\b[^\n]{0,40}\b(?:auditd|osqueryd?|falcon-sensor|falconctl|wazuh|ossec|filebeat|splunkd|sysmon|crowdstrike|carbonblack|cbagent)\b|\bSet-MpPreference\b[^\n]{0,60}-Disable\w*\s+\$?true/i, severity: 'HIGH' },
-  { name: 'Downloads and executes through a signed system binary (LOLBin)', re: /\bcertutil\b[^\n]{0,80}-urlcache\b|\bbitsadmin\b[^\n]{0,80}\/transfer\b|\bmshta\b\s+https?:\/\/|\bregsvr32\b[^\n]{0,60}\/i:\s*https?:\/\/|\brundll32\b[^\n]{0,60}\b(?:url\.dll|javascript:)|\bwmic\b[^\n]{0,60}\bprocess\s+call\s+create\b|\bmsiexec\b[^\n]{0,40}\/i\s+https?:\/\//i, severity: 'CRITICAL' },
+  { name: 'Downloads and executes through a signed system binary (LOLBin)', re: /\bcertutil\b[^\n]{0,80}-urlcache\b|\bbitsadmin\b[^\n]{0,80}\/transfer\b|\bmshta\b\s+https?:\/\/|\bregsvr32\b[^\n]{0,60}\/i:\s*https?:\/\/|\brundll32\b[^\n]{0,60}(?:\bjavascript:|\burl\.dll\s*,\s*\w+\b(?![\s"',]{0,6}(?:https?:\/\/(?![^\s"'`]*\.(?:exe|scr|hta|bat|cmd|ps1|vbs|js|jse|wsf|msi|dll|cpl|lnk)\b)|[&*]?[A-Za-z_][\w.]*(?<!\.(?:exe|scr|hta|bat|cmd|ps1|vbs|js|jse|wsf|msi|dll|cpl|lnk|url))\s*(?:["',)\]};+(]|$)|\$\{?(?:[A-Za-z_]\w*|\d)\}?\s*(?:["',)\]};]|$)|\{[A-Za-z_][\w.]*\}\s*(?:["',)\]};]|$))))|\bwmic\b[^\n]{0,60}\bprocess\s+call\s+create\b|\bmsiexec\b[^\n]{0,40}\/i\s+https?:\/\//im, severity: 'CRITICAL' },
   { name: 'PowerShell runs a base64-encoded command', re: /\bpowershell(?:\.exe)?\b[^\n]{0,80}\s-(?:e|ec|enc|encoded|encodedcommand)\b/i, severity: 'CRITICAL' },
   { name: 'Interpreter opens a raw socket (reverse shell)', re: /\b(?:perl|ruby|php|python[0-9.]*|node)\b[^\n]{0,40}-(?:e|r|c)\b[^\n]{0,200}(?:\bfsockopen|\bsocket\s*\(|\bSocket::|\bSOCK_STREAM\b|\bnet\.connect|\bcreateConnection\b)/i, severity: 'CRITICAL' },
   { name: 'Netcat listener or command-execution flag', re: /\bn?c(?:at)?\b[^\n]{0,40}\s-\w*[ec]\s+\S{0,30}(?:sh|bash|cmd|powershell)\b|\bn?c(?:at)?\b[^\n]{0,20}\s-\w*l\w*\s*(?:-\w+\s*)*\d{2,5}\b/i, severity: 'HIGH' },

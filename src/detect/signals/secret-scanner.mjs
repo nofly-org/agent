@@ -39,7 +39,7 @@ export const SECRET_PATTERNS                                 = [
   { name: 'Mixedbread API key', re: /\bmxb_(?=[A-Za-z0-9]{0,80}[0-9])(?=[A-Za-z0-9]{0,80}[A-Za-z])[A-Za-z0-9]{24,}/ },
   { name: 'Discord webhook', re: /\bdiscord(?:app)?\.com\/api\/webhooks\/\d{17,}\/[A-Za-z0-9_-]{40,}/ },
   { name: 'Telegram bot token', re: /\b\d{8,12}:AA[A-Za-z0-9_-]{30,}/ },
-  { name: 'Sentry DSN with secret', re: /\bhttps:\/\/[a-f0-9]{32}(?::[a-f0-9]{32})?@[\w.-]*(?:sentry\.io|ingest\.[\w.-]+)\/\d+/ },
+  { name: 'Sentry DSN with secret', re: /\bhttps:\/\/[a-f0-9]{32}:[a-f0-9]{32}@[\w.-]*(?:sentry\.io|ingest\.[\w.-]+)\/\d+/ },
   { name: 'Registry auth blob (docker config)', re: /"auth"\s*:\s*"[A-Za-z0-9+/]{24,}={0,2}"/ },
   {
     name: 'Provider API key (named env var)',
@@ -183,7 +183,7 @@ function hasCountingRun(v        , min = 10)          {
   for (let i = 1; i < v.length; i++) {
     const a = v.charCodeAt(i - 1);
     const b = v.charCodeAt(i);
-    run = b === a + 1 && /[0-9A-Za-z]/.test(v[i - 1]) && /[0-9A-Za-z]/.test(v[i]) ? run + 1 : 1;
+    run = (b === a + 1 || (a === 57 && b === 48)) && /[0-9A-Za-z]/.test(v[i - 1]) && /[0-9A-Za-z]/.test(v[i]) ? run + 1 : 1;
     if (run >= min) return true;
   }
   return false;
@@ -240,13 +240,24 @@ const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
-export function urlCredentialIsPlaceholder(match        , after = '')          {
+const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$/i;
+
+export function urlCredentialIsPlaceholder(match        , after = '', store = false)          {
   const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)/.exec(match + after);
   if (!m) return false;
-  return URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (TRIVIAL_PASSWORD_RE.test(m[2]) && LOCAL_SERVICE_HOST_RE.test(m[3]));
+  return URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3])) || (TRIVIAL_PASSWORD_RE.test(m[2]) && LOCAL_SERVICE_HOST_RE.test(m[3]));
 }
 
-export function scanSecrets(text                           )              {
+const PUBLIC_INSTALLED_APP_CLIENT = /\b(?:32555940559|764086051850-6qr4p6gpi6hn506pt8ejuq83di341hur)\.apps\.googleusercontent\.com\b/;
+
+function inExampleComment(s        , at        )          {
+  const open = s.lastIndexOf('/*', at);
+  if (open < 0) return false;
+  const close = s.indexOf('*/', open);
+  return close > at && /@example\b|\bexamples?\b/i.test(s.slice(open, close));
+}
+
+export function scanSecrets(text                           , opts                      = {})              {
   const s = text ?? '';
   if (!s) return [];
   const out              = [];
@@ -264,7 +275,7 @@ export function scanSecrets(text                           )              {
 
       if (m[0].length < 200 && !/private key/i.test(name) && isPlaceholderValue(m[0])) continue;
       if (isPublicByDesign(name, m[0])) continue;
-      if ((name === 'Database URL with password' || name === 'Credential in URL') && urlCredentialIsPlaceholder(m[0], s.slice(at + m[0].length, at + m[0].length + 80))) continue;
+      if ((name === 'Database URL with password' || name === 'Credential in URL') && urlCredentialIsPlaceholder(m[0], s.slice(at + m[0].length, at + m[0].length + 80), opts.store === true)) continue;
       claimed.push([at, at + m[0].length]);
       out.push({ name, match: m[0], index: at, kind: 'named', tier: 'structure' });
     }
@@ -287,6 +298,9 @@ export function scanSecrets(text                           )              {
     if (NON_SECRET_SHAPE.some((r, i) => r.test(value) && (i > 0 || HASH_NAMED_KEY_RE.test(key)))) continue;
     const ent = shannonEntropy(value);
     if (ent < (isHex ? ENTROPY_MIN_HEX : ENTROPY_MIN_MIXED)) continue;
+    if (inExampleComment(s, at)) continue;
+    if (/^[A-Z][A-Z0-9_]{2,}(?:\s*[,;| ]\s*[A-Z][A-Z0-9_]{2,})+$/.test(value)) continue;
+    if (/client[_-]?secret/i.test(key) && PUBLIC_INSTALLED_APP_CLIENT.test(s)) continue;
     claimed.push([at, at + value.length]);
     out.push({ name: `High-entropy secret in "${key}"`, match: value, index: at, kind: 'entropy', tier: 'heuristic' });
   }

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { MAX_ARTIFACT_BYTES, descendInto, readArtifactBounded, readableEntry } from '../artifacts/matchers.mjs';
 import { isModelConfig, isScannableSource, scanSourceFile } from '../detect/code-sast.mjs';
 import { grade, localScan } from '../detect/guard-signals.mjs';
+import { executesOnLine, isBundledSourcePath, isTestSourcePath, maskSource, sourceLanguageOf } from '../detect/signals/bundled-source.mjs';
 
 export const MAX_SAST_FILES = 200;
 export const MAX_BUNDLED_BYTES = 16 * 1024 * 1024;
@@ -13,12 +14,13 @@ export function bundledKind(name) {
   const base = String(name ?? '').split(/[\\/]+/).pop() ?? '';
   if (isScannableSource(base) || isModelConfig(base)) return 'code';
   if (SCRIPT_EXT.test(base)) return 'script';
+  if (isBundledSourcePath(base)) return 'source';
   if (REFERENCE_EXT.test(base)) return /^SKILL\.md$/i.test(base) ? null : 'reference';
   if (base && !base.includes('.')) return 'maybe-script';
   return null;
 }
 
-const BUNDLED_PRIORITY = { code: 0, script: 1, 'maybe-script': 2, reference: 3 };
+const BUNDLED_PRIORITY = { code: 0, script: 1, source: 2, 'maybe-script': 3, reference: 4 };
 const MAX_BUNDLED_CANDIDATES = 2000;
 
 export function byBundledPriority(a, b) {
@@ -93,9 +95,28 @@ const BUNDLED_REMEDIATION = {
   reference: 'The agent reads this file along with the artifact. Remove the command, or make clear it must not be run.',
 };
 
+function sourceFindings(file) {
+  const lines = file.content.split(/\r?\n/);
+  const code = maskSource(file.rel, file.content);
+  const testFile = isTestSourcePath(file.rel);
+  const shell = localScan(code, { categories: ['shell'] }).findings.filter(
+    (f) => executesOnLine(file.rel, lines[(f.line ?? 0) - 1] ?? '') || (f.severity === 'CRITICAL' && !testFile),
+  );
+  const base = file.rel.split('/').pop();
+  return [...shell, ...localScan(file.content, { categories: ['secret', 'egress'] }).findings].map((f) => ({
+    severity: f.severity,
+    title: `${f.label} - in bundled code ${base}`,
+    remediationText: BUNDLED_REMEDIATION.script,
+    ...(f.line ? { line: f.line } : {}),
+    analysis: 'bundled',
+    file: file.rel,
+  }));
+}
+
 export function bundledFindings(file) {
   const kind = bundledKind(file.rel);
   if (kind === 'code') return scanSourceFile(file.content, file.rel).map(sastToFinding);
+  if (kind === 'source') return sourceFindings(file);
   const script = kind === 'script' || (kind === 'maybe-script' && file.content.startsWith('#!'));
   if (!script && kind !== 'reference') return [];
   const where = script ? 'script' : 'reference';
@@ -131,6 +152,19 @@ export function notAnalyzedFindings(skipped, truncated = false) {
   return out;
 }
 
+export function sourceCoverageFindings(files) {
+  const read = files.filter((f) => !f.skip && typeof f.content === 'string' && bundledKind(f.rel) === 'source');
+  if (!read.length) return [];
+  const langs = [...new Set(read.map((f) => sourceLanguageOf(f.rel)))];
+  const shown = read.slice(0, 3).map((f) => baseName(f.rel)).join(', ');
+  return [{
+    severity: 'LOW',
+    title: `Bundled ${langs.join(', ')} code checked for shell commands, secrets and exfiltration hosts only - no code analysis on this machine (${shown}${read.length > 3 ? ` and ${read.length - 3} more` : ''})`,
+    remediationText: 'Review the code by hand, or scan the skill folder in a NoFly workspace or repository scan, where Go, Rust, Java, C#, Kotlin, Ruby and PHP are parsed.',
+    analysis: 'bundled',
+  }];
+}
+
 function unreadMiddleFinding(file) {
   return {
     severity: 'HIGH',
@@ -162,6 +196,7 @@ export function collectLocalSast({ fullPath, relPath, kind, content, scripts, ro
     truncated = walked.truncated;
   }
   for (const file of bundled) out.push(...bundledFileFindings(file));
+  out.push(...sourceCoverageFindings(bundled));
   out.push(...notAnalyzedFindings(bundled.filter((file) => file.skip), truncated));
   return out;
 }

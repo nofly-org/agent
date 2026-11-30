@@ -1,4 +1,4 @@
-import { MALICIOUS_PACKAGE_SEED, PUBLIC_NPM_SCOPES, compromisedRelease, editDistance, isKnownPackage, isMaliciousPackage, typosquatTarget } from './package-names.mjs';
+import { PUBLIC_NPM_SCOPES, compromisedRelease, editDistance, isKnownPackage, maliciousByName, typosquatTarget } from './package-names.mjs';
 
 function lookalikeOf(name        )                                             {
   if (isKnownPackage(name)) return null;
@@ -16,8 +16,7 @@ function lookalikeOf(name        )                                             {
 export function localPackageVerdict(name        , version                    , ecosystem              )                           {
   if (ecosystem !== 'npm' && ecosystem !== 'pypi' && ecosystem !== 'PyPI') return null;
   const eco = ecosystem === 'npm' ? 'npm' : 'pypi';
-  const bare = name.replace(/^@[^/]+\//, '');
-  if (isMaliciousPackage(eco, name) || MALICIOUS_PACKAGE_SEED.has(name) || MALICIOUS_PACKAGE_SEED.has(bare)) {
+  if (maliciousByName(eco, name)) {
     return { package: name, version, classification: 'malicious', detail: `"${name}" is on the known-malicious package list.` };
   }
   const compromised = compromisedRelease(eco, name, version);
