@@ -52,7 +52,7 @@ function run(args, url) {
   return new Promise((done) => {
     const child = spawn(process.execPath, [CLI, ...args], {
       cwd: home,
-      env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test0000000000000000000000', NOFLY_API_TIMEOUT_MS: '5000' },
+      env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test0000000000000000000000', NOFLY_API_TIMEOUT_MS: '5000' },
     });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });

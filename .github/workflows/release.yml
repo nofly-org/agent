@@ -36,7 +36,7 @@ jobs:
       - name: Configure git
         run: |
           git config user.name "nofly-ci"
-          git config user.email "ci@shomra.ai"
+          git config user.email "ci@nofly.ai"
 
       - name: Bump patch version
         run: |

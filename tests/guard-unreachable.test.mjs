@@ -7,19 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/**
- * ⚠ THE ONE THING THAT MAKES A REFUSAL MEAN ANYTHING, tested end to end through
- * the real hook rather than through the functions it calls.
- *
- * The guard fails open on purpose. That is correct for a routine call and it is
- * an ENFORCEMENT BYPASS for a destructive one: pad a command until the screen
- * times out, or burst past the rate limit, and the call runs unscreened. Every
- * assertion here is about what happens when NO SERVER VERDICT ARRIVES, which is
- * the state a unit test of the detectors can never reach.
- *
- * These would all pass with the rung check deleted if they only asserted the
- * grading, so each one drives the CLI and reads what the AGENT would receive.
- */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -28,8 +15,6 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-unreachable-'));
 const SEVERE = { tool_name: 'Bash', tool_input: { command: 'rm -rf /var/lib/postgres/data' }, cwd: home };
 const ROUTINE = { tool_name: 'Read', tool_input: { file_path: '/repo/README.md' }, cwd: home };
 const FORCE_PUSH = { tool_name: 'Bash', tool_input: { command: 'git push --force origin main' }, cwd: home };
-/* Routine, but it reaches the server: an MCP call always escalates, so this
- * carries the ledger without itself being a severe call under test. */
 const ROUTINE_ESCALATED = { tool_name: 'mcp__jira__get_issue', tool_input: { key: 'PROJ-1' }, cwd: home };
 
 function guard(payload, env = {}, command = 'tool-guard') {
@@ -65,10 +50,6 @@ function guard(payload, env = {}, command = 'tool-guard') {
 }
 
 async function serve(handler) {
-  /* ⚠ Drain the request first. The hook posts a body and sends
-   * `Connection: close`; a handler that answers without consuming it leaves the
-   * socket open until the client's own timeout fires, which reads exactly like
-   * an outage and makes every server-backed case here a false negative. */
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (d) => { body += d; });
@@ -78,7 +59,7 @@ async function serve(handler) {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((d) => server.close(d)) };
 }
 
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 test('a SEVERE call the guard could not screen ASKS a person, it does not silently allow', async () => {
   const out = await guard(SEVERE, { NOFLY_API_KEY: KEY, NOFLY_URL: 'http://127.0.0.1:9', NOFLY_GUARD_TIMEOUT_MS: '300' });
@@ -165,16 +146,7 @@ test('a reachable server that ALLOWS is still an allow - the rung check only cov
   }
 });
 
-/**
- *  THE LEDGER HAD NO PRODUCER. `guard/ledger.mjs` builds the fail-open window
- * the backend's EnforcementGap reads, and until now NOTHING in this repo called
- * countCall - so every client reported zero gaps forever. The backend then asks
- * whether a capable reporter exists, gets silence, and the estate reads "no
- * outages": a smoke detector reporting no fire with a dead battery.
- *
- * Every row here therefore asserts the SEAM, not the module. The module's own
- * unit tests were green the whole time it was inert.
- */
+
 test('an unreachable screen opens a gap window on disk - an outage nothing recorded reads like a quiet one', async () => {
   await guard(SEVERE, { NOFLY_API_KEY: KEY, NOFLY_URL: 'http://127.0.0.1:9', NOFLY_GUARD_TIMEOUT_MS: '300' });
   const file = path.join(home, '.nofly', 'guard-ledger.json');
@@ -190,14 +162,12 @@ test('the gap rides out on the next call that gets through, and the server sees 
     try {
       seen = JSON.parse(body).guard_ledger ?? seen;
     } catch {
-      /* Not every request on this port is the guard call. */
     }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ decision: 'ALLOW' }));
   });
   try {
-    /* One outage to open a window, then one reachable call to carry it. The
-     * breaker cooldown is switched off so the second call actually goes out. */
+
     await guard(SEVERE, { NOFLY_API_KEY: KEY, NOFLY_URL: 'http://127.0.0.1:9', NOFLY_GUARD_TIMEOUT_MS: '300' });
     await guard(ROUTINE_ESCALATED, {
       NOFLY_API_KEY: KEY,
@@ -244,7 +214,6 @@ test('the guard tells the server how long it will wait, so the answer can arrive
       const sent = JSON.parse(body);
       if (sent.tool_name) declared = sent.guard_timeout_ms;
     } catch {
-      /* Not every request on this port is the guard call. */
     }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ decision: 'ALLOW' }));
@@ -264,7 +233,6 @@ test('the prompt guard declares the same wait and tier, so a slow prompt screen 
       const sent = JSON.parse(body);
       if (sent.tool_name === 'UserPromptSubmit') seen.push([sent.guard_timeout_ms, sent.screen_tier ?? null]);
     } catch {
-      /* Not every request on this port is the guard call. */
     }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ decision: 'ALLOW' }));
@@ -313,7 +281,6 @@ test('NOFLY_GUARD_TIER=fast asks the server for its fast screen, and nothing els
       const sent = JSON.parse(body);
       if (sent.tool_name) tiers.push(sent.screen_tier ?? null);
     } catch {
-      /* Not every request on this port is the guard call. */
     }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ decision: 'ALLOW' }));

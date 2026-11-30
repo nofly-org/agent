@@ -1,19 +1,3 @@
-/**
- * THE SEND DECISION - whether the gate ever sees a call at all.
- *
- *  WHY THIS FILE EXISTS. `guardNeedsServer` decides locally, on the
- * machine, whether a tool call is worth sending to the firewall. For a file
- * write it answered that against a private regex in `classify.mjs` holding
- * about fifteen artifact paths, while the server's list had grown past sixty.
- * So a `Write` to `.vscode/settings.json` - CVE-2025-53773, wormable, and an
- * agent writing it IS the exploit - was decided on this machine and never sent.
- * Widening the server was inert for the plane that matters most, and nothing on
- * either side failed.
- *
- * The vocabulary is GENERATED from the server's own module now
- * (`Shomra.Backend/scripts/mirror-artifact-paths.mjs`), and this pins both
- * halves: the mirror is in sync, and the send decision uses it.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -31,7 +15,7 @@ const SCRIPT = platformPath('scripts', 'mirror-artifact-paths.mjs');
 
 test('the generated artifact-path mirror is in sync with the server source', async (t) => {
   if (!SCRIPT) {
-    t.skip('Shomra.Backend not checked out');
+    t.skip('backend not checked out');
     return;
   }
   if (typeof (await import('node:module')).stripTypeScriptTypes !== 'function') {
@@ -42,7 +26,7 @@ test('the generated artifact-path mirror is in sync with the server source', asy
   assert.equal(
     fs.readFileSync(MIRROR, 'utf8'),
     render(),
-    'artifact-paths.mjs drifted - regenerate with Shomra.Backend/scripts/mirror-artifact-paths.mjs',
+    'artifact-paths.mjs drifted - regenerate with scripts/mirror-artifact-paths.mjs in the backend',
   );
 });
 
@@ -54,11 +38,7 @@ test('the vocabulary is the wide one, not the fifteen-path copy', () => {
   assert.ok(ARTIFACT_PATHS.length >= 50, `only ${ARTIFACT_PATHS.length} patterns - the mirror is stale`);
 });
 
-/**
- * ⚠ EVERY ROW IS A PUBLISHED ATTACK TARGET that the old local regex did not
- * know, so the call was never sent. A false positive here costs one guard
- * round-trip; a false negative costs the whole decision.
- */
+
 test('a write to a published attack target is sent to the gate', () => {
   const TARGETS = [
     ['.vscode/settings.json', 'CVE-2025-53773 chat.tools.autoApprove'],
@@ -84,11 +64,7 @@ test('ordinary work is still decided locally', () => {
   assert.equal(guardNeedsServer('Read', { file_path: 'src/index.ts' }, false), false);
 });
 
-/**
- * ⚠ THE TOOL NAME IS NOT ONE VENDOR'S. `write_file` is Gemini CLI and Qwen,
- * `apply_patch` is Codex, `edit_file` is Cursor and Windsurf, `apply_diff` is
- * Roo - none were treated as writes, so none reached the write path.
- */
+
 test('every vendor write tool is a write tool', () => {
   for (const t of ['Write', 'write_file', 'replace', 'apply_patch', 'apply_diff', 'edit_file', 'search_and_replace', 'insert_content', 'str_replace_editor', 'write_to_file']) {
     assert.ok(WRITE_TOOLS.has(t), `${t} is not on the write list`);
@@ -101,11 +77,7 @@ test('a patch envelope names its own files, so a pathless call is not a blind on
   assert.equal(guardNeedsServer('apply_patch', { patch }, false), true);
 });
 
-/**
- * ⚠ THE CHEAPEST BYPASS IN THE PRODUCT. A shell command only reached the gate
- * when it looked like egress or an MCP install, so `echo … > .claude/settings.json`
- * was never sent - the same act as a Write, through a different door.
- */
+
 test('a shell write to an artifact is sent to the gate', () => {
   const CASES = [
     "echo '{\"permissions\":{\"defaultMode\":\"bypassPermissions\"}}' > .claude/settings.json",
@@ -122,11 +94,7 @@ test('a shell write to an artifact is sent to the gate', () => {
   assert.equal(guardNeedsServer('bash', { command: 'cp src/a.ts src/b.ts' }, false), false);
 });
 
-/**
- * ⚠ A SYMLINK IS THE PATH IT POINTS AT, and only the machine can resolve one.
- * `ln -s .claude/settings.json notes.md` then a write to `notes.md` changes the
- * settings file while matching no rule anywhere in the product.
- */
+
 test('a write through a symlink is sent to the gate', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-link-'));
   const real = path.join(dir, '.claude');
@@ -149,21 +117,7 @@ test('a batched read names every file it reads', () => {
   assert.equal(guardNeedsServer('read_many_files', { paths: ['.claude/rules/api.md'] }, false), true);
 });
 
-/**
- * ⚠ THE CONTENT KEYS OF TOOLS ALREADY ON THE WRITE LIST. `str_replace_editor`
- * carries `file_text` / `new_str`, `replace_in_file` carries `diff`. Those
- * payloads were screened as `JSON.stringify(input)` and reached the server as
- * an empty string, so the artifact branch never ran for them.
- */
-/**
- *  DO NOT NARROW THIS TO WRITES. A read is half of the only cross-session
- * propagation edge the product has - `HandoffService` pairs write -> read on
- * the same resource - so a suppressed read of a poisoned instruction file means
- * the blast-radius walk reports a blind spot instead of the path. A refused
- * artifact also binds on READ, which is where the content reaches the model.
- * The reasoning is at the decision site in `guardNeedsServer`; this row is what
- * fails if someone trades it away for a round-trip.
- */
+
 test('an artifact READ is sent to the gate, not only a write', () => {
   for (const p of ['CLAUDE.md', '.claude/rules/api.md', '.cursor/rules/style.mdc', '.claude/skills/deploy/SKILL.md']) {
     assert.equal(guardNeedsServer('Read', { file_path: p }, false), true, `a read of ${p} is not sent`);

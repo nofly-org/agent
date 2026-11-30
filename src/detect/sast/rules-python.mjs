@@ -22,7 +22,7 @@ export const PY_RULES = [
     category: 'deserialization',
     confidence: 0.9,
 
-    re: /\b(pickle|cpickle|dill|_pickle|cloudpickle)\.(loads?|Unpickler)\s*\(|\bjsonpickle\.(decode|loads)\s*\(|\bmarshal\.loads?\s*\(|\btorch\.(load|jit\.load)\s*\((?![^)]*(weights_only\s*=\s*True|use_safetensors\s*=\s*True))|\byaml\.(unsafe_load|load\s*\((?![^)]*Loader\s*=\s*(yaml\.)?\w*(Safe|Full)Loader))|\bjoblib\.load\s*\(|\bskops\.io\.load\s*\(|\bshelve\.open\s*\(|\bnumpy\.load\s*\([^)]*allow_pickle\s*=\s*True|\b(pandas|pd)\.read_pickle\s*\(|\bmlflow\.[\w.]+\.load_model\s*\(/,
+    re: /\b(pickle|cpickle|dill|_pickle|cloudpickle)\.(loads?|Unpickler)\s*\(|\bjsonpickle\.(decode|loads)\s*\(|\bmarshal\.loads?\s*\(|\btorch\.(load|jit\.load)\s*\((?!(?:[^()]*\([^()]*\))*[^()]*(weights_only\s*=\s*True|use_safetensors\s*=\s*True))|\byaml\.(unsafe_load|load\s*\((?!(?:[^()]*\([^()]*\))*[^()]*Loader\s*=\s*(yaml\.)?\w*(Safe|Full)Loader))|\bjoblib\.load\s*\(|\bskops\.io\.load\s*\(|\bshelve\.open\s*\(|\bnumpy\.load\s*\((?:[^()]*\([^()]*\))*[^()]*allow_pickle\s*=\s*True|\b(pandas|pd)\.read_pickle\s*\(|\bmlflow\.[\w.]+\.load_model\s*\(/,
     sink: (m) => m[0].replace(/\s*\($/, '').trim(),
     source: 'weight / config file',
     message: 'Deserializes data with a pickle-backed loader. A crafted file runs arbitrary code via __reduce__ on load - the primary model-hub malware vector.',
@@ -104,7 +104,7 @@ export const PY_RULES = [
     severity: 'CRITICAL',
     category: 'deserialization',
     confidence: 0.95,
-    re: /\btorch\.load\s*\([^)]*weights_only\s*=\s*False/,
+    re: /\btorch\.load\s*\((?:[^()]*\([^()]*\))*[^()]*weights_only\s*=\s*False/,
     sink: () => 'torch.load(..., weights_only=False)',
     source: 'weight file',
     message: 'torch.load is called with weights_only=False, which turns the safe (default since torch 2.6) tensor-only loader back into the full pickle unpickler - a crafted checkpoint then runs arbitrary code via __reduce__ on load.',

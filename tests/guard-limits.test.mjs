@@ -108,7 +108,7 @@ test('an edit aimed at a named pipe is screened instead of hanging the hook', { 
     spawnSync('mkfifo', [fifo]);
     const out = await runHook(
       { tool_name: 'mcp__files__edit_file', tool_input: { path: fifo, old_string: 'a', new_string: 'b' }, cwd: home, session_id: 's' },
-      { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: server.url },
+      { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: server.url },
       home,
     );
     assert.equal(out.signal, null, 'the hook finished on its own');
@@ -160,7 +160,7 @@ test('a call the server cannot read asks the person and never opens the outage w
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-too-large-'));
   const server = await stub(() => [413, { message: 'request entity too large' }]);
   try {
-    const env = { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: server.url, NOFLY_GUARD_ALWAYS_ESCALATE: '1' };
+    const env = { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: server.url, NOFLY_GUARD_ALWAYS_ESCALATE: '1' };
     const answered = await runHook({ tool_name: 'Bash', tool_input: { command: 'echo hello' }, cwd: home, session_id: 's' }, env, home);
     assert.match(answered.stdout, /"permissionDecision":"ask"/);
     assert.equal(fs.existsSync(path.join(home, '.nofly', 'guard-breaker.json')), false, 'a too-large answer is not an outage');

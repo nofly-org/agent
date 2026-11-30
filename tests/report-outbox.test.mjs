@@ -10,7 +10,7 @@ import { drainReports, pendingReports, queueReport } from '../src/guard/report-o
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 test('a report that could not be delivered waits on disk, and only the ones the server took leave the queue', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-outbox-'));

@@ -6,14 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { git, resolveOnPath, safeRef } from '../src/core/git-exec.mjs';
 
-/**
- * A BRANCH NAME IS DATA, NEVER SHELL.
- *
- * `nofly pr` and `nofly provenance` built `git diff … ${base}...HEAD` as a
- * shell string, with `base` from `--base`, `GITHUB_BASE_REF` or the PR event.
- * `$(...)` is legal in a git ref, so a crafted branch name ran commands in the
- * CI job that holds the repository token.
- */
+
 
 test('ordinary refs pass', () => {
   for (const r of ['main', 'develop', 'release/1.2', 'feature_x-y', 'v2.0.1']) assert.equal(safeRef(r), r);
@@ -33,7 +26,6 @@ test('refs git itself rejects are refused', () => {
 });
 
 test('git runs without a shell - a metacharacter in an argument is inert', () => {
-  // Would create a file if a shell interpreted it; as argv it is just a bad revision.
   const out = git(['rev-parse', '--verify', '--quiet', 'HEAD$(echo pwned)'], { cwd: process.cwd() });
   assert.equal(out, null);
 });
@@ -45,19 +37,12 @@ test('no command builds a git shell string from a variable', () => {
   }
 });
 
-/**
- * THE REPOSITORY BEING CHECKED NEVER SUPPLIES GIT.
- *
- * On Windows a bare `git` is searched for in the working directory before PATH
- * (cmd.exe for execSync, Node for execFileSync) - and the working directory is
- * the repository under check. A committed `git.bat` ran inside CI.
- */
+
 const planted = mkdtempSync(join(tmpdir(), 'nofly-planted-git-'));
 process.on('exit', () => rmSync(planted, { recursive: true, force: true }));
 writeFileSync(join(planted, 'git.bat'), '@echo PLANTED\r\n');
 writeFileSync(join(planted, 'git.cmd'), '@echo PLANTED\r\n');
 if (process.platform === 'win32') {
-  // node.exe renamed: a real executable whose `--version` is not a git version.
   copyFileSync(process.execPath, join(planted, 'git.exe'));
 } else {
   writeFileSync(join(planted, 'git'), '#!/bin/sh\necho PLANTED\n');
@@ -76,7 +61,6 @@ test('git is never resolved from the working directory or a relative PATH entry'
 });
 
 test('with a git planted in the repository, the git that runs is the one on PATH', { skip: !resolveOnPath('git') && 'no git on PATH' }, () => {
-  // A child with the Windows default (no NoDefaultCurrentDirectoryInExePath), so the planted file WOULD win a bare lookup.
   const env = { ...process.env };
   delete env.NoDefaultCurrentDirectoryInExePath;
   const script = `import { git } from ${JSON.stringify(new URL('../src/core/git-exec.mjs', import.meta.url).href)};

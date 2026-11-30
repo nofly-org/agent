@@ -15,7 +15,7 @@ import { unauthenticatedNote } from '../src/guard/tool-guard.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-id-'));
-const AGT = 'shm_agt_AbCdEfGhIjKlMnOpQrStUvWx01234567';
+const AGT = 'nfy_agt_AbCdEfGhIjKlMnOpQrStUvWx01234567';
 
 function cli(args, env = {}) {
   const home = env.HOME ?? tmpDir();
@@ -50,7 +50,7 @@ async function serve(routes) {
 }
 
 test('the registration flags are known, so `--owner` no longer exits before anything runs', () => {
-  const { flags, unknown } = parseFlags(['--owner', 'dana@acme.com', '--no-owner', '--purpose', 'Sorts the inbox', '--for', 'claude', '--workload', 'github', '--audience', 'shomra:org:o1', '--static', '--no-save', '--print-credential']);
+  const { flags, unknown } = parseFlags(['--owner', 'dana@acme.com', '--no-owner', '--purpose', 'Sorts the inbox', '--for', 'claude', '--workload', 'github', '--audience', 'nofly:org:o1', '--static', '--no-save', '--print-credential']);
   assert.deepEqual(unknown, []);
   assert.equal(flags.owner, 'dana@acme.com');
   assert.equal(flags.purpose, 'Sorts the inbox');
@@ -92,11 +92,11 @@ test('a credential can be kept per coding agent, and a bad name falls back to th
 
 test('a saved credential is owner-only, keeps the rest of the config, and is found per agent before the default', () => {
   const file = path.join(tmpDir(), 'config.json');
-  fs.writeFileSync(file, JSON.stringify({ apiKey: 'shm_live_x', url: 'https://api.example' }));
+  fs.writeFileSync(file, JSON.stringify({ apiKey: 'nfy_live_x', url: 'https://api.example' }));
   saveAgentCredential('default', { credential: AGT, slug: 'mine', url: 'https://api.example' }, file);
   saveAgentCredential('claude', { credential: `${AGT}c`, slug: 'claude-one', url: 'https://api.example' }, file);
   const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.equal(cfg.apiKey, 'shm_live_x');
+  assert.equal(cfg.apiKey, 'nfy_live_x');
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.equal(storedAgentCredential(cfg, 'claude', 'https://api.example'), `${AGT}c`);
   assert.equal(storedAgentCredential(cfg, 'cursor', 'https://api.example'), AGT);
@@ -105,7 +105,7 @@ test('a saved credential is owner-only, keeps the rest of the config, and is fou
 });
 
 test('status names where the identity comes from, and calls a bare handle what it is', () => {
-  assert.match(identityStatus({}, null, { NOFLY_AGENT: AGT }), /credential shm_agt_AbCdEf…/);
+  assert.match(identityStatus({}, null, { NOFLY_AGENT: AGT }), /credential nfy_agt_AbCdEf…/);
   assert.match(identityStatus({}, null, { NOFLY_AGENT: 'billing-bot' }), /a name anyone can type/);
   assert.match(identityStatus({}, null, { NOFLY_WORKLOAD: 'github' }), /keyless via GitHub Actions/);
   assert.match(identityStatus({ agentCredentials: { claude: { credential: AGT, slug: 'claude-one' } } }, null, {}), /saved credential for claude \(claude-one\)/);
@@ -114,8 +114,8 @@ test('status names where the identity comes from, and calls a bare handle what i
 
 test('later steps of a GitHub job sign in on their own, and nothing secret is written to the job env', () => {
   const file = path.join(tmpDir(), 'github_env');
-  assert.equal(exportSignIn('github', 'shomra:org:o1', { GITHUB_ACTIONS: 'true', GITHUB_ENV: file }), true);
-  assert.equal(fs.readFileSync(file, 'utf8'), 'NOFLY_WORKLOAD=github\nNOFLY_AUDIENCE=shomra:org:o1\n');
+  assert.equal(exportSignIn('github', 'nofly:org:o1', { GITHUB_ACTIONS: 'true', GITHUB_ENV: file }), true);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'NOFLY_WORKLOAD=github\nNOFLY_AUDIENCE=nofly:org:o1\n');
   assert.equal(exportSignIn('github', 'a', {}), false);
 });
 
@@ -130,18 +130,18 @@ test('a refusal says WHICH credential was refused and why, instead of always bla
 
 test('⚠ a workload credential cached by one CI job is never reused by another job on the same runner', async () => {
   const file = path.join(tmpDir(), 'workload-credential.json');
-  const jobA = { NOFLY_WORKLOAD: 'github', NOFLY_AUDIENCE: 'shomra:org:o1', GITHUB_REPOSITORY_ID: '11', GITHUB_RUN_ID: '100', GITHUB_RUN_ATTEMPT: '1', GITHUB_JOB: 'build', ACTIONS_ID_TOKEN_REQUEST_URL: 'https://gh.example/t?v=2', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'r' };
+  const jobA = { NOFLY_WORKLOAD: 'github', NOFLY_AUDIENCE: 'nofly:org:o1', GITHUB_REPOSITORY_ID: '11', GITHUB_RUN_ID: '100', GITHUB_RUN_ATTEMPT: '1', GITHUB_JOB: 'build', ACTIONS_ID_TOKEN_REQUEST_URL: 'https://gh.example/t?v=2', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'r' };
   const jobB = { ...jobA, GITHUB_REPOSITORY_ID: '22', GITHUB_RUN_ID: '200', GITHUB_JOB: 'deploy' };
   const original = globalThis.fetch;
   let minted = 0;
   globalThis.fetch = async (url) => {
-    const body = String(url).startsWith('https://gh.example') ? { value: 'gh-oidc' } : { credential: `shm_agt_job${++minted}`, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
+    const body = String(url).startsWith('https://gh.example') ? { value: 'gh-oidc' } : { credential: `nfy_agt_job${++minted}`, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   };
   try {
-    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobA, file }), 'shm_agt_job1');
-    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobA, file }), 'shm_agt_job1', 'the same job reuses its session');
-    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobB, file }), 'shm_agt_job2', 'another job mints its own');
+    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobA, file }), 'nfy_agt_job1');
+    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobA, file }), 'nfy_agt_job1', 'the same job reuses its session');
+    assert.equal(await workloadCredential({ url: 'https://api.example', env: jobB, file }), 'nfy_agt_job2', 'another job mints its own');
   } finally {
     globalThis.fetch = original;
   }
@@ -166,7 +166,7 @@ test('register on a laptop binds the agent to this machine and stores no credent
     'POST /agents/register': (body) => [201, { id: 'a1', slug: 'inbox-triage', name: 'Inbox Triage', type: 'coding-agent', status: 'ACTIVE', description: body.description, owner: { email: body.ownerEmail }, credential: AGT, credentialPrefix: AGT.slice(0, 14), reviewDueAt: '2027-04-02T00:00:00.000Z', registration: { existing: false, keyless: false } }],
   });
   try {
-    const out = await cli(['agent-identity', 'register', '--name', 'Inbox Triage', '--type', 'coding-agent', '--purpose', 'Sorts and labels the support inbox', '--owner', 'dana@acme.com', '--for', 'claude'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'shm_live_test' });
+    const out = await cli(['agent-identity', 'register', '--name', 'Inbox Triage', '--type', 'coding-agent', '--purpose', 'Sorts and labels the support inbox', '--owner', 'dana@acme.com', '--for', 'claude'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'nfy_live_test' });
     assert.equal(out.code, 0, out.stderr);
     const sent = s.seen.find((x) => x.url === '/agents/register').body;
     assert.equal(sent.machineBound, true);
@@ -190,7 +190,7 @@ test('register --static on a laptop saves the credential instead of printing it,
     'POST /agents/register': (body) => [201, { id: 'a1', slug: 'inbox-triage', name: 'Inbox Triage', type: 'coding-agent', status: 'ACTIVE', description: body.description, owner: { email: body.ownerEmail }, credential: AGT, credentialPrefix: AGT.slice(0, 14), reviewDueAt: '2027-04-02T00:00:00.000Z', registration: { existing: false, keyless: false } }],
   });
   try {
-    const out = await cli(['agent-identity', 'register', '--static', '--name', 'Inbox Triage', '--type', 'coding-agent', '--purpose', 'Sorts and labels the support inbox', '--owner', 'dana@acme.com', '--for', 'claude'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'shm_live_test' });
+    const out = await cli(['agent-identity', 'register', '--static', '--name', 'Inbox Triage', '--type', 'coding-agent', '--purpose', 'Sorts and labels the support inbox', '--owner', 'dana@acme.com', '--for', 'claude'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'nfy_live_test' });
     assert.equal(out.code, 0, out.stderr);
     const sent = s.seen.find((x) => x.url === '/agents/register').body;
     assert.equal(sent.description, 'Sorts and labels the support inbox');
@@ -211,7 +211,7 @@ test('register --static on a laptop saves the credential instead of printing it,
 test('⚠ register in CI without a way to prove the workload refuses to mint a secret into the build log', async () => {
   const s = await serve({});
   try {
-    const out = await cli(['agent-identity', 'register', '--name', 'Release Bot'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'shm_ci_test', CI: 'true' });
+    const out = await cli(['agent-identity', 'register', '--name', 'Release Bot'], { NOFLY_URL: s.url, NOFLY_API_KEY: 'nfy_ci_test', CI: 'true' });
     assert.equal(out.code, 3);
     assert.match(out.stderr, /mints a new agent and a new secret on every run/);
     assert.match(out.stderr, /id-token: write/);
@@ -226,7 +226,7 @@ test('in a GitHub job with id-token permission the workload registers itself, wi
   const githubEnv = path.join(home, 'github_env');
   const s = await serve({
     'GET /gh-token': () => [200, { value: 'gh-oidc-token' }],
-    'GET /agents/register/workload': () => [200, { audience: 'shomra:org:o1', exchangePath: '/public/agents/federated-credential', sessionMinutes: 60 }],
+    'GET /agents/register/workload': () => [200, { audience: 'nofly:org:o1', exchangePath: '/public/agents/federated-credential', sessionMinutes: 60 }],
     'POST /agents/register': (body) => [
       201,
       {
@@ -240,7 +240,7 @@ test('in a GitHub job with id-token permission the workload registers itself, wi
     const out = await cli(['agent-identity', 'register', '--name', 'Release Bot', '--type', 'ci', '--purpose', 'Publishes the release', '--no-owner'], {
       HOME: home,
       NOFLY_URL: s.url,
-      NOFLY_API_KEY: 'shm_ci_test',
+      NOFLY_API_KEY: 'nfy_ci_test',
       CI: 'true',
       GITHUB_ACTIONS: 'true',
       GITHUB_ENV: githubEnv,
@@ -250,12 +250,12 @@ test('in a GitHub job with id-token permission the workload registers itself, wi
     });
     assert.equal(out.code, 0, out.stderr);
     const gh = s.seen.find((x) => x.url.startsWith('/gh-token'));
-    assert.match(gh.url, /audience=shomra%3Aorg%3Ao1/);
+    assert.match(gh.url, /audience=nofly%3Aorg%3Ao1/);
     const sent = s.seen.find((x) => x.url === '/agents/register').body;
     assert.equal(sent.workloadProvider, 'github');
     assert.equal(sent.workloadToken, 'gh-oidc-token');
     assert.equal(sent.ownerEmail, undefined);
-    assert.equal(fs.readFileSync(githubEnv, 'utf8'), 'NOFLY_WORKLOAD=github\nNOFLY_AUDIENCE=shomra:org:o1\n');
+    assert.equal(fs.readFileSync(githubEnv, 'utf8'), 'NOFLY_WORKLOAD=github\nNOFLY_AUDIENCE=nofly:org:o1\n');
     assert.ok(!fs.existsSync(path.join(home, '.nofly', 'config.json')) || !JSON.parse(fs.readFileSync(path.join(home, '.nofly', 'config.json'), 'utf8')).agentCredentials, 'no long-lived credential is saved');
     const cache = JSON.parse(fs.readFileSync(path.join(home, '.nofly', 'workload-credential.json'), 'utf8'));
     assert.equal(cache.credential, AGT, 'the session is ready for the hook in this job');

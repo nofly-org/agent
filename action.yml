@@ -28,7 +28,7 @@ inputs:
     default: latest
   api-key:
     description: >-
-      NoFly API key (use a CI key, shm_ci_…). Optional - every gate runs
+      NoFly API key (use a CI key, nfy_ci_…). Optional - every gate runs
       local-first, so the action works with no key at all; a key adds org policy,
       triage state and the dashboard record.
     required: false

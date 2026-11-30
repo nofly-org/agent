@@ -7,22 +7,12 @@ import { __test, discoverCloudClis } from '../src/inventory/discovery/cloud-clis
 
 const { parseIni, safeValue, SECRET_KEYS } = __test;
 
-/**
- *  THE INVARIANT THIS FILE EXISTS FOR: A SECRET NEVER LEAVES THE MACHINE.
- *
- * This collector reads the files cloud CLIs write, and those files hold real
- * credentials - `aws_secret_access_key`, a `gh` OAuth token, gcloud refresh
- * tokens. The whole design is "read the IDENTITY, never the SECRET", and a
- * regression here would quietly ship customer keys to a server. It cannot be
- * caught by looking at a screen, so it is pinned here.
- */
 
 test('a secret key is dropped, and its PRESENCE survives', () => {
   assert.equal(safeValue('aws_secret_access_key', 'wJalrXUtnFEMI/K7MDENG'), null);
   assert.equal(safeValue('oauth_token', 'gho_16C7e42F292c6912E7710c838347Ae178B4a'), null);
   assert.equal(safeValue('client_secret', 'abc'), null);
   assert.equal(safeValue('refresh_token', 'x'), null);
-  // The identity-bearing ones are exactly what we DO want.
   assert.equal(safeValue('sso_account_id', '123456789012'), '123456789012');
   assert.equal(safeValue('role_arn', 'arn:aws:iam::1:role/Admin'), 'arn:aws:iam::1:role/Admin');
 });
@@ -44,10 +34,8 @@ aws_access_key_id = AKIAI44QH8DHBEXAMPLE
 aws_secret_access_key = je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY
 `);
   assert.deepEqual(Object.keys(ini).sort(), ['default', 'prod']);
-  // The KEY survives so "this profile holds a static key" is reportable...
   assert.ok('aws_access_key_id' in ini.default);
   assert.ok('aws_secret_access_key' in ini.default);
-  // ...and the VALUE does not.
   assert.equal(ini.default.aws_secret_access_key, null);
   const serialised = JSON.stringify(ini);
   assert.ok(!serialised.includes('wJalrXUtnFEMI'), 'no secret may reach a payload');
@@ -241,7 +229,6 @@ test('⚠ an AWS sso-session block is not a profile, and an assumed role names i
 test('⚠ a malformed file degrades to nothing rather than throwing', () => {
   assert.deepEqual(parseIni(''), {});
   assert.deepEqual(parseIni(null), {});
-  // A key outside any section belongs to no profile and is discarded.
   assert.deepEqual(parseIni('orphan = 1'), {});
   withHome(
     {
@@ -267,18 +254,11 @@ test('an exec credential is named by its program, never its arguments', () => {
   assert.equal(hostOf('not a url'), null);
 });
 
-/*
- *  THE SECOND WAVE OF COLLECTORS, and the two that could leak.
- * `.pgpass` is positional (`host:port:db:user:password`) so no key-name filter
- * protects it, and the env scan reads shell profiles where the value beside an
- * export is a live credential.
- */
+
 test(' a .pgpass line yields the target and the user, never the password', () => {
   const line = 'db.prod.internal:5432:payments:svc_payments:hunter2SUPERSECRET';
   const [host, port, db, user] = line.split(':');
   assert.equal(user, 'svc_payments');
-  // The collector builds its identifier and account from the first four fields
-  // only - the fifth is never referenced, so it cannot reach a payload.
   const identifier = `${host}:${port}:${db}`;
   const account = `${host}:${port}/${db}`;
   assert.ok(!identifier.includes('hunter2'), 'no password in the identifier');

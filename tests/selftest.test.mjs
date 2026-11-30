@@ -19,12 +19,6 @@ import { commandHealth, hookEntries, staticCheck } from '../src/selftest/static-
 import { isNoFlyToolGuard } from '../src/selftest/spawn-hook.mjs';
 import { entryForCanary } from '../src/commands/selftest.mjs';
 
-/**
- *  THE SELF-TEST'S OWN GATE. Every assertion here is about the thing the
- * product claims and a server-side check cannot see: that the call an agent
- * makes on THIS machine reaches the screen at all.
- */
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
 
@@ -68,11 +62,7 @@ test('the matchers the installer writes are derived from the vendor table, not a
   assert.equal(matcherFor('cursor'), null, 'a flat-event vendor has no matcher at all');
 });
 
-/**
- * ⚠ THE PARITY THE WHOLE COMMAND RESTS ON. A name in the table that the
- * classifier does not treat as a shell tool (or a write) would be reported as
- * covered while the call it names is screened as an opaque blob.
- */
+
 test('every tool name in the table is a name the guard classifies as what the table says it is', () => {
   for (const vendor of VENDOR_KEYS) {
     for (const t of VENDOR_TOOLS[vendor].required) {
@@ -385,7 +375,7 @@ function runSelftest(home, url, args = []) {
 function enrolledHome(settings, url) {
   const home = fakeHome(settings ?? undefined);
   fs.mkdirSync(path.join(home, '.nofly'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ apiKey: 'shm_test_key_0000000000000000', url, machineId: '11111111-2222-3333-4444-555555555555', serial: 'SELFTEST-SERIAL' }));
+  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ apiKey: 'nfy_test_key_0000000000000000', url, machineId: '11111111-2222-3333-4444-555555555555', serial: 'SELFTEST-SERIAL' }));
   return home;
 }
 

@@ -11,7 +11,7 @@ import { IDENTITY_REFUSAL_CODES, refusalText, rejectionDetail } from '../src/gua
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-identity-refusal-'));
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 const ROUTINE = { tool_name: 'Bash', tool_input: { command: 'git status --porcelain' }, cwd: home };
 const STOPPED = { statusCode: 401, message: 'This agent is suspended or revoked, so every call it makes is refused until someone re-activates it.', code: 'agent-stopped' };
 

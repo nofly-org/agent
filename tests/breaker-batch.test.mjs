@@ -10,7 +10,7 @@ import { nextFailures } from '../src/core/circuit-breaker.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 test('the breaker counts failures in a row, and reopens at once when a just-healed backend fails again', () => {
   const now = 1_000_000;

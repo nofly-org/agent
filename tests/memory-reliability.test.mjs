@@ -84,7 +84,7 @@ test('a rollback already in place is acknowledged as applied, not as a refusal',
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, old);
   fs.mkdirSync(path.join(home, '.nofly', 'memory-ledger'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'shm_test_key_0000000000000000' }));
+  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'nfy_test_key_0000000000000000' }));
   const key = crypto.createHash('sha1').update(path.resolve(file).toLowerCase()).digest('hex');
   fs.writeFileSync(path.join(home, '.nofly', 'memory-ledger', `${key}.json`), JSON.stringify({ path: file, hashes: [sha(old)] }));
   let ackStatus = 500;
@@ -127,7 +127,7 @@ test('a memory change reported while the server is down is sent again once it an
   const file = path.join(repo, 'CLAUDE.md');
   fs.writeFileSync(file, '# rules\n- run tests\n');
   fs.mkdirSync(path.join(home, '.nofly'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'shm_test_key_0000000000000000' }));
+  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'nfy_test_key_0000000000000000' }));
   let status = 200;
   const ingests = [];
   const server = http.createServer((req, res) => {

@@ -128,6 +128,6 @@ test('the generated mirrors are in sync with the platform sources', { skip: !AGE
   assert.ok(jobs.length >= 6, 'every generated mirror is in the job table');
   for (const j of jobs) {
     const local = fs.readFileSync(path.join(here, '..', 'src', 'detect', 'signals', j.out), 'utf8');
-    assert.equal(local, render(j), `${j.out} drifted from ${j.ts} - regenerate with Shomra.Backend/scripts/mirror-agentic-config.mjs`);
+    assert.equal(local, render(j), `${j.out} drifted from ${j.ts} - regenerate with scripts/mirror-agentic-config.mjs in the backend`);
   }
 });

@@ -222,13 +222,13 @@ test('init keeps a working config when the new one fails, and refuses a bad URL 
   const s = sandbox();
   const backend = await fakeBackend((url) => (url === '/agent/enroll' ? [200, { org: { name: 'Acme' } }] : [404, {}]));
   try {
-    const good = await runAsync(s.dir, ['init', '--key', 'shm_live_abc-DEF_123', '--url', backend.url], {});
+    const good = await runAsync(s.dir, ['init', '--key', 'nfy_live_abc-DEF_123', '--url', backend.url], {});
     assert.equal(good.status, 0, good.stderr);
     const file = path.join(s.dir, '.nofly', 'config.json');
     const saved = fs.readFileSync(file, 'utf8');
-    assert.equal(s.run(['init', '--key', 'shm_live_abc', '--url', 'http://127.0.0.1:1']).status, 1);
+    assert.equal(s.run(['init', '--key', 'nfy_live_abc', '--url', 'http://127.0.0.1:1']).status, 1);
     assert.equal(fs.readFileSync(file, 'utf8'), saved, 'a failed enrolment leaves the working config alone');
-    assert.equal(s.run(['init', '--key', 'shm_live_abc', '--url', 'not a url']).status, 3);
+    assert.equal(s.run(['init', '--key', 'nfy_live_abc', '--url', 'not a url']).status, 3);
     assert.equal(s.run(['init', '--key', 'hunter2', '--url', backend.url]).status, 3);
     assert.equal(fs.readFileSync(file, 'utf8'), saved);
   } finally {
@@ -265,7 +265,7 @@ test('an enrolled check sends stand-ins, never the secret values in a committed 
   const backend = await fakeBackend((url) => (url === '/gate/check' ? [200, { decision: 'FLAG', riskScore: 40, findings: [{ severity: 'HIGH', title: 'Live credential' }] }] : [404, {}]));
   try {
     s.write('.env.production', `DATABASE_PASSWORD=Tr0ub4dor&3\nSTRIPE_SECRET_KEY=sk_live_51HxYz2eZvKYlo2C8a9bQ3cD4eF5gH6iJ7kL8mN9\nGITHUB_TOKEN=${TOKEN}\n`);
-    const res = await runAsync(s.dir, ['check', '--json'], { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: backend.url });
+    const res = await runAsync(s.dir, ['check', '--json'], { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: backend.url });
     assert.ok(backend.seen.some((r) => r.url === '/gate/check'), res.stderr);
     const sent = JSON.stringify(backend.seen.map((r) => r.body));
     for (const real of ['Tr0ub4dor&3', '51HxYz2eZvKYlo2C8a9bQ3', TOKEN]) assert.ok(!sent.includes(real), real);
@@ -285,7 +285,7 @@ test('an enrolled verdict is never weaker than the offline one: masked secrets s
   });
   const awsSecret = ['wJalrXUtnFEMI', '/K7MDENG/', 'bPxRfiCYzQ9KxLpZ2a'].join('');
   const pem = ['-----BEGIN RSA ', 'PRIVATE KEY-----\n', 'MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\n', '-----END RSA PRIVATE KEY-----\n'].join('');
-  const env = { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: backend.url };
+  const env = { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: backend.url };
   const verdicts = async (args) => {
     const offline = JSON.parse(s.run([...args, '--json']).stdout);
     const enrolled = JSON.parse((await runAsync(s.dir, [...args, '--json'], env)).stdout);

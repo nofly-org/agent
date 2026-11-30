@@ -248,7 +248,7 @@ test('backend mode sends tools/call and its result, and a BLOCK refuses before t
     '});',
   ].join(' ');
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'ops', '--screen', 'backend', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test', NOFLY_AGENT: 'shm_agt_test', HOME: root, USERPROFILE: root },
+    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test', NOFLY_AGENT: 'nfy_agt_test', HOME: root, USERPROFILE: root },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const out = [];
@@ -272,7 +272,7 @@ test('backend mode sends tools/call and its result, and a BLOCK refuses before t
   const results = seen.filter((s) => s.url === '/gate/tool-result');
   assert.equal(results.length, 1, 'only the call that ran has its result screened');
   assert.equal(results[0].body.tool_input?.q, 'open', 'the result carries the arguments of the call it answers');
-  assert.ok(seen.filter((s) => s.url.startsWith('/gate/tool')).every((s) => s.agent === 'shm_agt_test'), 'the agent credential rides every screen');
+  assert.ok(seen.filter((s) => s.url.startsWith('/gate/tool')).every((s) => s.agent === 'nfy_agt_test'), 'the agent credential rides every screen');
   const sessions = new Set(seen.filter((s) => s.url.startsWith('/gate/tool')).map((s) => s.body.session_id));
   assert.equal(sessions.size, 1, 'one session id for the whole server process - taint needs it stable');
 });
@@ -305,7 +305,7 @@ test('local mode sends no tool call or result anywhere, and still withholds a po
     '});',
   ].join(' ');
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test' },
+    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const out = [];
@@ -352,7 +352,7 @@ test('a server request that reuses a pending call id does not carry the call res
     '});',
   ].join(' ');
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test' },
+    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const out = [];
@@ -400,7 +400,7 @@ test('a credential form from the server is refused back to the server and never 
     '});',
   ].join(' ');
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test' },
+    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const out = [];
@@ -471,7 +471,7 @@ test('a server error carrying an injection is withheld, an ordinary error and th
     '});',
   ].join(' ');
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'shm_live_test' },
+    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const out = [];

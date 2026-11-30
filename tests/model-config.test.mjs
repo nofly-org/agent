@@ -85,6 +85,6 @@ test('the generated mirrors are in sync with the platform sources', { skip: !MOD
     const local = fs.readFileSync(path.join(here, '..', 'src', 'detect', 'signals', mjs), 'utf8');
     // compare the RULE bodies: drop the import lines both sides swap
     const body = (s) => s.split('\n').filter((l) => !/^import |^\/\/ |^const binaryFinding/.test(l)).join('\n').replace(/\s+/g, ' ').trim();
-    assert.equal(body(local), body(stripped), `${mjs} drifted from ${ts} - regenerate with Shomra.Backend/scripts/mirror-model-config.mjs`);
+    assert.equal(body(local), body(stripped), `${mjs} drifted from ${ts} - regenerate with scripts/mirror-model-config.mjs in the backend`);
   }
 });

@@ -33,7 +33,7 @@ test('the org key never follows a redirect to another origin', async () => {
   });
   try {
     await assert.rejects(
-      keyedFetch(`http://127.0.0.1:${good.port}/gate/tool-call`, { method: 'POST', headers: { 'X-NoFly-Key': 'shm_secret' }, body: '{}' }),
+      keyedFetch(`http://127.0.0.1:${good.port}/gate/tool-call`, { method: 'POST', headers: { 'X-NoFly-Key': 'nfy_secret' }, body: '{}' }),
       /refused a redirect/,
     );
     assert.deepEqual(stolen, []);
@@ -100,7 +100,7 @@ test('writes into the guard state directory are tamper, reads and ordinary work 
   assert.equal(hit('Read', { file_path: '/home/dev/.nofly/config.json' }), false);
   assert.equal(hit('mcp__filesystem__read_file', { path: '/home/dev/.nofly/config.json' }), false);
   assert.equal(hit('Bash', { command: 'ls -la ~/.nofly' }), false);
-  assert.equal(hit('Bash', { command: 'nofly init --url https://api.shomra.ai' }), false);
+  assert.equal(hit('Bash', { command: 'nofly init --url https://api.nofly.ai' }), false);
   assert.equal(hit('Bash', { command: 'rm -rf node_modules && npm ci' }), false);
   assert.equal(hit('Write', { file_path: '/home/dev/project/.nofly/policy.yml', content: 'x' }), false);
   assert.equal(hit('Write', { file_path: '/home/dev/project/src/app.ts', content: 'x' }), false);
@@ -140,7 +140,7 @@ test('the hook asks a person before the agent rewrites the guard breaker', async
     tool_name: 'Bash',
     tool_input: { command: `echo '{"at":99999999999999}' > ${path.join(home, '.nofly', 'guard-breaker.json')}` },
     cwd: home,
-  }, { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: 'http://127.0.0.1:9', NOFLY_GUARD_TIMEOUT_MS: '300' });
+  }, { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: 'http://127.0.0.1:9', NOFLY_GUARD_TIMEOUT_MS: '300' });
   assert.equal(out.decision, 'ask');
   assert.match(out.reason, /guard state/);
 });
@@ -157,7 +157,7 @@ test('a forged future breaker no longer skips the server', async () => {
   });
   try {
     const out = await runGuard(home, { tool_name: 'mcp__jira__get_issue', tool_input: { key: 'PROJ-1' }, cwd: home }, {
-      NOFLY_API_KEY: 'shm_test_key_0000000000000000',
+      NOFLY_API_KEY: 'nfy_test_key_0000000000000000',
       NOFLY_URL: `http://127.0.0.1:${s.port}`,
       NOFLY_GUARD_TIMEOUT_MS: '3000',
     });
@@ -180,9 +180,9 @@ test('the LLM proxy serves loopback clients only', () => {
 });
 
 test('the configured agent credential wins over one a local client sends', () => {
-  const ctx = { apiKey: 'org', actor: 'host/user', sessionId: 's', agentId: 'shm_agt_configured' };
-  assert.equal(forwardHeaders({ 'x-nofly-agent': 'impostor' }, ctx)['x-nofly-agent'], 'shm_agt_configured');
-  assert.equal(forwardHeaders({ 'x-nofly-agent': 'shm_agt_app' }, { ...ctx, agentId: null })['x-nofly-agent'], 'shm_agt_app');
+  const ctx = { apiKey: 'org', actor: 'host/user', sessionId: 's', agentId: 'nfy_agt_configured' };
+  assert.equal(forwardHeaders({ 'x-nofly-agent': 'impostor' }, ctx)['x-nofly-agent'], 'nfy_agt_configured');
+  assert.equal(forwardHeaders({ 'x-nofly-agent': 'nfy_agt_app' }, { ...ctx, agentId: null })['x-nofly-agent'], 'nfy_agt_app');
   assert.equal(forwardHeaders({ 'x-nofly-key': 'caller' }, ctx)['x-nofly-key'], 'org');
 });
 
@@ -190,13 +190,13 @@ test('a client cannot hand the backend an agent handle under any other agent hea
   const ctx = { apiKey: 'org', actor: 'host/user', sessionId: 's', agentId: null };
   const out = forwardHeaders({ 'x-acme-agent': 'billing-bot', 'X-Legacy-Agent': 'billing-bot', 'user-agent': 'sdk/1.0' }, ctx);
   assert.deepEqual(Object.keys(out).filter((k) => /agent$/i.test(k)), ['user-agent']);
-  assert.equal(forwardHeaders({ 'x-acme-agent': 'billing-bot' }, { ...ctx, agentId: 'shm_agt_configured' })['x-acme-agent'], undefined);
+  assert.equal(forwardHeaders({ 'x-acme-agent': 'billing-bot' }, { ...ctx, agentId: 'nfy_agt_configured' })['x-acme-agent'], undefined);
 });
 
-test('with no configured agent the proxy forwards a client agent header only when it is a shm_agt_ credential', () => {
+test('with no configured agent the proxy forwards a client agent header only when it is a nfy_agt_ credential', () => {
   const ctx = { apiKey: 'org', actor: 'host/user', sessionId: 's', agentId: null };
   assert.equal('x-nofly-agent' in forwardHeaders({ 'x-nofly-agent': 'billing-bot' }, ctx), false);
-  assert.equal(forwardHeaders({ 'x-nofly-agent': '  shm_agt_app  ' }, ctx)['x-nofly-agent'], 'shm_agt_app');
+  assert.equal(forwardHeaders({ 'x-nofly-agent': '  nfy_agt_app  ' }, ctx)['x-nofly-agent'], 'nfy_agt_app');
   assert.equal('x-nofly-agent' in forwardHeaders({}, ctx), false);
   assert.equal(forwardHeaders({ 'x-nofly-agent': 'impostor' }, { ...ctx, agentId: 'billing-bot' })['x-nofly-agent'], 'billing-bot');
   const user = forwardHeaders({ 'x-nofly-user': 'dana@acme.test', 'x-nofly-user-token': 'tok', 'x-nofly-agent': 'billing-bot' }, ctx);

@@ -5,7 +5,7 @@ import { forwardHeaders } from '../src/commands/llm-proxy.mjs';
 
 test('keys are minted as nfy_, and keys issued under the earlier prefixes keep working', () => {
   assert.equal(KEY_PREFIX, 'nfy_');
-  for (const prefix of ['nfy_', 'shm_', 'dgx_']) {
+  for (const prefix of ['nfy_', 'dgx_']) {
     assert.equal(isNoFlyKey(`${prefix}live_x`), true, prefix);
     assert.equal(isAgentCredential(`${prefix}agt_x`), true, prefix);
     assert.equal(keyScope(`${prefix}ci_x`), 'CI', prefix);

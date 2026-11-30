@@ -30,7 +30,7 @@ async function backend(answer) {
 function run(args, url) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-redteam-'));
   return new Promise((done) => {
-    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, NOFLY_API_KEY: 'shm_ci_test000000000000000000000000' } });
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, NOFLY_API_KEY: 'nfy_ci_test000000000000000000000000' } });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });

@@ -116,7 +116,7 @@ test('the enforced guard call carries the active list for Claude Code', async ()
   try {
     const env = { ...process.env, HOME: home, USERPROFILE: home, NO_COLOR: '1', CLAUDE_PROJECT_DIR: project };
     for (const k of Object.keys(env)) if (k.startsWith('NOFLY_')) delete env[k];
-    Object.assign(env, { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: `http://127.0.0.1:${server.address().port}`, NOFLY_GUARD_BREAKER_MS: '0' });
+    Object.assign(env, { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: `http://127.0.0.1:${server.address().port}`, NOFLY_GUARD_BREAKER_MS: '0' });
     await new Promise((done) => {
       const child = spawn(process.execPath, [CLI, 'tool-guard', '--agent', 'claude'], { env, cwd: project });
       child.stdout.resume();

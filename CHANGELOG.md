@@ -459,7 +459,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `NOFLY_GUARD_TIER=fast` now reaches the server from both hooks.
 - **The org key never follows a redirect to another host.** Node's `fetch`
   strips only `Authorization` on a cross-origin redirect, so `X-NoFly-Key` and
-  an `shm_agt_` credential in `X-NoFly-Agent` went wherever a 3xx pointed.
+  an `nfy_agt_` credential in `X-NoFly-Agent` went wherever a 3xx pointed.
   Every keyed call now goes through `keyedFetch`, which follows same-origin
   redirects (and an https upgrade on the same host) and refuses the rest.
 - **A forged breaker can no longer switch the server tier off.** A breaker

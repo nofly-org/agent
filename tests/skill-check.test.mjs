@@ -12,7 +12,7 @@ import { cachedSkillVerdict, rememberSkillVerdict, requestedSkill, resolveSkill,
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 function tmp(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -221,7 +221,7 @@ test('an agent credential alone does not ask the gate, which only accepts an org
   writeSkill(path.join(home, '.claude', 'skills', 'pdf'), 'pdf');
   const s = await serve(BANNED);
   try {
-    const out = await guard({ tool_name: 'Skill', tool_input: { skill: 'pdf' }, cwd: home, session_id: 's' }, { home, env: { NOFLY_AGENT: `shm_agt_${crypto.randomBytes(8).toString('hex')}`, NOFLY_URL: s.url, NOFLY_GUARD_BREAKER_MS: '0' } });
+    const out = await guard({ tool_name: 'Skill', tool_input: { skill: 'pdf' }, cwd: home, session_id: 's' }, { home, env: { NOFLY_AGENT: `nfy_agt_${crypto.randomBytes(8).toString('hex')}`, NOFLY_URL: s.url, NOFLY_GUARD_BREAKER_MS: '0' } });
     assert.equal(s.seen.checks.length, 0);
     assert.equal(out.code, 0);
   } finally {

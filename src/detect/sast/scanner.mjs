@@ -6,8 +6,11 @@ import { PY_RULES, PY_TAINT } from './rules-python.mjs';
 import { contextChunk, isCommentLine, isInsideString, logicalLines, physicalIdx } from './source-lines.mjs';
 import { taintFindings } from './taint.mjs';
 
-function scanLines(text, file, rules, taintCfg) {
+const DOCTEST_LINE = /^(?:>>>|\.\.\.)(?:\s|$)/;
+
+function scanLines(text, file, rules, taintCfg, python = false) {
   const lines = text.split(/\r?\n/);
+  const example = (line) => python && DOCTEST_LINE.test((lines[line - 1] ?? '').trim());
   const units = logicalLines(lines);
   const out = [];
   const seen = new Set();
@@ -26,7 +29,7 @@ function scanLines(text, file, rules, taintCfg) {
       if (rule.suppress && rule.suppress(m, unit.text, ctx)) continue;
       const idx = physicalIdx(unit, m.index);
       const trimmed = (lines[idx] ?? '').trim();
-      if (!trimmed || isCommentLine(trimmed)) continue;
+      if (!trimmed || isCommentLine(trimmed) || example(idx + 1)) continue;
       const key = `${rule.id}@${idx}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -47,12 +50,12 @@ function scanLines(text, file, rules, taintCfg) {
       });
     }
   }
-  if (taintCfg) out.push(...taintFindings(lines, units, file, taintCfg));
+  if (taintCfg) out.push(...taintFindings(lines, units, file, taintCfg).filter((f) => !example(f.line)));
   out.push(...chainFindings(lines, out, file));
   return out;
 }
 
-export function scanPythonSource(text, file) { return text ? scanLines(text, file, PY_RULES, PY_TAINT) : []; }
+export function scanPythonSource(text, file) { return text ? scanLines(text, file, PY_RULES, PY_TAINT, true) : []; }
 
 export function scanJsSource(text, file) { return text ? scanLines(text, file, JS_RULES, JS_TAINT) : []; }
 

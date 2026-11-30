@@ -384,7 +384,7 @@ test('pr --strict fails when the backend cannot be reached, and says so in the c
   try {
     r.write('.claude/commands/old.md', 'Summarise the diff carefully.\n');
     r.g('commit', '-qam', 'edit');
-    const env = { PATH: process.env.PATH, HOME: r.dir, USERPROFILE: r.dir, NO_COLOR: '1', NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: 'http://127.0.0.1:1' };
+    const env = { PATH: process.env.PATH, HOME: r.dir, USERPROFILE: r.dir, NO_COLOR: '1', NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: 'http://127.0.0.1:1' };
     const run = (...extra) => spawnSync(process.execPath, [CLI, 'pr', '--repo', 'o/r', '--sha', 'a'.repeat(40), '--dry-run', '--base', 'main', ...extra], { cwd: r.dir, env, encoding: 'utf8', timeout: 60000 });
     const strict = run('--strict');
     assert.equal(strict.status, 1, strict.stdout);

@@ -95,7 +95,7 @@ test('nofly check: a file the org blocks still fails the build with .noflyignore
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   try {
-    const out = await check(repo, { NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_URL: `http://127.0.0.1:${server.address().port}` });
+    const out = await check(repo, { NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_URL: `http://127.0.0.1:${server.address().port}` });
     assert.equal(out.code, 1);
     assert.equal(out.json.blocked, 1);
     assert.equal(out.json.results[0].decision, 'BLOCK');

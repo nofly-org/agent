@@ -11,7 +11,7 @@ import { stoppedNote } from '../src/guard/emit.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-stop-'));
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 const STOPPED = { id: 's1', kind: 'SESSION', by: 'ana@example.com', at: '2026-09-25T10:00:00.000Z', reason: null, sentence: 'This session was stopped by ana@example.com. Every call in it is refused until the stop is lifted, and an approval cannot release it.' };
 
 function run(command, payload, env) {

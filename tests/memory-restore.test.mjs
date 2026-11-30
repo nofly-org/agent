@@ -81,7 +81,7 @@ test('end to end: the hook writes the restored version back and tells the server
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, POISON);
   fs.mkdirSync(path.join(home, '.nofly', 'memory-ledger'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'shm_test_key_0000000000000000' }));
+  fs.writeFileSync(path.join(home, '.nofly', 'config.json'), JSON.stringify({ machineId: 'abcd1234ffff', apiKey: 'nfy_test_key_0000000000000000' }));
   const key = crypto.createHash('sha1').update(path.resolve(file).toLowerCase()).digest('hex');
   fs.writeFileSync(path.join(home, '.nofly', 'memory-ledger', `${key}.json`), JSON.stringify({ path: file, hashes: [sha(POISON)] }));
 

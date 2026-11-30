@@ -9,10 +9,6 @@ import { postEditContents } from '../src/guard/memory-write.mjs';
 import { normalizeGuardInput } from '../src/guard/normalize.mjs';
 import { TOOL_GUARD_MATCHERS, widenToolGuardMatcher } from '../src/agents/installers.mjs';
 
-/**
- * The end-to-end red team's cases, pinned. Each one was a call the endpoint
- * either decided alone or described wrongly to the server.
- */
 
 const read = (files) => (p) => {
   const hit = Object.entries(files).find(([k]) => path.resolve(k) === path.resolve(p));

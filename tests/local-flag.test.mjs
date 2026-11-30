@@ -14,7 +14,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-local-flag-'));
 
 const TUNNEL = { tool_name: 'Bash', tool_input: { command: 'ssh -R 2222:localhost:22 deploy@203.0.113.5' }, cwd: home };
 const ROUTINE = { tool_name: 'Bash', tool_input: { command: 'git status --porcelain' }, cwd: home };
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 function guard(payload, env = {}, { cwd = home, command = 'tool-guard', agent = 'claude' } = {}) {
   const base = { ...process.env, USERPROFILE: home, HOME: home, NO_COLOR: '1' };

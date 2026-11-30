@@ -52,7 +52,7 @@ async function startProxy(backendUrl, port) {
   const base = { ...process.env };
   for (const k of Object.keys(base)) if (k.startsWith('NOFLY_')) delete base[k];
   const child = spawn(process.execPath, [CLI, 'llm-proxy', '--port', String(port)], {
-    env: { ...base, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_API_KEY: 'shm_test_proxy', NOFLY_URL: backendUrl },
+    env: { ...base, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_API_KEY: 'nfy_test_proxy', NOFLY_URL: backendUrl },
   });
   let output = '';
   child.stdout.on('data', (d) => { output += d; });

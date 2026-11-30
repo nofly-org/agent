@@ -99,7 +99,7 @@ test('a NoFly config that is a pipe, a folder or holds non-text keys never stops
 
     fs.rmSync(cfg);
     fs.mkdirSync(cfg);
-    const init = s.run(['init', '--key', 'shm_live_aaaaaaaaaaaaaaaaaaaaaaaa', '--url', 'http://127.0.0.1:1']);
+    const init = s.run(['init', '--key', 'nfy_live_aaaaaaaaaaaaaaaaaaaaaaaa', '--url', 'http://127.0.0.1:1']);
     assert.notEqual(init.status, 0);
     assert.match(init.stderr, /could not be written \(it is a folder\)/);
     assert.doesNotMatch(init.stderr, /EISDIR/);

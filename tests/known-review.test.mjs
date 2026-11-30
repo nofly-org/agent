@@ -69,7 +69,7 @@ test('nofly gate --hash-only sends the hash and never the file, and shows the re
     });
   });
   await new Promise((d) => server.listen(0, '127.0.0.1', d));
-  const env = { NOFLY_URL: `http://127.0.0.1:${server.address().port}`, NOFLY_API_KEY: 'shm_test_key_0000000000000000', NOFLY_OFFLINE: '1' };
+  const env = { NOFLY_URL: `http://127.0.0.1:${server.address().port}`, NOFLY_API_KEY: 'nfy_test_key_0000000000000000', NOFLY_OFFLINE: '1' };
   try {
     const out = await gate(home, home, env, [file, '--hash-only', '--json']);
     const result = JSON.parse(out.stdout);

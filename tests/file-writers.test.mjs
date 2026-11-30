@@ -186,6 +186,6 @@ test('small writer fixes: crontab lines, flag switches, prototype names, JSON st
     s.done();
   }
 
-  const ps = mdmScript({ os: 'windows', key: 'shm_x’; Write-Host pwned; ’', url: 'https://a.example' });
-  assert.ok(ps.includes("'shm_x’’; Write-Host pwned; ’’'"), 'a curly quote cannot end the PowerShell string');
+  const ps = mdmScript({ os: 'windows', key: 'nfy_x’; Write-Host pwned; ’', url: 'https://a.example' });
+  assert.ok(ps.includes("'nfy_x’’; Write-Host pwned; ’’'"), 'a curly quote cannot end the PowerShell string');
 });

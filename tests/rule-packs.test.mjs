@@ -31,7 +31,7 @@ const PACKS = [
 
 test('the first sync trusts the server key, caches the bundle, and the rules apply offline', async () => {
   const k = keys();
-  const res = await RP.syncRulePacks({ url: URL_A, apiKey: 'shm_test', fetchEnvelope: async () => bundle(k, PACKS) });
+  const res = await RP.syncRulePacks({ url: URL_A, apiKey: 'nfy_test', fetchEnvelope: async () => bundle(k, PACKS) });
   assert.equal(res.ok, true, res.error);
   assert.equal(res.pinnedNow, true);
   assert.equal(RP.pinnedKey(URL_A), keyFingerprintOf(k.publicKeyPem));
@@ -53,10 +53,10 @@ test('a cached bundle someone edited is refused, not applied', async () => {
 
 test('a bundle signed by a different key is refused until the new key is trusted on purpose', async () => {
   const other = keys();
-  const refused = await RP.syncRulePacks({ url: URL_A, apiKey: 'shm_test', fetchEnvelope: async () => bundle(other, PACKS) });
+  const refused = await RP.syncRulePacks({ url: URL_A, apiKey: 'nfy_test', fetchEnvelope: async () => bundle(other, PACKS) });
   assert.equal(refused.ok, false);
   assert.match(refused.error, /does not trust.*--trust-new-key/);
-  const trusted = await RP.syncRulePacks({ url: URL_A, apiKey: 'shm_test', trustNewKey: true, fetchEnvelope: async () => bundle(other, PACKS) });
+  const trusted = await RP.syncRulePacks({ url: URL_A, apiKey: 'nfy_test', trustNewKey: true, fetchEnvelope: async () => bundle(other, PACKS) });
   assert.equal(trusted.ok, true, trusted.error);
   assert.equal(RP.pinnedKey(URL_A), keyFingerprintOf(other.publicKeyPem));
 });
@@ -65,7 +65,7 @@ test('NOFLY_RULES_KEY pins the key from outside and is never overwritten', async
   const k = keys();
   process.env.NOFLY_RULES_KEY = 'b'.repeat(64);
   try {
-    const res = await RP.syncRulePacks({ url: URL_A, apiKey: 'shm_test', trustNewKey: true, fetchEnvelope: async () => bundle(k, PACKS) });
+    const res = await RP.syncRulePacks({ url: URL_A, apiKey: 'nfy_test', trustNewKey: true, fetchEnvelope: async () => bundle(k, PACKS) });
     assert.equal(res.ok, false);
   } finally {
     delete process.env.NOFLY_RULES_KEY;
@@ -88,22 +88,22 @@ test('NOFLY_RULE_PACKS=0 turns applying off', async () => {
 
 test('the hook refresh runs only when the cache is stale, at most once an hour, and never waits past its budget', async () => {
   const k = keys();
-  await RP.syncRulePacks({ url: URL_A, apiKey: 'shm_test', trustNewKey: true, fetchEnvelope: async () => bundle(k, PACKS) });
+  await RP.syncRulePacks({ url: URL_A, apiKey: 'nfy_test', trustNewKey: true, fetchEnvelope: async () => bundle(k, PACKS) });
   let asked = 0;
   const fetchEnvelope = async () => {
     asked++;
     return bundle(k, PACKS);
   };
   const now = Date.now();
-  assert.equal(await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'shm_test', now, fetchEnvelope }), null, 'a fresh cache is not refreshed');
+  assert.equal(await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'nfy_test', now, fetchEnvelope }), null, 'a fresh cache is not refreshed');
   const later = now + RP.RULE_PACKS_STALE_MS + 60_000;
-  const fresh = await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'shm_test', now: later, fetchEnvelope });
+  const fresh = await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'nfy_test', now: later, fetchEnvelope });
   assert.equal(fresh?.ok, true, fresh?.error);
-  assert.equal(await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'shm_test', now: later + 1000, fetchEnvelope }), null, 'a second refresh inside the hour is skipped');
+  assert.equal(await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: 'nfy_test', now: later + 1000, fetchEnvelope }), null, 'a second refresh inside the hour is skipped');
   assert.equal(asked, 1);
   assert.equal(await RP.refreshRulePacksIfStale({ url: URL_A, apiKey: '', now: later + 2 * 3_600_000, fetchEnvelope }), null, 'no key, no refresh');
   const started = Date.now();
-  const slow = await RP.refreshRulePacksIfStale({ url: 'https://slow.example.com', apiKey: 'shm_test', now: later + 3 * 3_600_000, waitMs: 50, fetchEnvelope: () => new Promise(() => {}) });
+  const slow = await RP.refreshRulePacksIfStale({ url: 'https://slow.example.com', apiKey: 'nfy_test', now: later + 3 * 3_600_000, waitMs: 50, fetchEnvelope: () => new Promise(() => {}) });
   assert.equal(slow?.ok, false);
   assert.match(slow.error, /within 50ms/);
   assert.ok(Date.now() - started < 1000, 'a server that never answers costs the hook its budget and no more');

@@ -13,7 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
 const SELF = '/opt/nofly/nofly.mjs';
 const NODE = '/usr/bin/node';
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 
 test('servers Claude Code keeps per project in ~/.claude.json are guarded and restored too', () => {
   const config = {

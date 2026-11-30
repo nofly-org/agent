@@ -11,7 +11,7 @@ import { mdmScript } from '../src/core/mdm-script.mjs';
 import { loadMachineConfig, machineConfigFile, markMachineConfig, isMachineConfig } from '../src/core/config.mjs';
 import { userWritablePaths } from '../src/commands/schedule.mjs';
 
-const KEY = 'shm_live_SUPERSECRETKEY123';
+const KEY = 'nfy_live_SUPERSECRETKEY123';
 const ctx = { node: '/usr/local/bin/node', entry: '/usr/local/nofly/lib/node_modules/@nofly/agent/nofly.mjs', args: reportArgs({ allUsers: true }), hours: 6 };
 
 test('--every accepts 1h..168h and days, rejects everything else', () => {
@@ -89,7 +89,7 @@ test('no scheduled artifact ever embeds the API key', () => {
     ];
     for (const out of outputs) {
       assert.ok(!out.includes(KEY), out);
-      assert.ok(!/--key|shm_/.test(out), out);
+      assert.ok(!/--key|nfy_/.test(out), out);
     }
   } finally {
     if (prev === undefined) delete process.env.NOFLY_API_KEY;
@@ -110,17 +110,17 @@ test('mdm-script reads the key from the MDM secret variable when --key is omitte
   assert.match(win, /\$ApiKey = \$env:NOFLY_API_KEY/);
   assert.match(win, /--every 12h/);
   assert.match(win, /node_modules\\@nofly\\agent\\nofly\.mjs/);
-  assert.ok(!/shm_/.test(win));
+  assert.ok(!/nfy_/.test(win));
   const linux = mdmScript({ os: 'linux', url: 'https://x' });
   assert.match(linux, /NOFLY_API_KEY="\$\{NOFLY_API_KEY:-\}"/);
 });
 
 test('mdm-script embeds an explicit key safely quoted and never on a command line', () => {
-  const mac = mdmScript({ os: 'macos', key: "shm_live_a'b", url: 'https://x' });
-  assert.match(mac, /NOFLY_API_KEY='shm_live_a'\\''b'/);
+  const mac = mdmScript({ os: 'macos', key: "nfy_live_a'b", url: 'https://x' });
+  assert.match(mac, /NOFLY_API_KEY='nfy_live_a'\\''b'/);
   assert.ok(!/--key/.test(mac));
-  const win = mdmScript({ os: 'windows', key: "shm_live_a'b", url: 'https://x' });
-  assert.match(win, /\$ApiKey = 'shm_live_a''b'/);
+  const win = mdmScript({ os: 'windows', key: "nfy_live_a'b", url: 'https://x' });
+  assert.match(win, /\$ApiKey = 'nfy_live_a''b'/);
   assert.throws(() => mdmScript({ os: 'solaris' }), /--os/);
   assert.throws(() => mdmScript({ os: 'linux', every: '500h' }), /--every/);
 });

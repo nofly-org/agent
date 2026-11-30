@@ -13,7 +13,7 @@ import { normalizeGuardInput } from '../src/guard/normalize.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
-const KEY = 'shm_test_key_0000000000000000';
+const KEY = 'nfy_test_key_0000000000000000';
 const AWS = 'AKIAZ7QJ4WXY3RTH5PLM';
 const sha256 = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
 

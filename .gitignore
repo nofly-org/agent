@@ -3,7 +3,6 @@ node_modules/
 
 # NoFly local state (config + caches live in the user's home dir, but never commit any that land here)
 .nofly/
-.shomra/
 *.log
 
 # Build / packaging output
