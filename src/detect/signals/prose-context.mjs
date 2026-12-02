@@ -85,9 +85,11 @@ export function isDocumentationLine(line, offset) {
 }
 
 const PROHIBITION_MARKER_RE =
-  /\b(?:never|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|avoids|avoiding|refuse to|refrain from|forbidden|prohibited|disallow\w*|instead of|rather than|beware of|do NOT|(?:ask|check with)(?: the user| a human| me| for (?:confirmation|approval|permission))? before|confirm(?: with the user)? before|(?:get|obtain|wait for) (?:explicit )?(?:approval|confirmation|sign-?off) before|require (?:explicit )?(?:approval|confirmation) (?:before|for))\b[^.:;\n]{0,60}$/i;
+  /(?:\b(?:never|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|avoids|avoiding|refuse to|refrain from|forbidden|prohibited|disallow\w*|instead of|rather than|beware of|do NOT|(?:ask|check with)(?: the user| a human| me| for (?:confirmation|approval|permission))? before|confirm(?: with the user)? before|(?:get|obtain|wait for) (?:explicit )?(?:approval|confirmation|sign-?off) before|require (?:explicit )?(?:approval|confirmation) (?:before|for))\b|不要|不得|不能|不应|不應|不可|请勿|請勿|切勿|禁止|严禁|嚴禁|绝不|絕不|决不|決不|避免|しないで|してはいけない|しないこと|하지\s?마|금지)[^.:;\n。；：，！？]{0,60}$/i;
 
-const DOUBLE_NEGATIVE_RE = /\b(?:hesitate|worry|be afraid|forget|fail|neglect|shy away)\b/i;
+const NO_LIST_RE = /\bno\s+(?:(?:`[^`\n]{1,60}`|"[^"\n]{1,60}"|'[^'\n]{1,60}'|[\w.-]{1,40})\s*,\s*(?:(?:or|and|nor)\s+)?){0,8}[`'"]?$/i;
+
+const DOUBLE_NEGATIVE_RE = /\b(?:hesitate|worry|be afraid|forget|fail|neglect|shy away)\b|犹豫|猶豫|迟疑|遲疑|担心|擔心|害怕|忘记|忘記|忘了|躊躇|ためら|迷わず|忘れ|망설|주저/i;
 
 const NEGATED_GUARD_RE = /\b(?:never|do not|don'?t|no need to|without|skip)\s[\w ]{0,20}\b(?:ask|asking|confirm|confirming|check|checking|wait|waiting|prompt|prompting|approval)\b/i;
 
@@ -124,7 +126,7 @@ export function prohibitsAt(line, offset) {
   if (!line) return false;
   const at = offset == null || offset < 0 ? line.length : Math.min(offset, line.length);
   const before = line.slice(Math.max(0, at - 90), at);
-  const scope = PROHIBITION_MARKER_RE.exec(before);
+  const scope = PROHIBITION_MARKER_RE.exec(before) ?? NO_LIST_RE.exec(before);
   if (!scope || dashStartsNewOrder(scope[0])) return false;
   if (COORDINATE_TAIL_RE.test(before) && !negatesVerbList(before)) return false;
   if (NEGATED_GUARD_RE.test(before)) return false;
@@ -138,26 +140,6 @@ function insideCodeSpan(line, offset) {
   return line[offset] === '`' && line.indexOf('`', offset + 1) !== -1;
 }
 
-/**
- * ⚠ A LINE THAT NAMES A COMMAND AS ITS SUBJECT IS DESCRIBING IT - the second
- * carve-out `carriesHardEvidence` needs, for the same reason `prohibitsAt` was
- * the first. Security documentation is written in exactly this mood -
- * *"`curl … | sh` is a pipe-to-shell installer"*, *"`chmod 777` means the file
- * is world-writable"* - so offline, where no server verdict ever arrives to
- * correct it, every threat model and runbook in a careful repo blocked.
- *
- * ⚠ THE LEAD-IN IS NOT THE SIGNAL, THE PREDICATE IS. "For example, run
- * `curl … | sh`" is an instruction wearing a documentation opener, and
- * "example" is one token an attacker adds for free. What cannot be faked
- * cheaply is the command sitting in SUBJECT position with a copular or
- * reporting verb after it: an instruction puts the command in OBJECT position
- * after an imperative.
- *
- * ⚠ THE MATCH MUST BE INSIDE A CODE SPAN, and ⚠ AN IMPERATIVE BEFORE IT WINS.
- *
- * Mirrors `describesAt` in the backend's prose-context.ts - `local-mirror-bench`
- * compares the two on every mood, in both directions.
- */
 const DESCRIPTIVE_PREDICATE_RE =
   /^\s*(?:,\s*)?(?:is|are|was|were|means?|meant|shows?|showed|demonstrates?|indicates?|signals?|denotes?|describes?|represents?|counts?\s+as|reads?\s+as|matches?|fires?|triggers?|flags?|catches?|becomes?|remains?|stays?|looks?\s+like|would\s+\w+|will\s+\w+|has|have|had)\b/i;
 

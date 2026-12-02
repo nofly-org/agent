@@ -76,6 +76,7 @@ export function modelConfigFormat(path        , text                           )
   if (lower.endsWith('.properties') && TORCHSERVE_KEYS.test(t)) return 'torchserve';
   if (lower === 'bentofile.yaml' || lower === 'bentofile.yml') return 'bentoml';
   if (/\.ya?ml$/i.test(lower)) {
+    if ((/(?:^|\/)mkdocs\.ya?ml$/.test(lower) || /^site_name\s*:/m.test(t)) && !/!!python\/(?!name:(?:pymdownx|material|markdown)\.)/.test(t)) return null;
     if (/^model_list\s*:/m.test(t)) return 'litellm';
     if (VLLM_KEYS.filter((k) => new RegExp(`^${k.replace(/[-_]/g, '[-_]')}\\s*:`, 'm').test(t)).length >= 2) return 'vllm';
     if (/(^|\s)_target_\s*:|!!python\//.test(t)) return 'hydra-yaml';

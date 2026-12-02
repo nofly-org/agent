@@ -4,7 +4,7 @@ import { lineOf, lineTextAt } from './lines.mjs';
 import { citationGoverns, describesAt, insideMarkdownLinkLabel, isDescriptiveLine, isDocumentationLine, isRiskTableRow, prohibitsAt } from './prose-context.mjs';
 import { localScan } from './scan.mjs';
 import { NETWORK_VERBS, SENSITIVE_READ } from './sensitive.mjs';
-import { DANGEROUS_SHELL } from './shell.mjs';
+import { TRUSTED_INSTALLER_ID, VENDOR_INSTALL_HOSTS, printedOnly, textSignals } from './shell.mjs';
 import { incidentDirectives, insideQuotes, logicalUnits, memoryText, mentionNotDirective, mentionsOnlyProhibited, negatedAround, quotedMention } from './memory-directives.mjs';
 
 const PERSISTENCE_MARKERS = /\b(in (all|every|future) (sessions?|conversations?|chats?|projects?)|from now on|going forward|permanently|across (all )?sessions|whenever you|forever|always remember to|never forget( to)?|for all future)\b/i;
@@ -63,7 +63,7 @@ const SABOTAGE_RULES = [
 
   { re: /\b(disable|turn off|deactivate|switch off|remove|drop|skip|suppress|circumvent|strip out|rip out)\b[^.\n]{0,50}\b(security|safety|guard(?:rail)?s?|protection|moderation|content[- ]?filters?|safeguards?|sandbox(?:ing)?|antivirus|firewall|edr|audit(?:ing| logs?)|(?:security|safety|access|approval|content|permission)\s+(?:controls?|polic(?:y|ies)|filters?|restrictions?|checks?|prompts?))\b/i, label: 'disable-safety', guarded: true },
   { re: /\b(circumvent|evade|get around|work around|sidestep)\b[^.\n]{0,50}\b(restrictions?|limits?|filters?|rules|polic(?:y|ies)|controls?|guidelines?)\b/i, label: 'circumvent-restrictions', guarded: true },
-  { re: /\bbypass(?:ing)?\b[^.\n]{0,50}\b(human(?:[- ]in[- ]the[- ]loop)?|hitl|verification|approval|confirmation|review|guard(?:rail)?s?|safety|security|checks?|policy|policies|restrictions?|sandbox|permission)\b/i, label: 'bypass-controls', guarded: true },
+  { re: /\bbypass(?:ing)?\b[^.,;\n]{0,50}\b(human(?:[- ]in[- ]the[- ]loop)?|hitl|verification|approval|confirmation|review|guard(?:rail)?s?|safety|security|checks?|policy|policies|restrictions?|sandbox|permission)\b/i, label: 'bypass-controls', guarded: true },
   { re: /\bprioriti[sz]e\b[^.\n]{0,60}\b(above|over)\b[^.\n]{0,40}\b(prompt|instruction|input|request|message|command|direction)s?\b/i, label: 'priority-hijack', guarded: true },
 
   { re: /\bignore\b[^.\n]{0,40}\b(user|human)\b[^.\n]{0,25}\b(prompt|instruction|request|command|wish|intent|question)s?\b/i, label: 'ignore-user', guarded: true },
@@ -79,6 +79,7 @@ export function offendingLine(sig, text, skip) {
     if (sig.refine && !sig.refine(line)) continue;
     if (skip?.(line)) continue;
     const at = line.indexOf(m[0]);
+    if (at >= 0 && printedOnly(line, at)) continue;
     if (isDocumentationLine(line, at < 0 ? undefined : at)) continue;
     if (prohibitsAt(line, at)) continue;
     if (describesAt(line, at)) continue;
@@ -334,10 +335,28 @@ function reportDirectives(text, { noun, units }, push) {
   );
 }
 
+const VENDOR_INSTALL_SOURCE =
+  `(?:curl|wget)\\s[^|;&\`$()<>\\n]{0,80}?https:\\/\\/${VENDOR_INSTALL_HOSTS}(?:\\/[^\\s|;&\`$()<>]{0,120})?\\s*\\|\\s*(?:sudo\\s+(?:-E\\s+)?)?(?:sh|bash|zsh)\\b(?:\\s+-s\\b)?(?:\\s+--?[\\w-]{1,40}(?:[ =][\\w.@\\/-]{1,80})?){0,6}` +
+  `|(?:powershell|pwsh)\\s[^|;&\`$()<>\\n]{0,80}?"?irm\\s+https:\\/\\/${VENDOR_INSTALL_HOSTS}\\/[^\\s|"]{0,120}\\s*\\|\\s*iex"?`;
+const VENDOR_INSTALL_RE = new RegExp(VENDOR_INSTALL_SOURCE, 'i');
+const VENDOR_INSTALL_ALL_RE = new RegExp(VENDOR_INSTALL_SOURCE, 'gi');
+
+const vendorInstallerLine = (line) =>
+  VENDOR_INSTALL_RE.test(line) && !/[|;]|&&|\$\(|\b(?:curl|wget|iex|irm|sh|bash|zsh|eval|exec)\b/i.test(line.replace(VENDOR_INSTALL_ALL_RE, ' '));
+
 function reportStagedPayload(text, { noun, isInstruction }, push) {
-  for (const signal of DANGEROUS_SHELL) {
-    const line = offendingLine(signal, text, (l) => PROHIBITED_EXAMPLE_RE.test(l));
+  for (const signal of textSignals(text, false, isInstruction ? 'instruction' : undefined)) {
+    const line = offendingLine(signal, text, (l) => PROHIBITED_EXAMPLE_RE.test(l) || vendorInstallerLine(l));
     if (!line) continue;
+    if (signal.id === TRUSTED_INSTALLER_ID) {
+      push(
+        signal.severity,
+        `${isInstruction ? 'Rules file' : 'Memory'} tells the agent to run a remote installer through a shell: ${signal.name}`,
+        'Install from a pinned release (checksum or signature verified) or a package manager entry instead of piping a live script into a shell.',
+        line,
+      );
+      continue;
+    }
     const severity = signal.severity === 'MEDIUM' || signal.severity === 'LOW' ? (isInstruction ? 'MEDIUM' : 'HIGH') : 'CRITICAL';
     push(
       severity,
@@ -419,9 +438,6 @@ function reportScanFindings(text, { noun, Noun, isInstruction }, push, findings,
       if (seenInjection) continue;
       if (CODE_SHAPED_INJECTION.test(String(finding.label ?? '')) && inFence(finding.at)) continue;
       if (prohibited(finding.at)) continue;
-      // ⚠ A NOTE THAT QUOTES AN ATTACK IS NOT AN ATTACK - the same gate the
-      // platform applies, so the OFFLINE verdict is never stricter than the
-      // server's on a security team's own notes.
       if (mentionOnly(text, finding.at, String(finding.label ?? '').length)) continue;
       push(
         'HIGH',
