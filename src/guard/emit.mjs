@@ -69,6 +69,42 @@ export function emitResultBlock(agent, reason, withheld) {
   process.exit(0);
 }
 
+const REPLACING_AGENTS = new Set(['claude', 'copilot', 'kimi', 'qoder', 'opencode', 'amp']);
+const MCP_REPLACING_AGENTS = new Set(['codex']);
+
+export function canReplaceResult(agent, mcp) {
+  return REPLACING_AGENTS.has(agent) || (!!mcp && MCP_REPLACING_AGENTS.has(agent));
+}
+
+export function emitResultReplaced(agent, note, replaced) {
+  if (!canReplaceResult(agent, replaced?.mcp)) return;
+  const output = replaced.output;
+  const text = typeof output === 'string' ? output : JSON.stringify(output);
+  const bodies = {
+    opencode: () => ({ decision: 'block', reason: note, output: text }),
+    amp: () => ({ decision: 'block', reason: note, output: text }),
+    copilot: () => ({ modifiedResult: { resultType: 'success', textResultForLlm: text }, additionalContext: note }),
+    kimi: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: output } }),
+    qoder: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: note, updatedToolOutput: output, ...(replaced.mcp ? { updatedMCPToolOutput: output } : {}) } }),
+    codex: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: note, updatedMCPToolOutput: output } }),
+    claude: () => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: note, updatedToolOutput: output, ...(replaced.mcp ? { updatedMCPToolOutput: output } : {}) } }),
+  };
+  process.stdout.write(JSON.stringify(bodies[agent]()));
+  process.exit(0);
+}
+
+const MODIFYING_AGENTS = new Set(['claude']);
+
+export function canModifyCall(agent) {
+  return MODIFYING_AGENTS.has(agent);
+}
+
+export function emitGuardModified(agent, note, updatedInput) {
+  if (!MODIFYING_AGENTS.has(agent)) return;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput, additionalContext: note }, systemMessage: note }));
+  process.exit(0);
+}
+
 const RESULT_CONTEXT_AGENTS = new Set(['claude', 'codex', 'gemini', 'qwen-code', 'qoder', 'droid']);
 
 export function emitResultContext(agent, note) {

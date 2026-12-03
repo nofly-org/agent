@@ -22,7 +22,7 @@ import { SHELL_TOOLS_RE, WRITE_TOOLS, callSubjectTypes, guardNeedsServer, guardT
 import { patchTextOf, shellCommandOf } from './command-text.mjs';
 import { runTargets } from './run-targets.mjs';
 import { redactLocally } from '../detect/local-redact.mjs';
-import { answerAllowOnExit, confirmationNote, emitGuardAsk, emitGuardDeny, emitGuardNotice, stoppedNote } from './emit.mjs';
+import { answerAllowOnExit, canModifyCall, confirmationNote, emitGuardAsk, emitGuardDeny, emitGuardModified, emitGuardNotice, stoppedNote } from './emit.mjs';
 import { guardPathAllowlisted } from './ignore.mjs';
 import { screenModelLoad } from './model-load.mjs';
 import { screenSkillInvocation } from './skill-check.mjs';
@@ -384,6 +384,30 @@ function enforceServerDecision(agent, decision) {
   }
 }
 
+export function maskableLocally(findings) {
+  const blocking = (findings ?? []).filter((f) => f.severity === 'CRITICAL');
+  return blocking.length > 0 && blocking.every((f) => f.category === 'secret');
+}
+
+export function modifiableCall(agent, tool, input) {
+  return canModifyCall(agent) && !SHELL_TOOLS_RE.test(tool || '') && !WRITE_TOOLS.has(tool) && !!input && typeof input === 'object' && !Array.isArray(input);
+}
+
+export function cleanedInput(decision, tool) {
+  const updated = decision?.modified === true ? decision.updatedInput : null;
+  if (!updated || typeof updated !== 'object' || Array.isArray(updated)) return null;
+  if (decision.decision === 'BLOCK' || decision.hold) return null;
+  if (!localTierDisabled() && boundedLocalScan(guardText(tool, updated)).verdict === 'BLOCK') return null;
+  return updated;
+}
+
+export const UNAPPLIED_MASK = 'Blocked by NoFly: this call carries a credential or personal data that NoFly would have masked, and the masked call could not be applied here.';
+
+export function maskedNote(reason) {
+  const said = typeof reason === 'string' && reason.trim() ? reason.trim() : 'NoFly masked sensitive values in this call before it ran.';
+  return `${said} Do not send the masked values by another route.`;
+}
+
 function boundedRead(p) {
   return readRegularText(p, MAX_POST_CONTENT);
 }
@@ -445,12 +469,15 @@ export async function cmdToolGuard(flags) {
   const held = heldFor(holdCtx);
 
   const local = localTierDisabled() ? ALLOW_VERDICT : screenLocally(normalized, tool, input, agent);
-  if (local.verdict === 'BLOCK') {
+  const denyLocally = async () => {
     recordSelftest({ stage: 'local-block', tool, reason: local.top?.label ?? 'dangerous tool call' });
     rememberRefusal(holdCtx);
     await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'BLOCK', local.top?.label));
     emitGuardDeny(agent, `Blocked on-machine by NoFly: ${local.top?.label || 'dangerous tool call'}.`);
-  }
+  };
+  const modifiable = modifiableCall(agent, tool, input);
+  const deferred = local.verdict === 'BLOCK' && modifiable && !!apiKey && !breakerOpen() && maskableLocally(local.findings);
+  if (local.verdict === 'BLOCK' && !deferred) await denyLocally();
 
   const tamper = guardStateTamper(tool, input, { cwd: normalized.cwd });
   if (tamper) {
@@ -491,7 +518,7 @@ export async function cmdToolGuard(flags) {
   const candidates = callSubjectTypes(tool, input, { cwd: normalized.cwd });
   const subjectCall = subjectEscalation(candidates, subjectTypes);
   const supplyCall = serverScreened(candidates);
-  const escalate = alwaysEscalate || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
+  const escalate = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
   if (!escalate) {
     recordSelftest({ stage: 'not-escalated', tool, subjectTypes, reason: 'the local tier decided this call alone - the server never saw it' });
     countUnscreened('not escalated - screened by the local tier only');
@@ -500,7 +527,8 @@ export async function cmdToolGuard(flags) {
   }
 
 
-  const onUnreachable = (why, { tooLarge = false } = {}) => {
+  const onUnreachable = async (why, { tooLarge = false } = {}) => {
+    if (deferred) await denyLocally();
     recordSelftest({ stage: 'unreachable', tool, reason: why });
     countUnscreened(subjectCall ? `${why} - org subject rules NOT evaluated` : supplyCall ? `${why} - package and image checks NOT run` : why);
     if (held.deny) emitGuardDeny(agent, holdDenyReason(held.deny));
@@ -511,7 +539,7 @@ export async function cmdToolGuard(flags) {
     return process.exit(0);
   };
 
-  if (!strict && breakerOpen()) onUnreachable('the guard is in its backoff window after an earlier failure');
+  if (!strict && breakerOpen()) await onUnreachable('the guard is in its backoff window after an earlier failure');
 
   const flagged = local.verdict === 'FLAG';
   const post = postContentField(tool, input, normalized);
@@ -534,6 +562,7 @@ export async function cmdToolGuard(flags) {
       ...(run.targets.length ? { run_targets: run.targets.map(({ kind, name, path: p, text, unread }) => ({ kind, name, path: p, text, unread })) } : {}),
       ...selftest,
       ...(selftest.selftest ? {} : { guard_ledger: sendLedger() }),
+      ...(modifiable ? { can_modify: true } : {}),
       ...guardWait(),
     },
   });
@@ -554,7 +583,11 @@ export async function cmdToolGuard(flags) {
   if (answered) rememberSubjectTypes(decision.subjectTypes, { url });
   if (answered && !selftest.selftest) settleHold(holdCtx, decision);
   enforceServerDecision(agent, decision);
+  const rewritten = modifiable ? cleanedInput(decision, tool) : null;
+  if (deferred && !rewritten) await denyLocally();
+  if (!rewritten && decision?.modified === true) emitGuardDeny(agent, UNAPPLIED_MASK);
   await recordMemoryWrite({ url, apiKey, tool, input, normalized });
   if (answered) await refreshRulePacksIfStale({ url, apiKey: settings.apiKey });
+  if (rewritten) emitGuardModified(agent, maskedNote(decision.reason), rewritten);
   process.exit(0);
 }
