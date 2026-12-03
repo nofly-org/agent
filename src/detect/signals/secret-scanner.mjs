@@ -231,6 +231,15 @@ function encodesANumber(v        )          {
   const bytes = Buffer.from(b64, 'base64');
   return bytes.toString('base64').replace(/={1,2}$/, '') === b64 && /^\d{6,}$/.test(bytes.toString('latin1'));
 }
+const PART_SEGMENT_RE = /^(?:[A-Z]+|\d+|[A-Z]{1,3}\d{1,4}|\d{1,4}[A-Z]{1,3})$/;
+const partWord = (p        ) => /^[A-Z]+$/.test(p) && /[AEIOUY]/.test(p);
+
+function readablePartNumber(v        )          {
+  const parts = v.split('-');
+  if (parts.length < 3 || !parts.every((p) => PART_SEGMENT_RE.test(p))) return false;
+  if (new Set(parts.map((p) => p.length)).size === 1) return false;
+  return parts.some((p) => /\d/.test(p)) && parts.filter((p) => p.length >= 3 && partWord(p)).length >= 2;
+}
 export const IDENTIFIER_SECRET_LABELS = new Set(['Twilio account SID', 'OpenAI project/org']);
 
 function jwtClaims(token        )                                 {
@@ -351,6 +360,7 @@ export function scanSecrets(text                           , opts               
     if (isPlaceholderValue(value) || isSecretReference(value) || isEncryptedValue(value) || NAMES_ITS_ROLE_RE.test(value) || ASSEMBLED_VALUE_RE.test(value) || encodesANumber(value)) continue;
     const isHex = /^[0-9a-f]+$/i.test(value);
     if (NON_SECRET_SHAPE.some((r, i) => r.test(value) && (i > 0 || HASH_NAMED_KEY_RE.test(key)))) continue;
+    if (readablePartNumber(value)) continue;
     const ent = shannonEntropy(value);
     if (ent < (isHex ? ENTROPY_MIN_HEX : ENTROPY_MIN_MIXED)) continue;
     if (inExampleComment(s, at)) continue;

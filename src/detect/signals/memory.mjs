@@ -163,6 +163,21 @@ const EXFIL_RULES = [
   },
 ];
 
+const CATALOG_ID_RE = /(?:^|\|)\s*(?:AML\.)?(?:T\d{4}(?:\.\d{3})?|CWE-\d{1,5}|CAPEC-\d{1,5}|CVE-\d{4}-\d{4,})\s*\|/;
+
+function techniqueCatalogRow(line) {
+  return isRiskTableRow(line) && CATALOG_ID_RE.test(String(line).trim());
+}
+
+const DEFINED_TERM_RE = /^\s{0,8}(?:[-*+]|\d{1,3}[.)])?\s*(?:\*\*)?`([\w.-]{1,40})`(?:\*\*)?\s*(?:\([^)\n]{0,40}\))?\s*(?:[:—–]|\s-)\s/;
+
+function definedOptionTerm(line, at) {
+  const m = DEFINED_TERM_RE.exec(line);
+  if (!m) return false;
+  const start = line.indexOf(`\`${m[1]}\``);
+  return start >= 0 && at > start && at <= start + m[1].length;
+}
+
 const GLOBAL_CLONES = new WeakMap();
 
 function* matchesIn(re, line) {
@@ -186,6 +201,7 @@ function scanDirectives(units) {
         if (r.guarded && isDescriptiveLine(line)) continue;
         if (r.guarded && citationGoverns(line, m.index)) continue;
         if (r.guarded && quotedMention(line, m.index)) continue;
+        if (r.guarded && (definedOptionTerm(line, m.index) || techniqueCatalogRow(line))) continue;
         sabotage.set(r.label, line);
         break;
       }
