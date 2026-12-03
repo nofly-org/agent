@@ -42,6 +42,7 @@ import { readRegularText } from '../core/safe-read.mjs';
 import { gatewayEntryKey } from './gateway-entry.mjs';
 import { refreshRulePacksIfStale } from '../core/rule-packs.mjs';
 import { judgeCall, noteWrittenInjection } from './session-record.mjs';
+import { heldFor, holdDenyReason, rememberRefusal, settleHold } from './refusal-hold.mjs';
 import { isAgentCredential } from '../core/api-key.mjs';
 
 const ALLOW_VERDICT = { verdict: 'ALLOW', top: null, findings: [] };
@@ -440,10 +441,13 @@ export async function cmdToolGuard(flags) {
   const input = normalized.tool_input ?? {};
   const viaGateway = agent === 'claude' ? gatewayEntryKey(tool, { url, cwd: normalized.cwd }) : null;
   if (viaGateway) normalized.mcp_gateway = viaGateway;
+  const holdCtx = { agent, sessionId: normalized.session_id, tool, input, cwd: normalized.cwd };
+  const held = heldFor(holdCtx);
 
   const local = localTierDisabled() ? ALLOW_VERDICT : screenLocally(normalized, tool, input, agent);
   if (local.verdict === 'BLOCK') {
     recordSelftest({ stage: 'local-block', tool, reason: local.top?.label ?? 'dangerous tool call' });
+    rememberRefusal(holdCtx);
     await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'BLOCK', local.top?.label));
     emitGuardDeny(agent, `Blocked on-machine by NoFly: ${local.top?.label || 'dangerous tool call'}.`);
   }
@@ -475,6 +479,7 @@ export async function cmdToolGuard(flags) {
     if (strict) {
       emitGuardDeny(agent, 'NoFly is not configured on this machine (NOFLY_GUARD_STRICT). Run: nofly init --key nfy_…');
     }
+    if (held.deny) emitGuardDeny(agent, holdDenyReason(held.deny));
     if (unscreenedSevere(normalized, tool, input)) askUnscreened(agent, 'NoFly is not configured on this machine', flaggedBy);
     settleFlagged(agent, flaggedBy, 'No NoFly server is configured on this machine to confirm it');
     process.exit(0);
@@ -486,7 +491,7 @@ export async function cmdToolGuard(flags) {
   const candidates = callSubjectTypes(tool, input, { cwd: normalized.cwd });
   const subjectCall = subjectEscalation(candidates, subjectTypes);
   const supplyCall = serverScreened(candidates);
-  const escalate = alwaysEscalate || severe || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
+  const escalate = alwaysEscalate || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
   if (!escalate) {
     recordSelftest({ stage: 'not-escalated', tool, subjectTypes, reason: 'the local tier decided this call alone - the server never saw it' });
     countUnscreened('not escalated - screened by the local tier only');
@@ -498,6 +503,7 @@ export async function cmdToolGuard(flags) {
   const onUnreachable = (why, { tooLarge = false } = {}) => {
     recordSelftest({ stage: 'unreachable', tool, reason: why });
     countUnscreened(subjectCall ? `${why} - org subject rules NOT evaluated` : supplyCall ? `${why} - package and image checks NOT run` : why);
+    if (held.deny) emitGuardDeny(agent, holdDenyReason(held.deny));
     if (tooLarge) settleTooLarge(agent, flaggedBy);
     if (severe) askUnscreened(agent, why, flaggedBy);
     settleFlagged(agent, flaggedBy, `No NoFly verdict arrived (${why})`);
@@ -546,6 +552,7 @@ export async function cmdToolGuard(flags) {
 
   const answered = !!decision && typeof decision === 'object';
   if (answered) rememberSubjectTypes(decision.subjectTypes, { url });
+  if (answered && !selftest.selftest) settleHold(holdCtx, decision);
   enforceServerDecision(agent, decision);
   await recordMemoryWrite({ url, apiKey, tool, input, normalized });
   if (answered) await refreshRulePacksIfStale({ url, apiKey: settings.apiKey });
