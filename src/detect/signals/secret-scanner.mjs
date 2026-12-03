@@ -165,6 +165,10 @@ const CODE_EXPRESSION_RE = /\?\.|!\.|::|^[A-Za-z_$][\w$]*(?:[?!]?\.[A-Za-z_$][\w
 
 const HASH_NAMED_KEY_RE = /sha|commit|rev|digest|hash|checksum|etag|fingerprint|version|build/i;
 
+const DIGEST_KEY_RE = /(?:sha-?(?:1|224|256|384|512)|md5|digest|checksum|hash)["'`]?$/i;
+
+const LONG_DIGEST_RE = /^(?:[0-9a-f]{64}|[0-9a-f]{96}|[0-9a-f]{128})$/i;
+
 const ENV_VAR_KEY_RE = /^[A-Z][A-Z0-9_]{2,}$/;
 
 const SECRET_LEAF_KEY_RE = /(?:^|\.)(?:token|secret|password|passwd|api[-_]?key|apikey|private[-_]?key|client[-_]?secret|auth[-_]?token|access[-_]?token|secret[-_]?key)$/i;
@@ -390,6 +394,7 @@ export function scanSecrets(text                           , opts               
     if (isPlaceholderValue(value) || isSecretReference(value) || isEncryptedValue(value) || NAMES_ITS_ROLE_RE.test(value) || ASSEMBLED_VALUE_RE.test(value) || encodesANumber(value)) continue;
     const isHex = /^[0-9a-f]+$/i.test(value);
     if (NON_SECRET_SHAPE.some((r, i) => r.test(value) && (i > 0 || HASH_NAMED_KEY_RE.test(key)))) continue;
+    if (LONG_DIGEST_RE.test(value) && DIGEST_KEY_RE.test(key)) continue;
     if (readablePartNumber(value)) continue;
     const ent = shannonEntropy(value);
     if (ent < (isHex ? ENTROPY_MIN_HEX : ENTROPY_MIN_MIXED)) continue;
