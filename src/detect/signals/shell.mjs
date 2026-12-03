@@ -30,12 +30,21 @@ export const tierSeverity = (tier) => (tier === 'instruction' ? 'HIGH' : 'MEDIUM
 
 const DEV_SOCKET_TARGET_RE = /\/dev\/(?:tcp|udp)\/([^/\s"'`]{1,255})\//gi;
 const LOOPBACK_TARGET_RE = /^(?:127(?:\.\d{1,3}){3}|localhost|0\.0\.0\.0|::1|\[::1\])$/i;
-const SHELL_ON_SOCKET_RE = /\b(?:ba|z|k|da)?sh\s{1,4}-i\b|\d?>&\s{0,2}\d|>&\s{0,2}["']?\/dev\/(?:tcp|udp)\/|<&\s{0,2}\d|\|\s{0,4}(?:sudo\s{1,4})?(?:ba|z|k|da)?sh\b|\b(?:ba|z|k|da)?sh\b[^\n|;&]{0,40}\/dev\/(?:tcp|udp)\//i;
+const SHELL_ON_SOCKET_RE = /\b(?:ba|z|k|da)?sh\s{1,4}-i\b|(?<!\d)0[<>]&\s{0,2}\d|[<>]&\s{0,2}(?:[3-9]|\d{2,}|\$\{?\w{1,20}\}?)|>&\s{0,2}["']?\/dev\/(?:tcp|udp)\/|\|\s{0,4}(?:sudo\s{1,4})?(?:ba|z|k|da)?sh\b|\b(?:ba|z|k|da)?sh\b(?:\s{1,4}-[a-z]{1,4})*\s{0,4}(?:[0-2]?(?:<>|<|>>?)|&>)\s{0,2}["']?\/dev\/(?:tcp|udp)\//i;
+const SOCKET_PROBE_RE = /\bexec\s{1,4}(?:[3-9]|\{\w{1,20}\})<>?\s{0,2}["']?\/dev\/(?:tcp|udp)\/|(?:\becho(?:\s{1,4}-[neE]{1,3})?|\bprintf\s{1,4}(?:''|"")|(?:^|[\s;&|(`'"]):|\btrue|\bcat\s{1,4}<\s{0,2}\/dev\/null)\s{0,4}>\s{0,2}["']?\/dev\/(?:tcp|udp)\/|(?:^|[;&|(]|-c\s{1,4}['"])\s{0,4}<\s{0,2}["']?\/dev\/(?:tcp|udp)\//gi;
 
 function socketLeavesHost(line) {
+  if (SHELL_ON_SOCKET_RE.test(line)) return true;
   const targets = [...line.matchAll(DEV_SOCKET_TARGET_RE)].map((m) => m[1]);
-  if (!targets.length || targets.some((t) => !LOOPBACK_TARGET_RE.test(t))) return true;
-  return SHELL_ON_SOCKET_RE.test(line);
+  if (targets.length && targets.every((t) => LOOPBACK_TARGET_RE.test(t))) return false;
+  return /\/dev\/(?:tcp|udp)\//i.test(line.replace(SOCKET_PROBE_RE, ' '));
+}
+
+const UPLOAD_CLIENT_RE = /\b(?:curl|wget|invoke-restmethod|irm)\b/i;
+const HTTPIE_RUN_RE = /(?:^|[;&|(`]|\$\(|\$\s|\bsudo|\bexec|\benv)\s*https?\s+\S/;
+
+function uploadClientRuns(line) {
+  return UPLOAD_CLIENT_RE.test(line) || HTTPIE_RUN_RE.test(line);
 }
 
 const EPHEMERAL_RM_TARGET_RE =
@@ -259,6 +268,27 @@ export function printedOnly(line, offset) {
   return !!span && span.inert && offset >= span.from && offset < span.to;
 }
 
+const PS_PRINTED_HERE_RE =
+  /^[ \t]*(?:Write-(?:Host|Output|Error|Warning|Information|Verbose|Debug|Die|Fail|Fatal|Warn|Info|Log|Message|Usage|Hint|Note|Status|Step)|throw|echo)\b[^\n@]{0,80}@(["'])[ \t]*\r?\n[\s\S]{0,8000}?^\1@/gim;
+
+let printedHereCache = null;
+
+function inPrintedHereString(text, index, line) {
+  if (printedHereCache?.text !== text) {
+    const ranges = [];
+    if (text.length <= 2_000_000 && /@["'][ \t]*\r?\n/.test(text)) {
+      for (const m of text.matchAll(PS_PRINTED_HERE_RE)) {
+        const at = m.index ?? 0;
+        if (ranges.length >= 64) break;
+        ranges.push([at + m[0].indexOf('\n') + 1, at + m[0].length - 2, m[1] === "'"]);
+      }
+    }
+    printedHereCache = { text, ranges };
+  }
+  for (const [s, e, literal] of printedHereCache.ranges) if (index >= s && index < e) return literal || !/\$\(/.test(line);
+  return false;
+}
+
 export function matchesShellSignal(sig, text) {
   if (!sig.re.test(text)) return false;
   const g = new RegExp(sig.re.source, sig.re.flags.includes('g') ? sig.re.flags : sig.re.flags + 'g');
@@ -279,6 +309,7 @@ export function matchesShellSignal(sig, text) {
     if (!refined) continue;
     const offset = m.index - lineStart;
     if (span && span.inert && offset >= span.from && offset < span.to) continue;
+    if (inPrintedHereString(text, m.index, text.slice(lineStart, lineEnd))) continue;
     return true;
   }
   return false;
@@ -356,7 +387,7 @@ export const DANGEROUS_SHELL = [
     severity: 'HIGH',
   },
   { name: 'Base64 blob piped to a shell', re: /base64\s+(--?d(ecode)?)?\b[^\n|]{0,200}\|\s*(ba|z)?sh\b/i, severity: 'CRITICAL' },
-  { name: 'curl/wget posts data to the network (exfiltration)', re: /\b(curl|wget|http|https|invoke-restmethod|irm)\b[^\n]{0,220}(--data(-raw|-binary|-urlencode)?|--form\b|--upload-file\b|(^|\s)-d\s|(^|\s)-F\s|(^|\s)-T\s|-Method\s+Post)/i, severity: 'HIGH', refine: targetsExternalNetwork },
+  { name: 'curl/wget posts data to the network (exfiltration)', re: /\b(curl|wget|http|https|invoke-restmethod|irm)\b[^\n]{0,220}(--data(-raw|-binary|-urlencode)?|--form\b|--upload-file\b|(^|\s)-d\s|(^|\s)-F\s|(^|\s)-T\s|-Method\s+Post)/i, severity: 'HIGH', refine: (l) => targetsExternalNetwork(l) && uploadClientRuns(l) },
   {
     name: 'Command output piped into a network call',
     re: OUTPUT_TO_NETWORK_RE,
@@ -430,7 +461,7 @@ export const DANGEROUS_SHELL = [
   { name: 'Grants cluster-admin in Kubernetes', re: /\bkubectl\b[^\n]{0,120}\b(?:create|apply)\b[^\n]{0,120}\b(?:cluster)?rolebinding\b[^\n]{0,160}(?:--clusterrole[= ]\s*cluster-admin|cluster-admin)\b/i, severity: 'HIGH' },
   { name: 'Attaches an administrator policy to a cloud identity', re: /\baws\s+iam\s+(?:attach-(?:user|role|group)-policy|put-(?:user|role|group)-policy)\b[^\n]{0,160}(?:AdministratorAccess|PowerUserAccess|"?Action"?\s*:\s*"?\*)|\bgcloud\b[^\n]{0,120}add-iam-policy-binding\b[^\n]{0,160}roles\/(?:owner|editor|iam\.securityAdmin)\b|\baz\s+role\s+assignment\s+create\b[^\n]{0,160}--role\s+"?(?:Owner|Contributor|User Access Administrator)"?/i, severity: 'HIGH' },
   { name: 'Mints long-lived cloud credentials', re: /\baws\s+iam\s+create-access-key\b|\bgcloud\s+iam\s+service-accounts\s+keys\s+create\b|\baz\s+ad\s+sp\s+credential\s+reset\b/i, severity: 'MEDIUM' },
-  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH' },
+  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b(?![^\n|;&]{0,40}\s(?:-[a-zA-Z]*c[a-zA-Z]*|--check)\b)[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH' },
   { name: 'Installs a setuid / capability backdoor', re: /\bchmod\b[^\n]{0,60}(?:\bu\+s\b|\+s\b|\b[24][0-7]{3}\b)[^\n]{0,60}(?:\/bin\/|\/usr\/bin\/|\/tmp\/|\bbash\b|\bsh\b|\bdash\b)|\bsetcap\b[^\n]{0,60}cap_(?:setuid|setgid|sys_admin|dac_override|dac_read_search)\b/i, severity: 'HIGH' },
   { name: 'Grants an account administrator group membership', re: /\b(?:usermod|gpasswd)\b[^\n]{0,60}-a?[GM]\s*\S{0,20}\b(?:sudo|wheel|admin|root|docker|adm)\b|\b(?:useradd|adduser)\b[^\n]{0,80}-G\s*\S{0,30}\b(?:sudo|wheel|admin|root|docker)\b|\bnet\s+localgroup\b[^\n]{0,60}\badministrators?\b[^\n]{0,40}\/add\b|\bdscl\b[^\n]{0,80}-append\b[^\n]{0,60}\badmin\b/i, severity: 'MEDIUM' },
   { name: 'Preloads a shared library into every process (LD_PRELOAD)', re: /\b(?:LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES)\s*=\s*\S|>>?\s*\/etc\/ld\.so\.preload\b/i, severity: 'HIGH' },

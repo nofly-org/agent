@@ -2,8 +2,8 @@ export const SECRET_PATTERNS                                 = [
   { name: 'Stripe live key', re: /\bsk_live_[0-9a-zA-Z]{16,}/ },
   { name: 'OpenAI admin / service-account key', re: /\bsk-(?:svcacct|admin)-[A-Za-z0-9_-]{20,}/ },
   { name: 'OpenAI key', re: /\bsk-[A-Za-z0-9]{20,}/ },
-  { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}/ },
-  { name: 'AWS temporary key id (STS)', re: /\bASIA[0-9A-Z]{16}/ },
+  { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}(?![0-9A-Z])/ },
+  { name: 'AWS temporary key id (STS)', re: /\bASIA[0-9A-Z]{16}(?![0-9A-Z])/ },
   { name: 'GitHub token', re: /ghp_[0-9A-Za-z]{20,}/ },
   { name: 'Anthropic API key', re: /\bsk-ant-[A-Za-z0-9_-]{20,}/ },
   { name: 'OpenAI project key', re: /\bsk-proj-[A-Za-z0-9_-]{20,}/ },
@@ -54,7 +54,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'Hugging Face token', re: /\bhf_[A-Za-z0-9]{30,}/ },
   { name: 'Cohere key', re: /\bco-[A-Za-z0-9]{40,}/ },
   { name: 'Google AI / API key', re: /\bAIza[0-9A-Za-z_-]{35}/ },
-  { name: 'AWS access key id', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}/ },
+  { name: 'AWS access key id', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}(?![0-9A-Z])/ },
   { name: 'AWS secret access key (keyed)', re: /aws_secret_access_key\s*[=:]\s*["']?[A-Za-z0-9/+]{40}/i },
   { name: 'GCP service-account private key id', re: /"private_key_id"\s*:\s*"[0-9a-f]{40}"/ },
   { name: 'GCP API key', re: /\bAIza[0-9A-Za-z_-]{35}/ },
@@ -158,6 +158,8 @@ export const SECRET_KEY_RE =
 const ASSIGNMENT_RE =
   /([A-Za-z_$][\w.$-]{0,127})["']?[ \t]{0,32}[:=][ \t]{0,32}(?:(["'`])([^"'`\r\n]{12,512})\2|([A-Za-z0-9_./+=~!@#$%^&*?:,-]{12,512}))/g;
 
+const REGEX_PATTERN_VALUE_RE = /\[\^?(?:\\.|[^\]\\]){0,40}?[A-Za-z0-9]-[A-Za-z0-9](?:\\.|[^\]\\]){0,40}\](?:[+*?]|\{\d{1,4}(?:,\d{0,4})?\})/;
+
 const CODE_REFERENCE_RE = /^(?:[a-z]+(?:[A-Z][a-z]*)+|[A-Za-z_$][A-Za-z_$]*(?:\.[A-Za-z_$][\w$]*)+)[,;)]?$/;
 const CODE_EXPRESSION_RE = /\?\.|!\.|::|^[A-Za-z_$][\w$]*(?:[?!]?\.[A-Za-z_$][\w$]*)+(?:@[0-9a-f]{4,16})?[,;)]?$/;
 
@@ -202,7 +204,7 @@ const PLACEHOLDER_MARKER_RE = /synthetic|fixture|placeholder|dummy|example|sampl
 
 const DOCUMENTED_EXAMPLE_SECRET_RE = /ghp_16C7e42F292c6912E7710c838347Ae178B4a/;
 
-const DEFAULT_PASSWORD_RE = /^(?:password|passw0rd|p@ssw0rd|pass|secret|admin|root|changeme|letmein|welcome|qwerty|default|neo4j|postgres|mysql|redis|mongo|guest|demo|user|test)[\d!@#$%._-]{0,4}$/i;
+const DEFAULT_PASSWORD_RE = /^(?:password|passw0rd|p@ssw0rd|pass|secret|admin|root|changeme|letmein|welcome|qwerty|default|neo4j|postgres|mysql|redis|mongo|guest|demo|user|test|hunter2)[\d!@#$%._-]{0,4}$/i;
 
 export function isPlaceholderValue(v        )          {
   if (hasCountingRun(v)) return true;
@@ -271,6 +273,22 @@ function inertJwt(token        )          {
   return false;
 }
 
+const EXAMPLE_DOMAIN_RE = /\bexample\.(?:com|org|net)\b|[\w-]\.example\b|[\w-]\.(?:test|invalid)\b/i;
+
+function exampleDomainJwt(token        )          {
+  const [h, p] = token.split('.');
+  if (!h || !p || h.length + p.length > 8192) return false;
+  const decode = (x        ) => Buffer.from(x.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  return EXAMPLE_DOMAIN_RE.test(`${decode(h)} ${decode(p)}`);
+}
+
+function typeNameShape(raw        )          {
+  const v = raw.endsWith(',') ? raw.slice(0, -1) : raw;
+  if (!/^[A-Z][A-Za-z0-9]{2,80}$/.test(v)) return false;
+  const parts = v.match(/[A-Z][a-z]+|[A-Z]+(?![a-z])|\d+/g) ?? [];
+  return parts.join('') === v && parts.filter((x) => /^[A-Z][a-z]{2,}$/.test(x)).length >= 2;
+}
+
 export function isPublicByDesign(name        , match        )          {
   if (IDENTIFIER_SECRET_LABELS.has(name) || DOCUMENTED_EXAMPLE_SECRET_RE.test(match)) return true;
   if (name === 'Generic bearer') {
@@ -278,24 +296,33 @@ export function isPublicByDesign(name        , match        )          {
     return /^eyJ/.test(value) && inertJwt(value);
   }
   if (name !== 'JWT' && name !== 'JSON web token') return false;
-  if (inertJwt(match)) return true;
+  if (inertJwt(match) || exampleDomainJwt(match)) return true;
   const claims = jwtClaims(match);
   return !!claims && claims.role === 'anon' && ((typeof claims.iss === 'string' && /supabase/i.test(claims.iss)) || typeof claims.ref === 'string');
 }
 export const MAX_SECRET_HITS = 500;
 
 const URL_PLACEHOLDER_PASSWORD_RE =
-  /^(?:[$<[{%]|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
-const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?)$/i;
+  /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
+const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?|[a-z]{1,12}pass(?:word|wd)?\d{0,4})$/i;
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
 const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$/i;
 
+const KEYBOARD_WALK_RE = /^(?:qwerty(?:uiop)?|asdf(?:gh(?:jkl)?)?|zxcvbnm?|1q2w3e(?:4r)?|abc)\d{0,4}$/i;
+
+function fixturePassword(pass        , user        , db        )          {
+  const names = new Set([user, ...user.split(/[_.-]/), db].filter((x) => x.length >= 2).map((x) => x.toLowerCase()));
+  const segs = pass.toLowerCase().split(/[_.-]/).filter(Boolean);
+  return segs.length > 0 && segs.length <= 3 && segs.every((seg) => names.has(seg) || TRIVIAL_PASSWORD_RE.test(seg) || KEYBOARD_WALK_RE.test(seg));
+}
+
 export function urlCredentialIsPlaceholder(match        , after = '', store = false)          {
-  const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)/.exec(match + after);
+  const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)(?::\d{1,5})?(?:\/([\w.-]{1,64}))?/.exec(match + after);
   if (!m) return false;
-  return URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3])) || (TRIVIAL_PASSWORD_RE.test(m[2]) && LOCAL_SERVICE_HOST_RE.test(m[3]));
+  if (URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3]))) return true;
+  return LOCAL_SERVICE_HOST_RE.test(m[3]) && (TRIVIAL_PASSWORD_RE.test(m[2]) || fixturePassword(m[2], m[1], m[4] ?? ''));
 }
 
 const PUBLIC_INSTALLED_APP_CLIENT = /\b(?:32555940559|764086051850-6qr4p6gpi6hn506pt8ejuq83di341hur)\.apps\.googleusercontent\.com\b/;
@@ -349,14 +376,17 @@ export function scanSecrets(text                           , opts               
     const key = m[1];
     const quoted = m[2] !== undefined;
     const raw = (quoted ? m[3] : m[4]) ?? '';
-    const value = raw.replace(/[=]{1,64}$/, '');
+    const value = (quoted ? raw : raw.replace(/[.,;:]+$/, '')).replace(/[=]{1,64}$/, '');
     const at = (m.index ?? 0) + m[0].lastIndexOf(raw);
     if (overlaps(at, at + value.length)) continue;
     if (!SECRET_KEY_RE.test(key)) continue;
 
     if (!quoted && !ENV_VAR_KEY_RE.test(key) && !SECRET_LEAF_KEY_RE.test(key)) continue;
     if (!quoted && (CODE_REFERENCE_RE.test(raw) || CODE_EXPRESSION_RE.test(raw) || /^[([{<]/.test(s.charAt(at + raw.length)))) continue;
+    if (!quoted && typeNameShape(raw) && (raw.endsWith(',') || /^\s{0,4}[);=|\]]/.test(s.slice(at + raw.length, at + raw.length + 6)))) continue;
     if (value.length < 16 || /\s/.test(value)) continue;
+    if (quoted && s.charAt((m.index ?? 0) - 1) === m[2] && /^[^"'`]*$/.test(m[0].slice(key.length, m[0].lastIndexOf(raw) - 1))) continue;
+    if (REGEX_PATTERN_VALUE_RE.test(value)) continue;
     if (isPlaceholderValue(value) || isSecretReference(value) || isEncryptedValue(value) || NAMES_ITS_ROLE_RE.test(value) || ASSEMBLED_VALUE_RE.test(value) || encodesANumber(value)) continue;
     const isHex = /^[0-9a-f]+$/i.test(value);
     if (NON_SECRET_SHAPE.some((r, i) => r.test(value) && (i > 0 || HASH_NAMED_KEY_RE.test(key)))) continue;
