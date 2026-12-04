@@ -1,7 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
+import { stateDir } from '../core/state-dir.mjs';
 import { detectEnv, remoteRunner } from '../gate/environment.mjs';
+import { directMcpServers } from './gateway-entry.mjs';
 import { envFlag, resolveAgentFlag } from './options.mjs';
-import { baselineSessionContext } from './memory-report.mjs';
+import { baselineSessionContext, sessionContextFiles } from './memory-report.mjs';
+import { contextWarningNote, contextWarningsFor } from './context-guard.mjs';
 import { applyPendingRestores, restoreSummary } from './memory-restore.mjs';
 import { readHookPayload as readPayload } from './payload.mjs';
 import { refreshRulePacksIfStale } from '../core/rule-packs.mjs';
@@ -50,13 +55,69 @@ function hookPayload() {
   return readPayload() ?? {};
 }
 
+const SESSION_CONTEXT_AGENTS = new Set(['claude', 'qwen-code', 'qwen', 'qoder', 'droid']);
+
+export function emitSessionContext(agent, note, notice = null) {
+  const shown = notice && agent === 'claude';
+  if (SESSION_CONTEXT_AGENTS.has(agent) && (note || shown)) {
+    process.stdout.write(JSON.stringify({
+      ...(note ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: note } } : {}),
+      ...(shown ? { systemMessage: notice } : {}),
+    }));
+  } else if (note) process.stderr.write(`${note}\n`);
+  if (notice && !shown) process.stderr.write(`${notice}\n`);
+}
+
+const DIRECT_NOTICE_FILE = 'mcp-direct.json';
+const DIRECT_NOTICE_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+const DIRECT_LISTED = 6;
+
+export function directMcpNotice(names) {
+  if (!names?.length) return null;
+  const n = names.length;
+  const listed = names.slice(0, DIRECT_LISTED).join(', ') + (n > DIRECT_LISTED ? ` and ${n - DIRECT_LISTED} more` : '');
+  return `NoFly: ${n === 1 ? `the MCP server ${listed} connects` : `${n} MCP servers (${listed}) connect`} straight to the agent, so ${n === 1 ? 'its' : 'their'} tool descriptions are not screened. `
+    + 'Run `nofly mcp guard` to route local servers through NoFly, and point remote ones at the NoFly gateway.';
+}
+
+export function directNoticeDue(names, { dir = stateDir(), now = Date.now() } = {}) {
+  if (!names?.length) return false;
+  const file = path.join(dir, DIRECT_NOTICE_FILE);
+  const key = names.join('\n');
+  let prior = null;
+  try {
+    prior = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    prior = null;
+  }
+  if (prior && prior.key === key && typeof prior.at === 'number' && now - prior.at < DIRECT_NOTICE_EVERY_MS) return false;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ key, at: now }));
+  } catch {
+  }
+  return true;
+}
+
 export async function cmdSessionGuard(flags) {
-  resolveAgentFlag(flags);
+  const agent = resolveAgentFlag(flags);
   if (envFlag('NOFLY_SESSION_GUARD_OFF')) return process.exit(0);
 
+  let warning = null;
+  let notice = null;
   try {
+    const payload = hookPayload();
+    const cwd = payload.cwd || process.cwd();
+    if (!envFlag('NOFLY_CONTEXT_GUARD_OFF')) {
+      const warnings = contextWarningsFor(sessionContextFiles(cwd));
+      if (warnings.length) warning = contextWarningNote(warnings);
+    }
     const env = detectEnv();
     const settings = resolveSettings(loadConfig());
+    if (agent === 'claude' && !envFlag('NOFLY_MCP_NOTICE_OFF')) {
+      const direct = directMcpServers({ url: settings.url, cwd });
+      if (direct && directNoticeDue(direct)) notice = directMcpNotice(direct);
+    }
     const up = settings.apiKey ? await reachable(settings.url) : null;
     const posture = sessionPosture(env, settings, up);
     if (posture.message) process.stderr.write(`[nofly] ${posture.message}\n`);
@@ -66,17 +127,17 @@ export async function cmdSessionGuard(flags) {
     if (up && !envFlag('NOFLY_SESSION_MEMORY_OFF')) {
       const restored = await applyPendingRestores({ url: settings.url, apiKey: settings.apiKey });
       for (const line of restoreSummary(restored)) process.stderr.write(`[nofly] ${line}\n`);
-      const payload = hookPayload();
       await baselineSessionContext({
         url: settings.url,
         apiKey: settings.apiKey,
-        cwd: payload.cwd || process.cwd(),
+        cwd,
         sessionId: payload.session_id ?? null,
       });
     }
   } catch {
 
   }
+  if (warning || notice) emitSessionContext(agent, warning, notice);
   process.exit(0);
 }
 

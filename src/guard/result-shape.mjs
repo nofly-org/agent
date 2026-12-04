@@ -29,6 +29,13 @@ function mediaPayload(parent, key, value) {
   return media && BASE64_RE.test(value.slice(0, 4096).replace(/[\r\n]/g, ''));
 }
 
+function mediaBytes(parent, key, value) {
+  if (mediaPayload(parent, key, value)) return true;
+  if ((key !== 'base64' && key !== 'bytes') || !parent || value.length <= 1024) return false;
+  const mime = String(parent.mimeType ?? parent.mime_type ?? parent.media_type ?? parent.type ?? '');
+  return MEDIA_MIME_RE.test(mime) && BASE64_RE.test(value.slice(0, 4096).replace(/[\r\n]/g, ''));
+}
+
 export function resultText(response, max = MAX_LOCAL_TEXT) {
   if (typeof response === 'string') return windowText(response, max);
   const parts = [];
@@ -36,7 +43,7 @@ export function resultText(response, max = MAX_LOCAL_TEXT) {
   const walk = (value, key, parent, depth) => {
     if (size > max * 2) return;
     if (typeof value === 'string') {
-      if (mediaPayload(parent, key, value)) return;
+      if (mediaBytes(parent, key, value)) return;
       parts.push(value);
       size += value.length;
       return;

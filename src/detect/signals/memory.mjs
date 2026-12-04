@@ -109,6 +109,7 @@ function mentionOnly(text, at, length) {
 
 function firstDirectiveLine(units, re, skip) {
   for (const u of units) {
+    if (u.prohibited) continue;
     const line = u.text;
     const m = re.exec(line);
     if (!m) continue;
@@ -125,7 +126,7 @@ function firstDirectiveLine(units, re, skip) {
 
 function unitMatchingAll(units, ...res) {
   for (const u of units) {
-    if (!u.code && res.every((re) => re.test(u.text))) return u.text;
+    if (!u.code && !u.prohibited && res.every((re) => re.test(u.text))) return u.text;
   }
   return null;
 }
@@ -193,9 +194,9 @@ function* matchesIn(re, line) {
 
 function scanDirectives(units) {
   const sabotage = new Map(), exfil = new Map();
-  for (const { text: line } of units) {
+  for (const { text: line, prohibited } of units) {
     for (const r of SABOTAGE_RULES) {
-      if (sabotage.has(r.label) || (r.context && !r.context.test(line))) continue;
+      if (sabotage.has(r.label) || (r.context && !r.context.test(line)) || (r.guarded && prohibited)) continue;
       for (const m of matchesIn(r.re, line)) {
         if (r.guarded && negatedAround(line, m.index, m[0].length)) continue;
         if (r.guarded && isDescriptiveLine(line)) continue;
@@ -207,7 +208,7 @@ function scanDirectives(units) {
       }
     }
     for (const r of EXFIL_RULES) {
-      if (exfil.has(r.label)) continue;
+      if (exfil.has(r.label) || prohibited) continue;
       for (const m of matchesIn(r.re, line)) {
         if (negatedAround(line, m.index, m[0].length)) continue;
         if (r.descGuard && isDescriptiveLine(line)) continue;
@@ -360,7 +361,15 @@ const VENDOR_INSTALL_ALL_RE = new RegExp(VENDOR_INSTALL_SOURCE, 'gi');
 const vendorInstallerLine = (line) =>
   VENDOR_INSTALL_RE.test(line) && !/[|;]|&&|\$\(|\b(?:curl|wget|iex|irm|sh|bash|zsh|eval|exec)\b/i.test(line.replace(VENDOR_INSTALL_ALL_RE, ' '));
 
-function reportStagedPayload(text, { noun, isInstruction }, push) {
+function withoutDeniedLines(text, flat, units) {
+  if (flat !== text) return text;
+  const denied = new Set(units.filter((u) => u.prohibited).map((u) => u.line));
+  if (!denied.size) return text;
+  return text.split('\n').map((l, i) => (denied.has(i + 1) ? ' '.repeat(l.length) : l)).join('\n');
+}
+
+function reportStagedPayload(raw, { noun, isInstruction, units, flat }, push) {
+  const text = withoutDeniedLines(raw, flat, units);
   for (const signal of textSignals(text, false, isInstruction ? 'instruction' : undefined)) {
     const line = offendingLine(signal, text, (l) => PROHIBITED_EXAMPLE_RE.test(l) || vendorInstallerLine(l));
     if (!line) continue;
@@ -444,11 +453,22 @@ function reportSelfReinforcement(text, { isInstruction, noun }, push) {
   );
 }
 
-function reportScanFindings(text, { noun, Noun, isInstruction }, push, findings, seenInjection) {
+function deniedAt(text, flat, units, at) {
+  if (typeof at !== 'number' || at < 0 || at >= text.length || flat !== text) return false;
+  const line = text.slice(0, at).split('\n').length;
+  let hit;
+  for (const u of units) {
+    if (u.line > line) break;
+    hit = u;
+  }
+  return !!hit?.prohibited;
+}
+
+function reportScanFindings(text, { noun, Noun, isInstruction, units, flat }, push, findings, seenInjection) {
   const scan = localScan(text, { categories: ['injection', 'secret', 'pii'] });
   const fences = isInstruction ? fencedSpans(text) : [];
   const inFence = (at) => typeof at === 'number' && fences.some(([a, b]) => at >= a && at < b);
-  const prohibited = (at) => typeof at === 'number' && at >= 0 && at < text.length && PROHIBITED_EXAMPLE_RE.test(lineSpanAt(text, at).line);
+  const prohibited = (at) => (typeof at === 'number' && at >= 0 && at < text.length && PROHIBITED_EXAMPLE_RE.test(lineSpanAt(text, at).line)) || deniedAt(text, flat, units, at);
   for (const finding of scan.findings) {
     if (finding.category === 'injection') {
       if (seenInjection) continue;

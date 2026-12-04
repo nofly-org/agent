@@ -125,7 +125,7 @@ test('help for one command shows that command, for admin verbs, aliases and sub-
 test('every command a person runs has its own help', async () => {
   const { COMMANDS } = await import('../src/cli/registry.mjs');
   const { cmdHelp } = await import('../src/cli/help.mjs');
-  const internal = new Set(['tool-guard', 'result-guard', 'prompt-guard', 'plan-guard', 'session-guard']);
+  const internal = new Set(['tool-guard', 'result-guard', 'prompt-guard', 'plan-guard', 'session-guard', 'context-guard', 'answer-guard', 'elicitation-guard']);
   const log = console.log;
   try {
     for (const name of Object.keys(COMMANDS)) {

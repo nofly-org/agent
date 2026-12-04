@@ -65,7 +65,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'GitLab personal token', re: /\bglpat-[0-9A-Za-z_-]{20,}/ },
   { name: 'npm token', re: /\bnpm_[0-9A-Za-z]{36}/ },
   { name: 'PyPI upload token', re: /\bpypi-AgEIcHlwaS[A-Za-z0-9_-]{50,}/ },
-  { name: 'Stripe live secret key', re: /\b[rs]k_(?:live|prod)_[0-9a-zA-Z]{10,99}/ },
+  { name: 'Stripe live secret key', re: /\b[rs]k_(?:live|prod)_[0-9a-zA-Z]{20,247}/ },
   { name: 'Stripe webhook secret', re: /\bwhsec_[A-Za-z0-9+/=]{32,}/ },
   { name: 'Slack token', re: /\bxox[baprs]-[0-9A-Za-z-]{10,}/ },
   { name: 'Slack webhook', re: /https:\/\/hooks\.slack\.com\/services\/T[0-9A-Z]{6,12}\/B[0-9A-Z]{6,12}\/[0-9A-Za-z]{16,40}/ },
@@ -220,11 +220,11 @@ function countingRunsOnly(seg        )          {
   if (seg.length < 6 || !/^[0-9A-Za-z]+$/.test(seg)) return false;
   let run = 1;
   for (let i = 1; i <= seg.length; i++) {
-    if (i < seg.length && seg.charCodeAt(i) === seg.charCodeAt(i - 1) + 1) {
+    if (i < seg.length && (seg.charCodeAt(i) === seg.charCodeAt(i - 1) + 1 || (seg[i - 1] === '9' && seg[i] === '0'))) {
       run++;
       continue;
     }
-    if (run < 3) return false;
+    if (run < 3 && !(run === 2 && (seg[i - 1] === 'z' || seg[i - 1] === 'Z'))) return false;
     run = 1;
   }
   return true;
@@ -329,7 +329,7 @@ export const MAX_SECRET_HITS = 500;
 
 const URL_PLACEHOLDER_PASSWORD_RE =
   /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
-const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?|[a-z]{1,12}pass(?:word|wd)?\d{0,4})$/i;
+const TRIVIAL_PASSWORD_RE = /^(?:(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|guest|demo|user|[a-z]{0,12}pass(?:word|wd)?)\d{0,4}|1234|12345|123456)$/i;
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 

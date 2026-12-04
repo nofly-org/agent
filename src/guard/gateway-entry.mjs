@@ -93,7 +93,31 @@ function pointsAtGateway(def, gateway, env) {
   return url !== null && endpointOf(url) === gateway;
 }
 
-export function gatewayEntryKey(tool, { url, cwd, home = os.homedir(), env = process.env, managedFile = managedMcpFile() } = {}) {
+const NOFLY_LAUNCHER_RE = /(?:^|[\\/])nofly(?:\.mjs|\.cmd|\.exe)?$|^@nofly\/agent(?:@[\w.\-]+)?$/i;
+
+function shimmed(def) {
+  const args = Array.isArray(def.args) ? def.args.map(String) : [];
+  if (NOFLY_LAUNCHER_RE.test(String(def.command ?? '')) && args[0] === 'mcp-guard') return true;
+  return args.some((a, i) => a === 'mcp-guard' && i > 0 && NOFLY_LAUNCHER_RE.test(args[i - 1]));
+}
+
+export function directMcpServers({ url, cwd, home = os.homedir(), env = process.env, managedFile = managedMcpFile() } = {}) {
+  const maps = serverMaps({ cwd: cwd || process.cwd(), home, managedFile });
+  if (!maps) return null;
+  const gateway = url ? endpointOf(`${String(url).replace(/\/+$/, '')}/mcp`) : null;
+  const out = new Set();
+  for (const servers of maps) {
+    for (const [name, def] of Object.entries(servers)) {
+      if (!isMap(def) || def.disabled === true) continue;
+      if (gateway && pointsAtGateway(def, gateway, env)) continue;
+      if (shimmed(def)) continue;
+      out.add(name);
+    }
+  }
+  return [...out].sort();
+}
+
+export function gatewayEntryKey(tool,{ url, cwd, home = os.homedir(), env = process.env, managedFile = managedMcpFile() } = {}) {
   const name = String(tool ?? '');
   if (!url || !name.startsWith('mcp__') || name.slice(5).split('__').length < 3) return null;
   const gateway = endpointOf(`${String(url).replace(/\/+$/, '')}/mcp`);

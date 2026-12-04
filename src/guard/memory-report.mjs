@@ -89,13 +89,24 @@ export function sessionContextFiles(cwd = process.cwd(), home = os.homedir()) {
   let dir = path.resolve(cwd);
   for (let i = 0; i < MAX_ASCENT; i++) {
     for (const b of CONTEXT_BASENAMES) push(path.join(dir, b));
+    for (const r of rulesFiles(dir)) push(r);
     if (isRepoRoot(dir)) break;
     const parent = path.dirname(dir);
     if (parent === dir || parent === path.dirname(home) || dir === home) break;
     dir = parent;
   }
   for (const p of USER_LEVEL(home)) push(p);
+  push(path.join(home, '.claude', 'projects', path.resolve(cwd).replace(/[^A-Za-z0-9]/g, '-'), 'memory', 'MEMORY.md'));
   return out;
+}
+
+function rulesFiles(dir) {
+  const rules = path.join(dir, '.claude', 'rules');
+  try {
+    return fs.readdirSync(rules).filter((n) => /\.md$/i.test(n)).sort().slice(0, 8).map((n) => path.join(rules, n));
+  } catch {
+    return [];
+  }
 }
 
 export async function baselineSessionContext({ url, apiKey, cwd, sessionId, home }) {

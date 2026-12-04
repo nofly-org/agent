@@ -167,6 +167,9 @@ export const AGENT_INSTALLERS = {
     const post = eventList(hooks, 'PostToolUse', file);
     const prompt = eventList(hooks, 'UserPromptSubmit', file);
     const start = eventList(hooks, 'SessionStart', file);
+    const loaded = eventList(hooks, 'InstructionsLoaded', file);
+    const stop = eventList(hooks, 'Stop', file);
+    const elicit = eventList(hooks, 'Elicitation', file);
     let changed = false;
     if (!hasGroupedHook(pre, 'tool-guard')) {
       pre.push({ matcher: TOOL_GUARD_MATCHERS.claude, hooks: [{ type: 'command', command: hookCommand('tool-guard --agent claude', { portable }) }] });
@@ -189,6 +192,18 @@ export const AGENT_INSTALLERS = {
 
     if (!hasGroupedHook(start, 'session-guard')) {
       start.push({ hooks: [{ type: 'command', command: hookCommand('session-guard --agent claude', { portable }) }] });
+      changed = true;
+    }
+    if (!hasGroupedHook(loaded, 'context-guard')) {
+      loaded.push({ hooks: [{ type: 'command', command: hookCommand('context-guard --agent claude', { portable }) }] });
+      changed = true;
+    }
+    if (!hasGroupedHook(stop, 'answer-guard')) {
+      stop.push({ hooks: [{ type: 'command', command: hookCommand('answer-guard --agent claude', { portable }) }] });
+      changed = true;
+    }
+    if (!hasGroupedHook(elicit, 'elicitation-guard')) {
+      elicit.push({ hooks: [{ type: 'command', command: hookCommand('elicitation-guard --agent claude', { portable }) }] });
       changed = true;
     }
     if (refreshGrouped(hooks)) changed = true;

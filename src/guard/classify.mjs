@@ -25,6 +25,7 @@ export { argvCommand, heredocPatch, patchTextOf, shellCommandOf } from './comman
 import { patchTextOf, shellCommandOf } from './command-text.mjs';
 import { agentCliSpawn, isSubAgentSpawnTool } from './spawn-signals.mjs';
 import { readRegularHead } from '../core/safe-read.mjs';
+import { isSensitivePath } from '../detect/signals/taint-core.mjs';
 
 const MCP_EXEC_LEAF = /(?:^|_)(?:exec|execute|run|command|process|shell|terminal|bash|spawn|powershell|cmd)(?:_|$)/i;
 const EGRESS_TOOL_RE = /fetch|web|http|browser|request|download|curl|url|open/i;
@@ -120,7 +121,18 @@ export function guardTouchedPaths(tool, input = {}) {
   return [...new Set([...out, ...resolved])].slice(0, 60);
 }
 
+const LOCAL_READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'NotebookRead', 'LS']);
+const OUTBOUND_MESSAGE_TOOLS = new Set(['SendMessage']);
+
+const sensitiveTarget = (p) => isSensitivePath(p) || isSensitivePath(`${p.replace(/[\\/]+$/, '')}/`);
+
 export function guardNeedsServer(tool, input, hasIdentity, opts = {}) {
+  if (OUTBOUND_MESSAGE_TOOLS.has(tool)) return true;
+  if (LOCAL_READ_TOOLS.has(tool)) {
+    if (guardTouchedPaths(tool, input).some((p) => artifactKindFor(p) || sensitiveTarget(p))) return true;
+    const reads = callSubjectTypes(tool, input, { cwd: opts.cwd });
+    return serverScreened(reads) || subjectEscalation(reads, opts.subjectTypes);
+  }
   if (hasIdentity) return true;
   for (const p of guardTouchedPaths(tool, input)) if (artifactKindFor(p)) return true;
   if (WRITE_TOOLS.has(tool)) {
