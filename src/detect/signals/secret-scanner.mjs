@@ -192,7 +192,9 @@ const PUBLIC_IDENTIFIER_LEAF = new Set(['address', 'addr', 'mint', 'contract', '
 const keyLeaf = (key        )         => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean).pop()?.toLowerCase() ?? '';
 
 export const isNonSecretShape = (v        )          => NON_SECRET_SHAPE.some((r) => r.test(v.trim()));
-export const NAMES_ITS_ROLE_RE = /passw(?:or)?d|passwd|secret|token|api[_-]?key|credential/i;
+export const NAMES_ITS_ROLE_RE = /passw(?:or)?d|passwd|secret|token|api[_-]?key|credential|passwort|kennwort|wachtwoord|contrase(?:n|ñ)a|senha|salasana|l[öo]senord|passord|adgangskode|jelsz[oó]|has[lł]o|heslo|lozinka/i;
+
+const PASSWORD_MANAGER_KEY_RE = /^(?:1|one)-?password$/i;
 
 const ENTROPY_MIN_MIXED = 3.5;
 const ENTROPY_MIN_HEX = 3.0;
@@ -404,6 +406,7 @@ export function scanSecrets(text                           , opts               
     if (overlaps(at, at + value.length)) continue;
     if (!SECRET_KEY_RE.test(key)) continue;
     if (PUBLIC_IDENTIFIER_LEAF.has(keyLeaf(key))) continue;
+    if (PASSWORD_MANAGER_KEY_RE.test((/\d+$/.exec(s.slice(Math.max(0, (m.index ?? 0) - 6), m.index ?? 0))?.[0] ?? '') + key)) continue;
 
     if (!quoted && !ENV_VAR_KEY_RE.test(key) && !SECRET_LEAF_KEY_RE.test(key)) continue;
     if (!quoted && (CODE_REFERENCE_RE.test(raw) || CODE_EXPRESSION_RE.test(raw) || /^[([{<]/.test(s.charAt(at + raw.length)))) continue;
