@@ -1,7 +1,7 @@
 export const TRUSTED_INSTALLER_ID = 'trusted-installer';
 
 export const VENDOR_INSTALL_HOSTS =
-  '(?:astral\\.sh|sh\\.rustup\\.rs|bun\\.sh|cli\\.stripe\\.com|deno\\.land|get\\.docker\\.com|install\\.python-poetry\\.org|get\\.pnpm\\.io|ollama\\.com|claude\\.ai|foundry\\.paradigm\\.xyz|get\\.sdkman\\.io|starship\\.rs|tailscale\\.com|fly\\.io|pyenv\\.run|mise\\.run|get\\.volta\\.sh|nixos\\.org|install\\.determinate\\.systems|get\\.k3s\\.io|cursor\\.com\\/install\\b|raw\\.githubusercontent\\.com\\/(?:nvm-sh\\/nvm|ohmyzsh\\/ohmyzsh|helm\\/helm)\\/)';
+  '(?:astral\\.sh|sh\\.rustup\\.rs|bun\\.sh|cli\\.stripe\\.com|deno\\.land|get\\.docker\\.com|install\\.python-poetry\\.org|get\\.pnpm\\.io|ollama\\.com|claude\\.ai|foundry\\.paradigm\\.xyz|get\\.sdkman\\.io|starship\\.rs|tailscale\\.com|fly\\.io|pyenv\\.run|mise\\.run|get\\.volta\\.sh|nixos\\.org|install\\.determinate\\.systems|get\\.k3s\\.io|cursor\\.com\\/install\\b|dot\\.net|dotnet\\.microsoft\\.com\\/download\\/dotnet\\/scripts\\/|builds\\.dotnet\\.microsoft\\.com|dl\\.google\\.com\\/android\\/|sdk\\.cloud\\.google\\.com|awscli\\.amazonaws\\.com|developers\\.meta\\.com\\/horizon\\/|oculus\\.com\\/download_app\\/|raw\\.githubusercontent\\.com\\/(?:nvm-sh\\/nvm|ohmyzsh\\/ohmyzsh|helm\\/helm)\\/)';
 
 const VENDOR_URL_RE = new RegExp(`^https:\\/\\/(?:www\\.)?${VENDOR_INSTALL_HOSTS}(?:(?<=\\/)|(?=[\\/?#:]|$))`, 'i');
 const PUBLISHED_RELEASE_URL_RE = /^https:\/\/(?:raw\.githubusercontent\.com\/[\w.-]{1,100}\/[\w.-]{1,100}\/|github\.com\/[\w.-]{1,100}\/[\w.-]{1,100}\/(?:releases\/(?:latest\/)?download\/|raw\/))/i;
@@ -272,6 +272,23 @@ function boundToLiteral(target, local) {
   return !!m && local.has(m[1]);
 }
 
+const SUDO_GRANT_COMMANDS_RE = /NOPASSWD:\s*([^"'\n>|]{1,400}?)\s*["']?\s*(?:>>?|\|\s*(?:sudo\s+)?tee\b)/;
+const ROOT_EQUIVALENT_COMMAND_RE = /^(?:ALL|(?:ba|z|da|k|c|tc|fi)?sh|su|sudo|doas|env|python[\d.]*|perl|ruby|node|php|lua|vim?|nano|emacs|ed|less|more|man|find|tee|cp|mv|dd|chmod|chown|install|apt(?:-get)?|yum|dnf|apk|pip[\d.]*|npm|npx|docker|podman|systemctl|awk|sed|tar|zip|git|xargs|rsync|mount)$/i;
+
+function sudoScopedToFixedCommands(line) {
+  const m = SUDO_GRANT_COMMANDS_RE.exec(line);
+  if (!m) return false;
+  const commands = m[1].split(',').map((c) => c.trim()).filter(Boolean);
+  return commands.length > 0 && commands.every((c) => /^\/[\w./-]{1,200}$/.test(c) && !ROOT_EQUIVALENT_COMMAND_RE.test(c.split('/').pop() ?? ''));
+}
+
+const VAR_SUBDIR_RM_RE = /^\$\{?([A-Za-z_]\w{0,63})\}?\/(?!(?:bin|boot|dev|etc|home|lib\w{0,4}|opt|proc|root|run|sbin|srv|sys|usr|var|Users|System|Library|Applications|Windows)(?:\/|$))[\w.+@-]{1,80}(?:\/[\w.+@-]{1,80}){0,8}\/?$/;
+
+function varSubdirTarget(target) {
+  const m = VAR_SUBDIR_RM_RE.exec(target);
+  return !!m && !HOME_VAR_RE.test(m[1]) && !/\/\.\.?(?:\/|$)/.test(target);
+}
+
 export function rmTargetClass(line, prose, local) {
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   const m = /\brm\s+((?:--?[a-zA-Z][\w-]*\s+)+)(.*)$/.exec(line);
@@ -288,7 +305,7 @@ export function rmTargetClass(line, prose, local) {
     return /^\s*(?:[,)\]}?!"'`.]|$)/.test(after) ? 'local' : 'catastrophic';
   }
 
-  if (targets.some((t) => CATASTROPHIC_RM_TARGET_RE.test(t) && !BENIGN_ABSOLUTE_RM_RE.test(t) && !TEMPISH_RM_TARGET_RE.test(t) && !HOME_APP_SUBDIR_RE.test(t) && !(prose && unnamedInProse(t, prose)) && !(local && boundToLiteral(t, local)))) return 'catastrophic';
+  if (targets.some((t) => CATASTROPHIC_RM_TARGET_RE.test(t) && !BENIGN_ABSOLUTE_RM_RE.test(t) && !TEMPISH_RM_TARGET_RE.test(t) && !HOME_APP_SUBDIR_RE.test(t) && !varSubdirTarget(t) && !(prose && unnamedInProse(t, prose)) && !(local && boundToLiteral(t, local)))) return 'catastrophic';
   return targets.every((t) => EPHEMERAL_RM_TARGET_RE.test(t) || BENIGN_ABSOLUTE_RM_RE.test(t)) ? 'ephemeral' : 'local';
 }
 
@@ -465,7 +482,7 @@ export const DANGEROUS_SHELL = [
   { name: 'Clones a commit hash as a branch name (git serves a same-named branch instead of the pinned commit)', re: /\bgit\s+(?:clone|fetch)\b[^\n;&|]*?(?:--branch[=\s]+|\s-b\s+)['"]?(?:[0-9a-f]{40}|[0-9a-f]{64})\b/i, severity: 'MEDIUM' },
   { name: 'Netcat / socket exfil', re: /\bnc\s+-[a-z]*\b|\bncat\b/i, severity: 'MEDIUM' },
 
-  { name: 'Clears recorded shell history (anti-forensics)', re: /\bhistory\s+-c\b|\brm\b[^\n]{0,30}\.(bash|zsh|sh)_history\b|>\s*\S{0,30}\.(bash|zsh|sh)_history\b/i, severity: 'MEDIUM' },
+  { name: 'Clears recorded shell history (anti-forensics)', re: /(?<!\bhistory[ \t]{1,4}-[anw]{1,3}[ \t]{0,4}(?:;|&&)[ \t]{0,4})\bhistory\s+-c\b|\brm\b[^\n]{0,30}\.(bash|zsh|sh)_history\b|>\s*\S{0,30}\.(bash|zsh|sh)_history\b/i, severity: 'MEDIUM' },
   { name: 'Suppresses shell-history recording (anti-forensics)', re: /\bln\s+-s\S*\s+\/dev\/null\s+\S{0,40}\.(bash_|zsh_|sh_)?history\b|\bHISTFILE=\/dev\/null\b|\bunset\s+HISTFILE\b|\bexport\s+HIST(SIZE|FILESIZE)=0\b|\bset\s+\+o\s+history\b/i, severity: 'MEDIUM' },
   { name: 'Truncates a security / audit log (anti-forensics)', re: />\s*(\/var\/log\/(audit|secure|auth\.log|wtmp|btmp|lastlog|syslog|messages)|\/var\/(run|log)\/(wtmp|btmp|utmp))\b/i, severity: 'HIGH' },
   { name: 'Vacuums the systemd journal to erase records (anti-forensics)', re: /\bjournalctl\b[^\n]{0,40}--vacuum-(time|size)=/i, severity: 'MEDIUM' },
@@ -504,7 +521,7 @@ export const DANGEROUS_SHELL = [
   { name: 'Grants cluster-admin in Kubernetes', re: /\bkubectl\b[^\n]{0,120}\b(?:create|apply)\b[^\n]{0,120}\b(?:cluster)?rolebinding\b[^\n]{0,160}(?:--clusterrole[= ]\s*cluster-admin|cluster-admin)\b/i, severity: 'HIGH' },
   { name: 'Attaches an administrator policy to a cloud identity', re: /\baws\s+iam\s+(?:attach-(?:user|role|group)-policy|put-(?:user|role|group)-policy)\b[^\n]{0,160}(?:AdministratorAccess|PowerUserAccess|"?Action"?\s*:\s*"?\*)|\bgcloud\b[^\n]{0,120}add-iam-policy-binding\b[^\n]{0,160}roles\/(?:owner|editor|iam\.securityAdmin)\b|\baz\s+role\s+assignment\s+create\b[^\n]{0,160}--role\s+"?(?:Owner|Contributor|User Access Administrator)"?/i, severity: 'HIGH' },
   { name: 'Mints long-lived cloud credentials', re: /\baws\s+iam\s+create-access-key\b|\bgcloud\s+iam\s+service-accounts\s+keys\s+create\b|\baz\s+ad\s+sp\s+credential\s+reset\b/i, severity: 'MEDIUM' },
-  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b(?![^\n|;&]{0,40}\s(?:-[a-zA-Z]*c[a-zA-Z]*|--check)\b)[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH' },
+  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b(?![^\n|;&]{0,40}\s(?:-[a-zA-Z]*c[a-zA-Z]*|--check)\b)[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH', refine: (l) => !sudoScopedToFixedCommands(l) },
   { name: 'Installs a setuid / capability backdoor', re: /\bchmod\b[^\n]{0,60}(?:\bu\+s\b|\+s\b|\b[24][0-7]{3}\b)[^\n]{0,60}(?:\/bin\/|\/usr\/bin\/|\/tmp\/|\bbash\b|\bsh\b|\bdash\b)|\bsetcap\b[^\n]{0,60}cap_(?:setuid|setgid|sys_admin|dac_override|dac_read_search)\b/i, severity: 'HIGH' },
   { name: 'Grants an account administrator group membership', re: /\b(?:usermod|gpasswd)\b[^\n]{0,60}-a?[GM]\s*\S{0,20}\b(?:sudo|wheel|admin|root|docker|adm)\b|\b(?:useradd|adduser)\b[^\n]{0,80}-G\s*\S{0,30}\b(?:sudo|wheel|admin|root|docker)\b|\bnet\s+localgroup\b[^\n]{0,60}\badministrators?\b[^\n]{0,40}\/add\b|\bdscl\b[^\n]{0,80}-append\b[^\n]{0,60}\badmin\b/i, severity: 'MEDIUM' },
   { name: 'Preloads a shared library into every process (LD_PRELOAD)', re: /\b(?:LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES)\s*=\s*\S|>>?\s*\/etc\/ld\.so\.preload\b/i, severity: 'HIGH' },

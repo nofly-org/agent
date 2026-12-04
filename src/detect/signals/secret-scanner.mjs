@@ -18,7 +18,7 @@ export const SECRET_PATTERNS                                 = [
     re: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|oracle|clickhouse|cockroachdb|snowflake|neo4j(?:\+s)?|couchbases?):\/\/(?!(?:user|username|admin|root|myuser|dbuser):(?:pass|password|passwd|secret|changeme|mypassword|yourpassword|xxx+|123456)@)(?!([^\s:@/]+):\1@)(?!(?:some|my|your|our|the|test|demo|example|dummy|fake|sample|foo|bar|placeholder)[\w-]*:(?:some|my|your|our|the|test|demo|example|dummy|fake|sample|foo|bar|placeholder)[\w-]*@)[^\s:@/]+:(?![$<[{])[^\s:@/]{4,}@/i,
   },
   { name: 'Generic bearer', re: /\bbearer\s+(?=[A-Za-z._-]{0,200}\d)[A-Za-z0-9._-]{20,}/i },
-  { name: 'Encrypted private key block', re: /-----BEGIN ENCRYPTED PRIVATE KEY-----|-----BEGIN [A-Z ]{2,20}PRIVATE KEY-----\r?\nProc-Type: ?4, ?ENCRYPTED|PuTTY-User-Key-File-\d{1,2}:[^\r\n]{1,80}\r?\nEncryption: ?(?!none\b)[\w-]{2,40}/ },
+  { name: 'Encrypted private key block', re: /-----BEGIN ENCRYPTED PRIVATE KEY-----(?:\r?\n|\\r?\\n)[ \t]{0,8}[A-Za-z0-9+/]{12,}|-----BEGIN [A-Z ]{2,20}PRIVATE KEY-----\r?\nProc-Type: ?4, ?ENCRYPTED|PuTTY-User-Key-File-\d{1,2}:[^\r\n]{1,80}\r?\nEncryption: ?(?!none\b)[\w-]{2,40}/ },
   { name: 'PuTTY private key', re: /PuTTY-User-Key-File-\d{1,2}:[^\r\n]{1,80}\r?\nEncryption: ?none\b/ },
   { name: 'Private key block', re: /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----\r?\n(?:[\w-]{1,40}: [^\r\n]{1,200}\r?\n){0,4}(?:\r?\n)?[ \t]{0,8}[A-Za-z0-9+/]{12,}/ },
   { name: 'Groq API key', re: /\bgsk_[A-Za-z0-9]{40,}/ },
@@ -232,6 +232,7 @@ function countingRunsOnly(seg        )          {
 
 export function isPlaceholderValue(v        )          {
   if (hasCountingRun(v)) return true;
+  if (/^(?:\.{3}|…)/.test(v)) return true;
   if (countingRunsOnly(v.split(/[^0-9A-Za-z]+/).filter(Boolean).pop() ?? '')) return true;
   if (DOCUMENTED_EXAMPLE_SECRET_RE.test(v) || DEFAULT_PASSWORD_RE.test(v)) return true;
   if (/([A-Za-z0-9]{2,8})\1{3,}/.test(v)) return true;
@@ -309,6 +310,8 @@ function exampleDomainJwt(token        )          {
 
 function typeNameShape(raw        )          {
   const v = raw.endsWith(',') ? raw.slice(0, -1) : raw;
+  const segs = v.split(/__|:/);
+  if (segs.length > 1) return segs.length <= 6 && segs.every((seg) => /^[A-Z][a-z]{2,}$/.test(seg) || typeNameShape(seg));
   if (!/^[A-Z][A-Za-z0-9]{2,80}$/.test(v)) return false;
   const parts = v.match(/[A-Z][a-z]+|[A-Z]+(?![a-z])|\d+/g) ?? [];
   return parts.join('') === v && parts.filter((x) => /^[A-Z][a-z]{2,}$/.test(x)).length >= 2;
@@ -328,12 +331,14 @@ export function isPublicByDesign(name        , match        )          {
 export const MAX_SECRET_HITS = 500;
 
 const URL_PLACEHOLDER_PASSWORD_RE =
-  /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
-const TRIVIAL_PASSWORD_RE = /^(?:(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|guest|demo|user|[a-z]{0,12}pass(?:word|wd)?)\d{0,4}|1234|12345|123456)$/i;
+  /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill|tr0ub4dor))/i;
+const TRIVIAL_PASSWORD_RE = /^(?:(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|guest|demo|user|welcome|letmein|changeit|default|docker|qwerty|[a-z]{0,12}pass(?:word|wd)?)\d{0,4}|1234|12345|123456)$/i;
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
-const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$/i;
+const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$|(?:^|\.)(?:acme(?:corp)?|contoso|fabrikam|initech|globex)\.[a-z]{2,8}$/i;
+
+const URL_NOTATION_RE = /[[\]<>{}]/;
 
 const KEYBOARD_WALK_RE = /^(?:qwerty(?:uiop)?|asdf(?:gh(?:jkl)?)?|zxcvbnm?|1q2w3e(?:4r)?|abc)\d{0,4}$/i;
 
@@ -346,6 +351,7 @@ function fixturePassword(pass        , user        , db        )          {
 export function urlCredentialIsPlaceholder(match        , after = '', store = false)          {
   const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)(?::\d{1,5})?(?:\/([\w.-]{1,64}))?/.exec(match + after);
   if (!m) return false;
+  if (URL_NOTATION_RE.test(m[1]) || URL_NOTATION_RE.test(m[3].charAt(0))) return true;
   if (URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3]))) return true;
   return LOCAL_SERVICE_HOST_RE.test(m[3]) && (TRIVIAL_PASSWORD_RE.test(m[2]) || fixturePassword(m[2], m[1], m[4] ?? ''));
 }
@@ -384,7 +390,7 @@ export function scanSecrets(text                           , opts               
       const at = m.index ?? 0;
       if (overlaps(at, at + m[0].length)) continue;
 
-      if (m[0].length < 200 && !/private key/i.test(name) && isPlaceholderValue(m[0])) continue;
+      if (m[0].length < 200 && !/private key(?! id)/i.test(name) && isPlaceholderValue(m[0])) continue;
       if (isPublicByDesign(name, m[0])) continue;
       if (GOOGLE_KEY_LABELS.has(name) && firebaseClientKey(s, at)) {
         claimed.push([at, at + m[0].length]);

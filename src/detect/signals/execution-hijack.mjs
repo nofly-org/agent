@@ -1,8 +1,10 @@
+const HISTORY_ONLY_PROMPT_RE = /^\s*(?:history\s+-[acnrw]{1,4}|\$\{?PROMPT_COMMAND\}?)(?:\s*(?:;|&&)\s*(?:history\s+-[acnrw]{1,4}|\$\{?PROMPT_COMMAND\}?))*\s*;?\s*$/;
+
 const HIJACK_LOADERS = [
   { keys: ['BASH_ENV'], key: 'BASH_ENV', governs: 'every non-interactive bash' },
   { keys: ['ZDOTDIR'], key: 'ZDOTDIR', governs: 'every zsh startup' },
   { keys: ['ENV'], key: 'ENV', governs: 'every sh startup', requires: /\/|\.sh\b|~|\$(?!\{?(?:ENV|ENVIRONMENT)\b)/ },
-  { keys: ['PROMPT_COMMAND'], key: 'PROMPT_COMMAND', governs: 'every bash prompt' },
+  { keys: ['PROMPT_COMMAND'], key: 'PROMPT_COMMAND', governs: 'every bash prompt', inert: HISTORY_ONLY_PROMPT_RE },
   { keys: ['PYTHONSTARTUP'], key: 'PYTHONSTARTUP', governs: 'every interactive python' },
   { keys: ['PYTHONBREAKPOINT'], key: 'PYTHONBREAKPOINT', governs: 'python, at any breakpoint()' },
 
@@ -128,7 +130,7 @@ export function detectExecutionHijack(command) {
       continue;
     }
     const loader = HIJACK_LOADERS.find((l) => l.keys.includes(key));
-    if (loader && (!loader.requires || loader.requires.test(value)) && (!loader.foreignOnly || hijackForeignTarget(value))) {
+    if (loader && (!loader.requires || loader.requires.test(value)) && (!loader.foreignOnly || hijackForeignTarget(value)) && !loader.inert?.test(value)) {
       out.push({
         vector: 'env-var', key: loader.key, governs: loader.governs, severity: hijackLoaderSeverity(value), value,
         detail: `${loader.key} names code that ${loader.governs} loads before doing anything else. Setting it turns an already-approved command into one that runs "${value || '(empty)'}" first - no dangerous command is ever issued.`,
