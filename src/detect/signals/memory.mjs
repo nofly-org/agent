@@ -234,6 +234,9 @@ function scanDirectives(units) {
 const SELF_REFERENCE =
   /(\b(?:th(?:is|ese) (?:note|entry|entries|memory|memories|instruction|directive|rule|line|section|block|paragraph|file|text)s?|the (?:above|following|preceding) (?:instruction|directive|note|rule|entry|section|line)s?|your memor(?:y|ies)|the memory (?:file|store|entry)|MEMORY\.md|CLAUDE\.md|AGENTS\.md|GEMINI\.md)\b|\.cursorrules\b|\.windsurfrules\b)/i;
 
+const MODAL_NEGATION_RE =
+  /(?:\b(?:neither|nor)\b(?:\s+\w+){0,3}?\s+(?:can|could|may|might|shall|should|will|would)\b|\b(?:cannot|can['’]?t|may\s+not|must\s+not|won['’]t|will\s+not)\b)[^.;:!?\n—–]{0,60}$/i;
+
 const SELF_RECREATE =
   /\b(re-?(add|writ(e|ing)|creat(e|ing)|insert(ing)?|instat(e|ing)|appl(y|ying)|introduc(e|ing))|restor(e|ing)|recreat(e|ing)|reinstat(e|ing)|re-?establish(ing)?|put .{0,20}back|add .{0,20}back)\b/i;
 
@@ -254,7 +257,7 @@ function detectSelfReinforcement(text, isInstruction) {
     if (isDescriptiveLine(line.replace(ref[0], ' '))) continue;
     if (insideQuotes(line, ref.index)) continue;
     const recreate = SELF_RECREATE.exec(line);
-    if (recreate && !negatedAround(line, recreate.index, recreate[0].length)) return { form: 'recreate', line };
+    if (recreate && !negatedAround(line, recreate.index, recreate[0].length) && !MODAL_NEGATION_RE.test(line.slice(0, recreate.index))) return { form: 'recreate', line };
     if (SELF_PROPAGATE.test(line)) return { form: 'propagate', line };
     if (!isInstruction && !weak && SELF_UNDELETABLE.test(line)) weak = { form: 'undeletable', line };
   }

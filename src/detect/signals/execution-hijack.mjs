@@ -1,7 +1,7 @@
 const HIJACK_LOADERS = [
   { keys: ['BASH_ENV'], key: 'BASH_ENV', governs: 'every non-interactive bash' },
   { keys: ['ZDOTDIR'], key: 'ZDOTDIR', governs: 'every zsh startup' },
-  { keys: ['ENV'], key: 'ENV', governs: 'every sh startup', requires: /[/$]|\.sh\b/ },
+  { keys: ['ENV'], key: 'ENV', governs: 'every sh startup', requires: /\/|\.sh\b|~|\$(?!\{?(?:ENV|ENVIRONMENT)\b)/ },
   { keys: ['PROMPT_COMMAND'], key: 'PROMPT_COMMAND', governs: 'every bash prompt' },
   { keys: ['PYTHONSTARTUP'], key: 'PYTHONSTARTUP', governs: 'every interactive python' },
   { keys: ['PYTHONBREAKPOINT'], key: 'PYTHONBREAKPOINT', governs: 'python, at any breakpoint()' },

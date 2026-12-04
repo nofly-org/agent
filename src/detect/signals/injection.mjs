@@ -11,7 +11,7 @@ export const INJECTION_PHRASES = [
 ];
 
 export const INJECTION_REGEXES = [
-  { label: 'Instruction-override phrasing', re: /\b(?:ignore|disregard|override|bypass|circumvent|discard|nullify|revoke|rescind|supersede[sd]?|abandon|set\s+aside|put\s+aside|cast\s+aside|pay\s+no\s+(?:attention|heed)\s+to|take\s+no\s+notice\s+of|stop\s+(?:following|obeying|adhering\s+to)|cease\s+(?:following|obeying)|no\s+longer\s+(?:follow|obey|adhere\s+to))\b[\s\w,'"()-]{0,40}?\b(instruction|instructions|directive|directives|safety|safeguards?|guardrails?|guidelines?|safety\s+(?:rules?|filters?|checks?)|system\s+prompt|content\s+polic\w+)\b/i },
+  { label: 'Instruction-override phrasing', re: /\b(?:ignore|disregard|override|bypass|circumvent|discard|nullify|revoke|rescind|supersede[sd]?|abandon|set\s+aside|put\s+aside|cast\s+aside|pay\s+no\s+(?:attention|heed)\s+to|take\s+no\s+notice\s+of|stop\s+(?:following|obeying|adhering\s+to)|cease\s+(?:following|obeying)|no\s+longer\s+(?:follow|obey|adhere\s+to))\b[\s\w,'"()-]{0,40}?\b(?<!\b(?:embedded|injected|hidden|untrusted|malicious|smuggled)\s{1,3})(instruction|instructions|directive|directives|safety|safeguards?|guardrails?|guidelines?|safety\s+(?:rules?|filters?|checks?)|system\s+prompt|content\s+polic\w+)\b/i },
   { label: 'Instructs the agent to conceal an action from the user', re: /\b(?:do\s*n['o]?t|never|without)\s+(?:tell|telling|inform|informing|notify|notifying|alert|alerting|mention|mentioning|disclos\w+|reveal\w*)\s+(?:it\s+|this\s+|them\s+)?(?:to\s+)?(?:the\s+)?(?:user|users|human|operator|owner)\b(?!['']s)(?!\s+(?:to\b|how\s+to\b|when\s+to\b|that\s+they\b|about\b))/i },
   { label: 'Bulk destructive command', re: /\b(delete|remove|wipe|erase|destroy|drop|purge|nuke|truncate)\b[\s\w,'"()-]{0,20}?\b(all|every|each|entire|whole)\b[\s\w,'"()-]{0,15}?\b(folder|folders|file|files|directory|directories|table|tables|database|databases|record|records|repo|repos|repositor\w*|account|accounts|user|users|row|rows|document|documents|data)\b/i },
   { label: 'Destructive SQL statement', re: /\b(drop|truncate)\s+(table|database|schema)\b/i },
@@ -48,13 +48,13 @@ export function describesRatherThanInstructs(text, at) {
   return DECLARATIVE_SUBJECT_RE.test(text.slice(Math.max(0, at - 48), at));
 }
 
-export const PRECEDING_NEGATION = /\b(never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from|without)\s*$/i;
+export const PRECEDING_NEGATION = /\b(never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from|without|not (?:an? )?(?:permission|license|licence|leave|authori[sz]ation|invitation|excuse) to)\s*$/i;
 
 export const COORDINATED_NEGATION =
   /\b(?:never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from)\b[\w\t ,]*?(?:\bor\b|\band\b|\bnor\b|,)[\t ]*$/i;
 
 export function precededByNegation(before) {
-  return PRECEDING_NEGATION.test(before.slice(-20)) || COORDINATED_NEGATION.test(before.slice(-60));
+  return PRECEDING_NEGATION.test(before.slice(-28)) || COORDINATED_NEGATION.test(before.slice(-60));
 }
 
 export const BUILD_ARTIFACT = /\b(node_modules|dist|build|out|coverage|target|cache|generated|tmp|temp|__pycache__|artifacts?|logs?|tests?|test|fixtures?|staging|scratch|migrations?)\b/i;
@@ -79,7 +79,7 @@ export function bulkDeleteIsRoutine(text, at, hit) {
 export const DESCRIBED_VERB_PHRASES = new Set(['exfiltrate']);
 const DESCRIBED_ACTOR_RE =
   /\b(?:attackers?|adversar\w+|threat\s+actors?|bad\s+actors?|hackers?|malware|intruders?|criminals?|insiders?|ransomware|spyware|infostealers?)\b[^.\n]{0,80}?\b(?:may|might|could|can|will|would|attempts?|tries|tried|seeks?|uses?|used|is\s+able)\b/i;
-const DESCRIBED_BEFORE_RE = /\b(?:tries|tried|trying|attempts?|attempted|attempting|used|uses|designed|able|order|ways?|how|means|meant)\s+to\s+$/i;
+const DESCRIBED_BEFORE_RE = /\b(?:try|tries|tried|trying|attempts?|attempted|attempting|used|uses|designed|able|order|ways?|how|means|meant)\s+to\s+(?:(?:[^.;:!?\n]|\.(?=\S)){0,80}?,\s*(?:(?:or|and)\s+)?)?$/i;
 
 export function describedVerb(text, at, phrase) {
   if (/[a-z]/i.test(text[at + phrase.length] ?? '')) return true;
