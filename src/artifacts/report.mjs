@@ -10,9 +10,9 @@ export function printAssets(assets) {
   console.log(bold('\n  Discovered AI assets'));
   console.log(
     '  ' +
-      Object.entries(byType)
-        .map(([t, n]) => `${cyan(n)} ${dim(t.replace('_', ' ').toLowerCase())}`)
-        .join(dim('  ·  ')),
+    Object.entries(byType)
+      .map(([t, n]) => `${cyan(n)} ${dim(t.replace('_', ' ').toLowerCase())}`)
+      .join(dim('  ·  ')),
   );
   for (const a of rest) {
     console.log(`  ${gray('•')} ${bold(a.name)} ${dim(a.type)} ${a.vendor ? gray('(' + a.vendor + ')') : ''}`);
@@ -46,11 +46,11 @@ export function printArtifacts(artifacts, capped = [], available = []) {
   console.log(bold('\n  Installed agent artifacts'));
   console.log(
     '  ' +
-      (Object.keys(by).length
-        ? Object.entries(by)
-            .map(([k, n]) => `${cyan(n)} ${dim(k + (n === 1 ? '' : 's'))}`)
-            .join(dim('  ·  '))
-        : dim('none found')),
+    (Object.keys(by).length
+      ? Object.entries(by)
+        .map(([k, n]) => `${cyan(n)} ${dim(k + (n === 1 ? '' : 's'))}`)
+        .join(dim('  ·  '))
+      : dim('none found')),
   );
   for (const a of artifacts) {
     const scope = a.scope === 'user' ? yellow('user') : dim('project');

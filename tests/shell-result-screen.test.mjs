@@ -58,6 +58,7 @@ test('the Claude and Codex result-guard matchers name their shell tools', () => 
   const claude = RESULT_GUARD_MATCHERS.claude.split('|');
   assert.ok(claude.includes('Bash') && claude.includes('PowerShell'), RESULT_GUARD_MATCHERS.claude);
   assert.ok(claude.includes('WebFetch') && claude.includes('mcp__.*'), 'the existing fetch and MCP coverage is kept');
+  for (const name of ['Grep', 'ReadMcpResourceTool', 'Agent', 'Task', 'TaskOutput', 'BashOutput']) assert.ok(claude.includes(name), `${name} returns content the agent reads, so its result is screened`);
   const codex = RESULT_GUARD_MATCHERS.codex.split('|');
   for (const name of ['Bash', 'shell', 'local_shell', 'exec_command']) assert.ok(codex.includes(name), `${name} in ${RESULT_GUARD_MATCHERS.codex}`);
 });
