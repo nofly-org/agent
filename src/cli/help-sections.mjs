@@ -91,7 +91,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('admin')}         Deep scans, red-team, hardening, agent identity, LLM proxy
                 ${dim('scan-zip · model-scan · memory-scan · redteam · campaign · harden · agent-identity · llm-proxy · mdm-script')}
 
-  ${dim('(internal hook handlers, invoked by install-hook - not run by hand: tool-guard, result-guard, prompt-guard, plan-guard, session-guard)')}
+  ${dim('(internal hook handlers, invoked by install-hook - not run by hand: tool-guard, result-guard, prompt-guard, plan-guard, session-guard, context-guard, answer-guard, elicitation-guard)')}
 `;
 
 const GATE = () => `${bold('GATE')}

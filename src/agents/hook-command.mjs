@@ -47,7 +47,7 @@ export function noflyHookRe(verb) {
   return new RegExp(`(?:nofly(?:\\.mjs(?:\\\\?['"])?)?|@nofly/agent(?:@[\\w.\\-]+)?)\\s+${verb}`, 'i');
 }
 
-export const NOFLY_ANY_HOOK_RE = /(?:nofly(?:\.mjs(?:\\?['"])?)?|@nofly\/agent(?:@[\w.\-]+)?)\s+(tool-guard|result-guard|prompt-guard|plan-guard|session-guard)/i;
+export const NOFLY_ANY_HOOK_RE = /(?:nofly(?:\.mjs(?:\\?['"])?)?|@nofly\/agent(?:@[\w.\-]+)?)\s+(tool-guard|result-guard|prompt-guard|plan-guard|session-guard|context-guard|answer-guard|elicitation-guard)/i;
 
 const LAUNCH_RE = /(?:("[^"]*"|'[^']*'|[^\s"']+)\s+)?("[^"]*nofly\.mjs"|'[^']*nofly\.mjs'|[^\s"']*nofly\.mjs)(?=\s)/;
 const unquote = (t) => String(t ?? '').replace(/^(["'])([\s\S]*)\1$/, '$2').replace(/\\(["\\$`])/g, '$1');

@@ -20,6 +20,9 @@ function claudeManaged() {
       PostToolUse: [{ matcher: RESULT_GUARD_MATCHERS.claude, hooks: run('result-guard') }],
       UserPromptSubmit: [{ hooks: run('prompt-guard') }],
       SessionStart: [{ hooks: run('session-guard') }],
+      InstructionsLoaded: [{ hooks: run('context-guard') }],
+      Stop: [{ hooks: run('answer-guard') }],
+      Elicitation: [{ hooks: run('elicitation-guard') }],
     },
   };
 }

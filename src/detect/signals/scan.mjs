@@ -98,6 +98,10 @@ export function localScan(text, opts = {}) {
   }
   if (cats.includes('secret')) {
     for (const { name, re } of SECRET_PATTERNS) { const m = t.match(re); if (m && (/private key/i.test(name) || !isPlaceholderSecret(m[0]))) findings.push({ label: `Live credential: ${name}`, severity: 'CRITICAL', category: 'secret', ...locate(t, re, mask) }); }
+    if (!findings.some((f) => f.category === 'secret') && /\\n/.test(t)) {
+      const view = t.replace(/\\r\\n|\\n/g, '\n');
+      for (const { name, re } of SECRET_PATTERNS) { const m = view.match(re); if (m && (/private key/i.test(name) || !isPlaceholderSecret(m[0]))) findings.push({ label: `Live credential: ${name}`, severity: 'CRITICAL', category: 'secret' }); }
+    }
     findings.push(...invisibleSecretFindings(t));
   }
   if (cats.includes('pii')) {

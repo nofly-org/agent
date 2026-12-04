@@ -2,7 +2,9 @@ import { gateMachine } from '../core/api-client.mjs';
 import { breakerOpen, breakerReset, breakerTrip, guardTimeoutMs } from '../core/circuit-breaker.mjs';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { agentHeader, keyFor, presentedAgent } from './presented-agent.mjs';
-import { boundedLocalScan, downrankCodeContext } from '../detect/guard-signals.mjs';
+import { boundedLocalScan, downrankCodeContext, grade } from '../detect/guard-signals.mjs';
+import { INBOUND_MESSAGE_TOOL, inboundAgentTurn, inboundNote } from './inbound-turn.mjs';
+import { noteResult, takePendingContext } from './session-record.mjs';
 import { redactLocally } from '../detect/local-redact.mjs';
 import { detectEnv } from '../gate/environment.mjs';
 import { parentSessionFrom } from './normalize.mjs';
@@ -60,13 +62,28 @@ function emitPromptDeny(agent, reason, stopped) {
   process.exit(0);
 }
 
+let pendingFor = null;
+
+function pendingNote() {
+  if (!pendingFor) return null;
+  const { agent, sessionId } = pendingFor;
+  pendingFor = null;
+  try {
+    return takePendingContext({ agent, sessionId });
+  } catch {
+    return null;
+  }
+}
+
 function emitPromptContext(agent, note) {
+  const text = [pendingNote(), note].filter(Boolean).join('\n\n');
+  if (!text) process.exit(0);
   if (agent === 'cursor') {
 
-    process.stderr.write(note + '\n');
+    process.stderr.write(text + '\n');
     process.exit(0);
   }
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: agent === 'gemini' ? 'BeforeAgent' : 'UserPromptSubmit', additionalContext: note } }));
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: agent === 'gemini' ? 'BeforeAgent' : 'UserPromptSubmit', additionalContext: text } }));
   process.exit(0);
 }
 
@@ -95,8 +112,7 @@ function secretInPromptReason(label) {
 }
 
 function exitWithInjectionNote(agent, injection) {
-  if (injection.length) emitPromptContext(agent, promptInjectionNote(injection));
-  process.exit(0);
+  emitPromptContext(agent, injection.length ? promptInjectionNote(injection) : null);
 }
 
 async function requestServerDecision({ url, apiKey, agentId, body, agent, strict, injection }) {
@@ -120,7 +136,7 @@ async function requestServerDecision({ url, apiKey, agentId, body, agent, strict
         }
         process.stderr.write(`[nofly] prompt-guard NOT enforced: the backend rejected this API key (HTTP ${response.status}). Local screening still ran.\n`);
         if (strict) emitPromptDeny(agent, `NoFly prompt-guard could not authenticate (HTTP ${response.status}); blocked by fail-closed policy.`);
-        process.exit(0);
+        exitWithInjectionNote(agent, injection);
       }
       throw new Error(`HTTP ${response.status}`);
     }
@@ -133,7 +149,7 @@ async function requestServerDecision({ url, apiKey, agentId, body, agent, strict
     breakerTrip();
     if (injection.length) emitPromptContext(agent, promptInjectionNote(injection));
     if (strict) emitPromptDeny(agent, `NoFly prompt-guard could not be reached (${describeFetchError(error, url)}); blocked by fail-closed policy.`);
-    return process.exit(0);
+    return emitPromptContext(agent, null);
   }
 }
 
@@ -144,6 +160,9 @@ export async function cmdPromptGuard(flags) {
   const strict = envFlag('NOFLY_GUARD_STRICT');
   const normalized = normalizePromptInput(agent, readHookPayload());
   if (!normalized.prompt.trim()) process.exit(0);
+  pendingFor = { agent, sessionId: normalized.session_id };
+  const relay = inboundAgentTurn(normalized.prompt);
+  if (relay) return screenInboundTurn(flags, { agent, strict, normalized, relay });
 
   const { secrets, injection } = localTierDisabled()
     ? { secrets: [], injection: [] }
@@ -172,7 +191,7 @@ export async function cmdPromptGuard(flags) {
   if (!apiKey) {
     if (injection.length) emitPromptContext(agent, promptInjectionNote(injection));
     if (strict) emitPromptDeny(agent, 'NoFly is not configured on this machine (NOFLY_GUARD_STRICT). Run: nofly init --key nfy_…');
-    process.exit(0);
+    emitPromptContext(agent, null);
   }
   if (!strict && breakerOpen()) exitWithInjectionNote(agent, injection);
 
@@ -190,6 +209,106 @@ export async function cmdPromptGuard(flags) {
     emitPromptDeny(agent, decision.reason || 'NoFly blocked this prompt: it carries data your organisation does not allow sending to a model.', stoppedNote(decision.stopped));
   }
   exitWithInjectionNote(agent, injection);
+}
+
+function screenInbound(text) {
+  const scan = boundedLocalScan(text);
+  const findings = downrankCodeContext(scan.findings || []);
+  const live = findings.filter((f) => !f.codeContext);
+  const onlyCodeContext = findings.length > 0 && !live.some((f) => f.severity === 'CRITICAL' || f.category === 'injection');
+  const worst = live.find((f) => f.severity === 'CRITICAL') || live[0];
+  return {
+    findings,
+    block: !onlyCodeContext && grade(findings).verdict === 'BLOCK' ? (worst?.label || 'malicious content') : null,
+    caution: live.filter((f) => (f.category === 'injection' || f.category === 'egress') && (f.severity === 'HIGH' || f.severity === 'CRITICAL')),
+  };
+}
+
+function inboundBody(norm, agent, relay) {
+  return {
+    tool_name: INBOUND_MESSAGE_TOOL,
+    tool_input: { channel: relay.channel, ...(relay.from ? { from: relay.from } : {}) },
+    tool_response: sendablePrompt(norm.prompt),
+    cwd: norm.cwd,
+    session_id: norm.session_id,
+    ...(norm.parent_session_id ? { parent_session_id: norm.parent_session_id } : {}),
+    machine: gateMachine(),
+    env: detectEnv(),
+    agent,
+    ...guardWait(),
+  };
+}
+
+async function requestInboundDecision({ url, apiKey, agentId, body, agent, strict }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), guardTimeoutMs());
+  try {
+    const response = await keyedFetch(`${url}/gate/tool-result`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-NoFly-Key': apiKey, ...agentHeader(agentId), Connection: 'close' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      clearTimeout(timer);
+      if (response.status === 401 || response.status === 403) {
+        const detail = await rejectionDetail(response);
+        if (detail.code) emitPromptDeny(agent, refusalText(detail));
+        process.stderr.write(`[nofly] prompt-guard could not screen a message from another agent: the backend rejected this API key (HTTP ${response.status}). Local screening still ran.\n`);
+        if (strict) emitPromptDeny(agent, `NoFly prompt-guard could not authenticate (HTTP ${response.status}); blocked by fail-closed policy.`);
+        return null;
+      }
+      if (response.status < 500) {
+        process.stderr.write(`[nofly] prompt-guard: the backend could not screen a message from another agent (HTTP ${response.status}); judged on-machine only.\n`);
+        return null;
+      }
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const decision = await response.json();
+    clearTimeout(timer);
+    breakerReset();
+    return decision;
+  } catch (error) {
+    clearTimeout(timer);
+    breakerTrip();
+    if (strict) emitPromptDeny(agent, `NoFly prompt-guard could not be reached (${describeFetchError(error, url)}); blocked by fail-closed policy.`);
+    return null;
+  }
+}
+
+async function screenInboundTurn(flags, { agent, strict, normalized, relay }) {
+  const who = relay.from || 'another agent';
+  const local = localTierDisabled() ? { findings: [], block: null, caution: [] } : screenInbound(normalized.prompt);
+  if (!localTierDisabled()) {
+    try {
+      noteResult({ agent, sessionId: normalized.session_id, tool: INBOUND_MESSAGE_TOOL, findings: local.findings });
+    } catch {
+    }
+  }
+  const localBlock = local.block
+    ? `NoFly refused a message from ${who} before the agent read it (on-machine): ${local.block}. It came from another agent, not from the user.`
+    : null;
+  const settle = (decision) => {
+    if (decision?.decision === 'BLOCK') {
+      emitPromptDeny(agent, typeof decision.reason === 'string' && decision.reason.trim() ? decision.reason : `NoFly refused a message from ${who} before the agent read it.`, stoppedNote(decision.stopped));
+    }
+    if (localBlock) emitPromptDeny(agent, localBlock);
+    const flagged = decision?.decision === 'FLAG' ? (decision.findings ?? []).find((f) => f?.title)?.title : null;
+    const label = flagged || local.caution[0]?.label;
+    emitPromptContext(agent, label ? inboundNote(who, label) : null);
+  };
+
+  const cfg = loadConfig();
+  const settings = resolveSettings(cfg);
+  const { url } = settings;
+  const agentId = await presentedAgent(flags, { cfg, agent, url });
+  const apiKey = keyFor(settings.apiKey, agentId);
+  if (!apiKey) {
+    if (strict) emitPromptDeny(agent, 'NoFly is not configured on this machine (NOFLY_GUARD_STRICT). Run: nofly init --key nfy_…');
+    return settle(null);
+  }
+  if (!strict && breakerOpen()) return settle(null);
+  return settle(await requestInboundDecision({ url, apiKey, agentId, agent, strict, body: inboundBody(normalized, agent, relay) }));
 }
 
 function promptInjectionNote(injection) {

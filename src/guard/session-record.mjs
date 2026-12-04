@@ -54,6 +54,31 @@ function writeRecord(file, rec) {
   }
 }
 
+export function notePendingContext({ agent, sessionId, note, key = null, dir = SESSIONS_DIR }) {
+  if (!sessionId || !note) return false;
+  const file = sessionFile(agent, sessionId, dir);
+  const rec = readRecord(file);
+  const warned = Array.isArray(rec.contextWarned) ? rec.contextWarned : [];
+  if (key && warned.includes(key)) return false;
+  rec.pendingContext = [...(Array.isArray(rec.pendingContext) ? rec.pendingContext : []), note].slice(-6);
+  if (key) rec.contextWarned = [...warned, key].slice(-50);
+  rec.updatedAt = new Date().toISOString();
+  writeRecord(file, rec);
+  return true;
+}
+
+export function takePendingContext({ agent, sessionId, dir = SESSIONS_DIR }) {
+  if (!sessionId) return null;
+  const file = sessionFile(agent, sessionId, dir);
+  if (!fs.existsSync(file)) return null;
+  const rec = readRecord(file);
+  const pending = Array.isArray(rec.pendingContext) ? rec.pendingContext.filter((n) => typeof n === 'string' && n.trim()) : [];
+  if (!pending.length) return null;
+  rec.pendingContext = [];
+  writeRecord(file, rec);
+  return pending.join('\n\n');
+}
+
 export function pruneSessions(dir = SESSIONS_DIR, now = Date.now()) {
   let names = [];
   try {

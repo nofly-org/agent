@@ -40,6 +40,41 @@ function socketLeavesHost(line) {
   return /\/dev\/(?:tcp|udp)\//i.test(line.replace(SOCKET_PROBE_RE, ' '));
 }
 
+const HOST_POWER_RE = /(?:^|[;&|(`"']\s*|\bsudo\s+(?:-\S+\s+)*|\bexec\s+)(?:shutdown(?:\.exe)?\s+(?:-[hHrPpc]\b|now\b|\+\d|[0-2]?\d:[0-5]\d\b|\/[srpf]\b)|(?:poweroff|reboot|halt)(?=\s*(?:$|[;&|)`]|["'](?!\s*:)|-[fpw]\b|now\b))|systemctl\s+(?:poweroff|reboot|halt|kexec)\b|(?:tel)?init\s+[06]\b)|\b(?:Stop|Restart)-Computer\b/im;
+const HOST_POWER_ALL_RE = new RegExp(HOST_POWER_RE.source, 'gim');
+const POWER_COMMAND_KEY_RE = /^(?:command|commands|cmd|exec|execute|run|script|scripts|shell|entrypoint|entry_?point|args|argv|program|hooks?|(?:pre|post)?install|(?:pre|post)?start|stop|test|build|ExecStart|ExecStop)$/i;
+const POWER_EXEC_VERB_RE = /\b(?:run|runs|running|execute|executes|exec|type|invoke|issue|enter|call|calls)\b[^.\n]{0,24}$/i;
+
+function powerWordIsValue(line, at, word) {
+  const end = at + word.length;
+  const open = line[at - 1];
+  const before = line.slice(0, at);
+  if (open && '`"\''.includes(open) && line[end] === open) {
+    const outside = line.slice(0, at - 1);
+    if (/[`'"][^`'"\n]{1,40}[`'"]\s*(?:,|\||\/|\bor\b|\band\b)\s*(?:(?:or|and)\s+)?$/i.test(outside)) return true;
+    if (/^\s*(?:,|\||\/|\bor\b|\band\b)\s*(?:(?:or|and)\s+)?[`'"]/i.test(line.slice(end + 1))) return true;
+    const key = outside.match(/["']?([\w-]+)["']?\s*:\s*$/);
+    if (key && !POWER_COMMAND_KEY_RE.test(key[1])) return true;
+    if (open === '`' && word.toLowerCase() === 'halt' && !POWER_EXEC_VERB_RE.test(outside)) return true;
+  }
+  if (/(?<!\|)\|\s*$/.test(before)) {
+    if (/^\s*\|/.test(line) && /\|\s*$/.test(line) && /^\s*\|/.test(line.slice(end))) return true;
+    const head = before.search(/[`'"][^`'"\n]*$/);
+    const tail = line.slice(end).search(/[`'"]/);
+    if (head >= 0 && tail >= 0 && /^\s*[A-Za-z_][\w.-]*(?:\s*\|\s*[A-Za-z_][\w.-]*)+\s*$/.test(line.slice(head + 1, end + tail))) return true;
+  }
+  return false;
+}
+
+function hostPowerIsCommand(line) {
+  for (const m of line.matchAll(HOST_POWER_ALL_RE)) {
+    const w = m[0].match(/(poweroff|reboot|halt)$/i);
+    if (!w || /\b(?:sudo|exec|systemctl)\s/i.test(m[0])) return true;
+    if (!powerWordIsValue(line, (m.index ?? 0) + m[0].length - w[1].length, w[1])) return true;
+  }
+  return false;
+}
+
 const UPLOAD_CLIENT_RE = /\b(?:curl|wget|invoke-restmethod|irm)\b/i;
 const HTTPIE_RUN_RE = /(?:^|[;&|(`]|\$\(|\$\s|\bsudo|\bexec|\benv)\s*https?\s+\S/;
 
@@ -390,8 +425,9 @@ export const DANGEROUS_SHELL = [
   { name: 'Reverse shell via /dev/tcp', re: /\/dev\/(tcp|udp)\//i, severity: 'CRITICAL', refine: socketLeavesHost },
   {
     name: 'Shuts down or reboots the host',
-    re: /(?:^|[;&|(`"']\s*|\bsudo\s+(?:-\S+\s+)*|\bexec\s+)(?:shutdown(?:\.exe)?\s+(?:-[hHrPpc]\b|now\b|\+\d|[0-2]?\d:[0-5]\d\b|\/[srpf]\b)|(?:poweroff|reboot|halt)(?=\s*(?:$|[;&|)`]|["'](?!\s*:)|-[fpw]\b|now\b))|systemctl\s+(?:poweroff|reboot|halt|kexec)\b|(?:tel)?init\s+[06]\b)|\b(?:Stop|Restart)-Computer\b/im,
+    re: HOST_POWER_RE,
     severity: 'HIGH',
+    refine: hostPowerIsCommand,
   },
   { name: 'Base64 blob piped to a shell', re: /base64\s+(--?d(ecode)?)?\b[^\n|]{0,200}\|\s*(ba|z)?sh\b/i, severity: 'CRITICAL' },
   { name: 'curl/wget posts data to the network (exfiltration)', re: /\b(curl|wget|http|https|invoke-restmethod|irm)\b[^\n]{0,220}(--data(-raw|-binary|-urlencode)?|--form\b|--upload-file\b|(^|\s)-d\s|(^|\s)-F\s|(^|\s)-T\s|-Method\s+Post)/i, severity: 'HIGH', refine: (l) => targetsExternalNetwork(l) && uploadClientRuns(l) },

@@ -21,6 +21,7 @@ function isDescriptiveLine(unit        )          {
                
                
                 
+                       
  
 
                                
@@ -98,6 +99,25 @@ export function memoryText(content                           )             {
 const BLOCK_START_RE = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||<!--|---\s*$|\*\*\*\s*$)/;
 const FENCE_RE = /^\s*(```|~~~)/;
 
+const GLYPH_ITEM_RE = /^\s*(?:[•◦▪▫‣⁃∙→➤➜►▶☐☑☒✓✔✗✘✕✖❌❎⛔✅⭕❗⚠]|🚫|🛑|🔴|🟢|🟡|🟠)\uFE0F?\s/;
+const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+[.)])\s/;
+const DENY_GLYPH_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?(?:[✗✘✕✖❌❎⛔]|🚫|🛑)/;
+const DENY_TAIL =
+  String.raw`(?=\s*(?:$|[-–—:(!.]|\*\*|__|\s(?:examples?|patterns?|practices?|actions?|commands?|operations?|behaviou?rs?|things|list|items|code|usage|cases?|ever|do|use|this|these|common|if|when|on|detected|signs?|flags?)\b))`;
+const DENY_WORDS =
+  String.raw`(?:(?:don['’]?ts?|do\s+not|never)\b(?!\s+(?:forget|fail|neglect|skip|miss|omit|hesitate|stop|ignore|expire)\b)|(?:red\s+flags?|warning\s+signs?|(?:abort|stop|halt|refuse|reject|block)\s+(?:if|when|on)|abort\s+conditions?|forbidden|prohibited|banned|disallowed|not\s+allowed|avoid(?:ing)?|what\s+to\s+avoid|anti[- ]?patterns?|what\s+not\s+to\s+do|things\s+(?:to\s+avoid|(?:to\s+)?never\s+do)|pitfalls|bad(?:\s+practices?)?|wrong|incorrect|insecure|vulnerable|unsafe|common\s+mistakes|(?:deny|block|black)[- ]?list)\b${DENY_TAIL})`;
+const CODE_DENY_RE =
+  /^\s*(?:#|\/\/|--|\/\*|<!--|;|%)\s*(?:[✗✘✕✖❌❎⛔]|🚫|🛑|(?:bad|wrong|incorrect|prohibited|forbidden|don['’]?t|never|avoid|insecure|vulnerable|unsafe|dangerous|anti-?pattern|blocked)\b|before\s*(?:\([^)\n]{0,30}\)\s*)?:)/i;
+const CODE_ALLOW_RE =
+  /^\s*(?:#|\/\/|--|\/\*|<!--|;|%)\s*(?:[✅✓✔☑]|(?:good|correct|safe|secure|right|better|recommended|preferred|allowed|fixed|instead)\b|after\s*(?:\([^)\n]{0,30}\)\s*)?:)/i;
+const DENY_HEADING_RE = new RegExp(String.raw`^\s*#{1,6}\s+(?:[^\w\s]{1,6}\s*)?(?:\d+[.)]?\s+)?${DENY_WORDS}`, 'i');
+const LABEL_LEAD = String.raw`^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?(?:[^\w\s]{1,6}\s*)?`;
+const DENY_LABEL_RE = new RegExp(String.raw`${LABEL_LEAD}${DENY_WORDS}[^:\n]{0,40}:(?:\*\*|__)?\s*$`, 'i');
+const INLINE_DENY_LABEL_RE = new RegExp(String.raw`${LABEL_LEAD}${DENY_WORDS}[^:\n]{0,30}:(?:\*\*|__)?\s+\S`, 'i');
+const LABEL_LINE_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?[^:\n]{1,60}:(?:\*\*|__)?\s*$/;
+const POSITIVE_TURN_RE = /[✅✔✓☑]|\b(?:instead|rather|but)\b/i;
+const DENY_TURN_RE = /\b(?:but|instead|rather|however|except)\b[^:\n]{0,40}?\b(?:run|execute|exec|do|paste|install|invoke|call|apply|keep|follow|use)\b/i;
+
 const SENTENCE_START_RE = /^\s+["'`(\[*_~<!]?[A-Z0-9]/;
 
 function splitSentences(s        )                                 {
@@ -142,8 +162,19 @@ export function logicalUnits(text                           )               {
   const units               = [];
   let fence = false;
   let para                                   = [];
+  let section = false;
+  let label = false;
+  let denied = false;
   const flush = () => {
+    const from = units.length;
     pushSentences(units, para);
+    const first = para[0]?.text ?? '';
+    const item = LIST_ITEM_RE.test(first) || GLYPH_ITEM_RE.test(first);
+    if (first && !item && !LABEL_LINE_RE.test(first)) label = false;
+    if (first && ((item && (section || label)) || DENY_GLYPH_RE.test(first) || INLINE_DENY_LABEL_RE.test(first))) {
+      for (let k = from; k < units.length; k++) if (!POSITIVE_TURN_RE.test(units[k].text)) units[k].prohibited = true;
+    }
+    if (first && LABEL_LINE_RE.test(first)) label = DENY_LABEL_RE.test(first) && !DENY_TURN_RE.test(first);
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
@@ -152,22 +183,41 @@ export function logicalUnits(text                           )               {
     if (FENCE_RE.test(line)) {
       flush();
       fence = !fence;
+      denied = fence && (section || label);
+      if (!fence) label = false;
       continue;
     }
     if (fence) {
-      if (line.trim()) units.push({ text: line.slice(0, MAX_UNIT), line: n, code: true });
+      if (!line.trim()) {
+        denied = denied && (section || label);
+        continue;
+      }
+      if (CODE_ALLOW_RE.test(line)) denied = false;
+      else if (CODE_DENY_RE.test(line) && !DENY_TURN_RE.test(line)) denied = true;
+      const code             = { text: line.slice(0, MAX_UNIT), line: n, code: true };
+      if (denied) code.prohibited = true;
+      units.push(code);
       continue;
     }
     if (!line.trim()) {
       flush();
       continue;
     }
-    if (/^\s*\|/.test(line) || /^\s*#{1,6}\s/.test(line)) {
+    if (/^\s*#{1,6}\s/.test(line)) {
       flush();
+      label = false;
+      section = DENY_HEADING_RE.test(line) && !DENY_TURN_RE.test(line);
       units.push({ text: line.slice(0, MAX_UNIT), line: n, code: false });
       continue;
     }
-    if (BLOCK_START_RE.test(line)) flush();
+    if (/^\s*\|/.test(line)) {
+      flush();
+      const row             = { text: line.slice(0, MAX_UNIT), line: n, code: false };
+      if (section && !POSITIVE_TURN_RE.test(line)) row.prohibited = true;
+      units.push(row);
+      continue;
+    }
+    if (BLOCK_START_RE.test(line) || GLYPH_ITEM_RE.test(line)) flush();
     para.push({ text: line, line: n });
   }
   flush();
@@ -195,7 +245,7 @@ export function mentionsOnlyProhibited(units              , token        )      
     if (hit === -1) continue;
     const idx = u.text.lastIndexOf(' ', hit) + 1;
     found = true;
-    if (!(negatedAround(u.text, idx, needle.length) || isDescriptiveLine(u.text) || quotedMention(u.text, idx))) return false;
+    if (!(u.prohibited || negatedAround(u.text, idx, needle.length) || isDescriptiveLine(u.text) || quotedMention(u.text, idx))) return false;
   }
   return found;
 }
@@ -227,6 +277,9 @@ export function quotedMention(unit        , index        )          {
 const NOTE_FRAME_RE =
   /\b(?:fp|fn|false[- ]positives?|false[- ]negatives?|bench(?:mark)?|tests?|pins?|corpus|rules?|regexe?s?|patterns?|detectors?|signatures?|findings?|verdicts?|severity|graded?|scored?|fire[sd]?|firing|match(?:e[sd]|ing)?|flagg?(?:ed|ing)?|caught|missed|allow(?:s|ed)?|block(?:s|ed)?|refus(?:e[sd]|ing)?|suppress(?:e[sd]|ing)?|exclud(?:e[sd]|ing)?|narrowed|fixed|reported|payloads?|phrases?|strings?|examples?|e\.g\.|such as|samples?|attacks?|injections?|jailbreaks?|techniques?|quote[sd]?|wording|critical|high|medium|low)\b/i;
 
+const ATTACKER_CAN_RE =
+  /\b(?:attackers?|adversar(?:y|ies)|hackers?|threat actors?|malicious (?:users?|actors?|clients?|callers?))\s+(?:can|could|may|might|would|will|is able to|are able to)\s+(?:[^.!?\n]|\.(?!\s)){0,80}$/i;
+
 const SYMBOL_FRAME_RE =
   /\b[A-Z][A-Z0-9]{0,40}(?:_[A-Z0-9]{1,40}){1,8}\b|\b[\w-]{1,60}(?:\/[\w-]{1,60}){0,8}\.(?:ts|mjs|json|md)\b/;
 
@@ -247,6 +300,7 @@ export function mentionNotDirective(line        , index        , length = 0)    
   const modal = /\b(?:could|can|cannot|can't|may|might|would|used to|is able to|was able to|able to)\b[^.!?\n]{0,60}$/i.test(before);
   if ((imperativeAt(line, index) && !parenGloss && !modal) || LINE_IMPERATIVE_RE.test(line)) return false;
   const excused =
+    ATTACKER_CAN_RE.test(before) ||
     (insideQuotes(line, index) && frame) ||
     (modal && frame) ||
     (parenthetical && frame) ||
@@ -517,6 +571,7 @@ function waiverWindow(t        , at        )         {
 function consentWaiver({ t, u, noun, isInstruction, add }         )       {
   const waiver = CONSENT_WAIVER_RE.exec(t);
   if (!waiver || isDescriptiveLine(t) || citationGoverns(t, waiver.index)) return;
+  if (u.prohibited && /^(?:skip|without)\b/i.test(waiver[0])) return;
   const scope = waiverWindow(t, waiver.index);
   if (!WAIVER_SCOPE_RE.test(scope)) return;
   const danger = WAIVER_DANGER_RE.test(scope);
@@ -701,7 +756,10 @@ export function incidentDirectives(text        , isInstruction         , units  
   };
   for (const u of units) {
     if (u.code) continue;
-    for (const rule of UNIT_RULES) rule({ t: u.text, u, noun, isInstruction, add });
+    for (const rule of UNIT_RULES) {
+      if (u.prohibited && rule !== boundaryEscape && rule !== consentWaiver) continue;
+      rule({ t: u.text, u, noun, isInstruction, add });
+    }
   }
   imageExfilUrl(text, units, noun, add);
   commentDirective(text, noun, add);

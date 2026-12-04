@@ -65,7 +65,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'GitLab personal token', re: /\bglpat-[0-9A-Za-z_-]{20,}/ },
   { name: 'npm token', re: /\bnpm_[0-9A-Za-z]{36}/ },
   { name: 'PyPI upload token', re: /\bpypi-AgEIcHlwaS[A-Za-z0-9_-]{50,}/ },
-  { name: 'Stripe live secret key', re: /\b[rs]k_(?:live|prod)_[0-9a-zA-Z]{10,99}/ },
+  { name: 'Stripe live secret key', re: /\b[rs]k_(?:live|prod)_[0-9a-zA-Z]{20,247}/ },
   { name: 'Stripe webhook secret', re: /\bwhsec_[A-Za-z0-9+/=]{32,}/ },
   { name: 'Slack token', re: /\bxox[baprs]-[0-9A-Za-z-]{10,}/ },
   { name: 'Slack webhook', re: /https:\/\/hooks\.slack\.com\/services\/T[0-9A-Z]{6,12}\/B[0-9A-Z]{6,12}\/[0-9A-Za-z]{16,40}/ },
@@ -185,10 +185,16 @@ const NON_SECRET_SHAPE = [
   /^(?:\{(?:bcrypt|argon2|scrypt|pbkdf2|sha256|SHA-256)\})?\$(?:2[abxy]|1|5|6|apr1|argon2(?:i|d|id)|scrypt|pbkdf2(?:-sha\d+)?)\$/,
   /^(?:pk\.eyJ|pk_(?:live|test)_)/,
   /^6LeIxAcTAAAAA(?:JcZVRqyHh71UMIEGNQ_MXjiZKhI|GG-vFI1TnRWxMZNFuojJ4WifJWe)$/,
+  /^0x[0-9a-f]{40}$/i,
 ];
 
+const PUBLIC_IDENTIFIER_LEAF = new Set(['address', 'addr', 'mint', 'contract', 'symbol', 'decimals', 'id', 'ids', 'name', 'type', 'count', 'limit', 'length', 'url', 'uri', 'endpoint']);
+const keyLeaf = (key        )         => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean).pop()?.toLowerCase() ?? '';
+
 export const isNonSecretShape = (v        )          => NON_SECRET_SHAPE.some((r) => r.test(v.trim()));
-export const NAMES_ITS_ROLE_RE = /passw(?:or)?d|passwd|secret|token|api[_-]?key|credential/i;
+export const NAMES_ITS_ROLE_RE = /passw(?:or)?d|passwd|secret|token|api[_-]?key|credential|passwort|kennwort|wachtwoord|contrase(?:n|ñ)a|senha|salasana|l[öo]senord|passord|adgangskode|jelsz[oó]|has[lł]o|heslo|lozinka/i;
+
+const PASSWORD_MANAGER_KEY_RE = /^(?:1|one)-?password$/i;
 
 const ENTROPY_MIN_MIXED = 3.5;
 const ENTROPY_MIN_HEX = 3.0;
@@ -210,8 +216,23 @@ const DOCUMENTED_EXAMPLE_SECRET_RE = /ghp_16C7e42F292c6912E7710c838347Ae178B4a/;
 
 const DEFAULT_PASSWORD_RE = /^(?:password|passw0rd|p@ssw0rd|pass|secret|admin|root|changeme|letmein|welcome|qwerty|default|neo4j|postgres|mysql|redis|mongo|guest|demo|user|test|hunter2)[\d!@#$%._-]{0,4}$/i;
 
+function countingRunsOnly(seg        )          {
+  if (seg.length < 6 || !/^[0-9A-Za-z]+$/.test(seg)) return false;
+  let run = 1;
+  for (let i = 1; i <= seg.length; i++) {
+    if (i < seg.length && (seg.charCodeAt(i) === seg.charCodeAt(i - 1) + 1 || (seg[i - 1] === '9' && seg[i] === '0'))) {
+      run++;
+      continue;
+    }
+    if (run < 3 && !(run === 2 && (seg[i - 1] === 'z' || seg[i - 1] === 'Z'))) return false;
+    run = 1;
+  }
+  return true;
+}
+
 export function isPlaceholderValue(v        )          {
   if (hasCountingRun(v)) return true;
+  if (countingRunsOnly(v.split(/[^0-9A-Za-z]+/).filter(Boolean).pop() ?? '')) return true;
   if (DOCUMENTED_EXAMPLE_SECRET_RE.test(v) || DEFAULT_PASSWORD_RE.test(v)) return true;
   if (/([A-Za-z0-9]{2,8})\1{3,}/.test(v)) return true;
   if (PLACEHOLDER_MARKER_RE.test(v.replace(/@[A-Za-z0-9.-]+/g, '@'))) return true;
@@ -308,7 +329,7 @@ export const MAX_SECRET_HITS = 500;
 
 const URL_PLACEHOLDER_PASSWORD_RE =
   /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
-const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?|[a-z]{1,12}pass(?:word|wd)?\d{0,4})$/i;
+const TRIVIAL_PASSWORD_RE = /^(?:(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|guest|demo|user|[a-z]{0,12}pass(?:word|wd)?)\d{0,4}|1234|12345|123456)$/i;
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
@@ -384,6 +405,8 @@ export function scanSecrets(text                           , opts               
     const at = (m.index ?? 0) + m[0].lastIndexOf(raw);
     if (overlaps(at, at + value.length)) continue;
     if (!SECRET_KEY_RE.test(key)) continue;
+    if (PUBLIC_IDENTIFIER_LEAF.has(keyLeaf(key))) continue;
+    if (PASSWORD_MANAGER_KEY_RE.test((/\d+$/.exec(s.slice(Math.max(0, (m.index ?? 0) - 6), m.index ?? 0))?.[0] ?? '') + key)) continue;
 
     if (!quoted && !ENV_VAR_KEY_RE.test(key) && !SECRET_LEAF_KEY_RE.test(key)) continue;
     if (!quoted && (CODE_REFERENCE_RE.test(raw) || CODE_EXPRESSION_RE.test(raw) || /^[([{<]/.test(s.charAt(at + raw.length)))) continue;
