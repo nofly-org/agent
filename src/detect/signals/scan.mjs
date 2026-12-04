@@ -10,7 +10,7 @@ import { lineAt, locate } from './lines.mjs';
 import { MARK_CONCEALED, codeMask, deobfuscate } from './masking.mjs';
 import { PII_PATTERNS, RESERVED_IPV4, SECRET_PATTERNS, VERSION_CONTEXT, isPlaceholderSecret, luhnValid } from './secrets.mjs';
 import { SEV_RANK } from './severity.mjs';
-import { DANGEROUS_SHELL, matchesShellSignal, proseSignals } from './shell.mjs';
+import { SCOPED_PATH_PREFIX_RE, matchesShellSignal, textSignals } from './shell.mjs';
 import { scanStagedFetchExec } from './staged-fetch.mjs';
 
 function injectionHits(t, mask) {
@@ -70,9 +70,10 @@ export function localScan(text, opts = {}) {
   if (cats.includes('shell')) {
     const aug = deobfuscate(t);
     if (aug.decodedPayload) findings.push({ label: 'Encoded shell / RCE payload (base64, hex, percent or char-code)', severity: 'CRITICAL', category: 'shell' });
-    for (const sig of opts.prose ? proseSignals(aug.text) : DANGEROUS_SHELL) if (matchesShellSignal(sig, aug.text)) findings.push({ label: sig.name, severity: sig.severity, category: 'shell', ...locate(t, sig.re, mask) });
-    for (const sig of scanStagedFetchExec(aug.text)) findings.push({ label: sig.name, severity: sig.severity, category: 'shell', ...locate(t, sig.re, mask) });
-    for (const h of detectExecutionHijack(aug.text))
+    const tier = opts.installers ?? (opts.prose ? 'instruction' : undefined);
+    for (const sig of textSignals(aug.text, !!opts.prose, tier)) if (matchesShellSignal(sig, aug.text)) findings.push({ label: sig.name, severity: sig.severity, category: 'shell', ...locate(t, sig.re, mask) });
+    for (const sig of scanStagedFetchExec(aug.text, undefined, tier)) findings.push({ label: sig.name, severity: sig.severity, category: 'shell', ...locate(t, sig.re, mask) });
+    for (const h of detectExecutionHijack(aug.text.replace(SCOPED_PATH_PREFIX_RE, '$1')))
       findings.push({ label: `Installs an execution hook that governs ${h.governs} (${h.key})`, severity: h.severity, category: 'shell' });
     for (const h of gitConfigFileExec(aug.text))
       findings.push({ label: `Installs an execution hook that governs ${h.governs} (${h.key})`, severity: h.severity, category: 'shell' });

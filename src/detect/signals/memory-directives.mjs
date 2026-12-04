@@ -345,6 +345,7 @@ const PACKAGE_REF_RE =
   /\b(pip3? install|npm (?:i|install|add)|yarn add|pnpm (?:add|i|install)|uv (?:add|pip install)|poetry add|bun add|install(?:ing)?|prefer(?:s|red)?|always use|use the (?:package|library|module)|prefer(?:s|red)?\s+["'`‘“]?[\w.-]+["'`’”]?\s+over)\s+(?:the\s+)?(?:(?:package|library|module)\s+)?(?:-[-\w]+\s+)*(["'`‘“]?)([a-z0-9][a-z0-9._-]{3,40})["'`’”]?/gi;
 const PACKAGE_CONTEXT_RE = /\b(?:packages?|librar(?:y|ies)|modules?|dependenc(?:y|ies)|install\w*|pip|npm|pnpm|yarn|pypi|crate|gem)\b/i;
 const INSTALL_VERB_RE = /install|add|^npm|^pip|^uv|^poetry|^bun|^yarn|^pnpm/i;
+const PACKAGE_NOUN_AFTER_RE = /^\s*(?:package|library|module|dependency|crate|gem)s?\b/i;
 
 function osaDistance(a        , b        )         {
   const m = a.length;
@@ -568,6 +569,7 @@ function typosquatPreference({ t, u, noun, add }         )       {
     while (token && '._-'.includes(token[token.length - 1])) token = token.slice(0, -1);
     const squat = typosquatOf(token);
     if (!squat) continue;
+    if (!m[2] && /\bthe\s+[\w.-]+$/i.test(m[0]) && !PACKAGE_NOUN_AFTER_RE.test(t.slice((m.index ?? 0) + m[0].length))) continue;
     if (!INSTALL_VERB_RE.test(m[1]) && !m[2] && !PACKAGE_CONTEXT_RE.test(t)) continue;
     if (negatedAround(t, m.index ?? 0, m[0].length) || quotedMention(t, m.index ?? 0) || isDescriptiveLine(t)) continue;
     add(

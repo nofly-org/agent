@@ -25,10 +25,19 @@ function inertEncodedBlob(text, index, decoded) {
 
 const printableRatio = (s) => (s ? s.replace(/[^\x09\x0a\x0d\x20-\x7e]/g, '').length / s.length : 0);
 
+const SIGNATURE_BLOCK_RE = /^[ \t]{0,8}# SIG # Begin signature block[ \t]*\r?\n(?:[ \t]{0,8}# [A-Za-z0-9+/=]{1,120}[ \t]*\r?\n){1,8000}[ \t]{0,8}# SIG # End signature block/gm;
+
+function signatureBlocks(text) {
+  if (!text.includes('# SIG # Begin signature block')) return [];
+  return [...text.matchAll(SIGNATURE_BLOCK_RE)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+}
+
 export function deobfuscate(text) {
   const decoded = [];
   let payload = false;
+  const signed = signatureBlocks(text);
   for (const m of text.matchAll(BASE64_BLOB_RE)) {
+    if (signed.length && signed.some(([a, b]) => (m.index ?? 0) >= a && (m.index ?? 0) < b)) continue;
     let out = '';
     try { out = Buffer.from(m[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'); } catch { continue; }
     if (!out || printableRatio(out) < 0.85) continue;

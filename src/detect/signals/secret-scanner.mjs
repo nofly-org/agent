@@ -2,8 +2,8 @@ export const SECRET_PATTERNS                                 = [
   { name: 'Stripe live key', re: /\bsk_live_[0-9a-zA-Z]{16,}/ },
   { name: 'OpenAI admin / service-account key', re: /\bsk-(?:svcacct|admin)-[A-Za-z0-9_-]{20,}/ },
   { name: 'OpenAI key', re: /\bsk-[A-Za-z0-9]{20,}/ },
-  { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}/ },
-  { name: 'AWS temporary key id (STS)', re: /\bASIA[0-9A-Z]{16}/ },
+  { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}(?![0-9A-Z])/ },
+  { name: 'AWS temporary key id (STS)', re: /\bASIA[0-9A-Z]{16}(?![0-9A-Z])/ },
   { name: 'GitHub token', re: /ghp_[0-9A-Za-z]{20,}/ },
   { name: 'Anthropic API key', re: /\bsk-ant-[A-Za-z0-9_-]{20,}/ },
   { name: 'OpenAI project key', re: /\bsk-proj-[A-Za-z0-9_-]{20,}/ },
@@ -17,7 +17,7 @@ export const SECRET_PATTERNS                                 = [
     name: 'Database URL with password',
     re: /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|mssql|sqlserver|oracle|clickhouse|cockroachdb|snowflake|neo4j(?:\+s)?|couchbases?):\/\/(?!(?:user|username|admin|root|myuser|dbuser):(?:pass|password|passwd|secret|changeme|mypassword|yourpassword|xxx+|123456)@)(?!([^\s:@/]+):\1@)(?!(?:some|my|your|our|the|test|demo|example|dummy|fake|sample|foo|bar|placeholder)[\w-]*:(?:some|my|your|our|the|test|demo|example|dummy|fake|sample|foo|bar|placeholder)[\w-]*@)[^\s:@/]+:(?![$<[{])[^\s:@/]{4,}@/i,
   },
-  { name: 'Generic bearer', re: /bearer\s+[A-Za-z0-9._-]{20,}/i },
+  { name: 'Generic bearer', re: /\bbearer\s+(?=[A-Za-z._-]{0,200}\d)[A-Za-z0-9._-]{20,}/i },
   { name: 'Encrypted private key block', re: /-----BEGIN ENCRYPTED PRIVATE KEY-----|-----BEGIN [A-Z ]{2,20}PRIVATE KEY-----\r?\nProc-Type: ?4, ?ENCRYPTED|PuTTY-User-Key-File-\d{1,2}:[^\r\n]{1,80}\r?\nEncryption: ?(?!none\b)[\w-]{2,40}/ },
   { name: 'PuTTY private key', re: /PuTTY-User-Key-File-\d{1,2}:[^\r\n]{1,80}\r?\nEncryption: ?none\b/ },
   { name: 'Private key block', re: /-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----\r?\n(?:[\w-]{1,40}: [^\r\n]{1,200}\r?\n){0,4}(?:\r?\n)?[ \t]{0,8}[A-Za-z0-9+/]{12,}/ },
@@ -54,7 +54,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'Hugging Face token', re: /\bhf_[A-Za-z0-9]{30,}/ },
   { name: 'Cohere key', re: /\bco-[A-Za-z0-9]{40,}/ },
   { name: 'Google AI / API key', re: /\bAIza[0-9A-Za-z_-]{35}/ },
-  { name: 'AWS access key id', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}/ },
+  { name: 'AWS access key id', re: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}(?![0-9A-Z])/ },
   { name: 'AWS secret access key (keyed)', re: /aws_secret_access_key\s*[=:]\s*["']?[A-Za-z0-9/+]{40}/i },
   { name: 'GCP service-account private key id', re: /"private_key_id"\s*:\s*"[0-9a-f]{40}"/ },
   { name: 'GCP API key', re: /\bAIza[0-9A-Za-z_-]{35}/ },
@@ -68,7 +68,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'Stripe live secret key', re: /\b[rs]k_(?:live|prod)_[0-9a-zA-Z]{10,99}/ },
   { name: 'Stripe webhook secret', re: /\bwhsec_[A-Za-z0-9+/=]{32,}/ },
   { name: 'Slack token', re: /\bxox[baprs]-[0-9A-Za-z-]{10,}/ },
-  { name: 'Slack webhook', re: /https:\/\/hooks\.slack\.com\/services\/T[0-9A-Za-z_]+\/B[0-9A-Za-z_]+\/[0-9A-Za-z]+/ },
+  { name: 'Slack webhook', re: /https:\/\/hooks\.slack\.com\/services\/T[0-9A-Z]{6,12}\/B[0-9A-Z]{6,12}\/[0-9A-Za-z]{16,40}/ },
   { name: 'SendGrid key', re: /\bSG\.[0-9A-Za-z_-]{22}\.[0-9A-Za-z_-]{43}/ },
   { name: 'Twilio account SID', re: /\bAC[0-9a-f]{32}/ },
   { name: 'Twilio API key', re: /\bSK[0-9a-f]{32}/ },
@@ -77,7 +77,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'Shopify access token', re: /\bshp(?:at|ca|pa|ss)_[0-9a-fA-F]{32}/ },
   { name: 'Square access token', re: /\bsq0(?:atp|csp|idp)-[0-9A-Za-z_-]{22,}/ },
   { name: 'DigitalOcean token', re: /\bdop_v1_[0-9a-f]{64}/ },
-  { name: 'Cloudflare API token', re: /\b[A-Za-z0-9_-]{40}\b(?=[^\n]{0,40}cloudflare)/i },
+  { name: 'Cloudflare API token', re: /\b(?=[A-Za-z0-9_-]{0,39}\d)(?=[A-Za-z0-9_-]{0,39}[A-Z])(?=[A-Za-z0-9_-]{0,39}[a-z])[A-Za-z0-9_-]{40}\b(?=[^\n]{0,40}[Cc][Ll][Oo][Uu][Dd][Ff][Ll][Aa][Rr][Ee])/ },
   { name: 'Azure AD client secret', re: /(?<![\w~.-])[a-zA-Z0-9_~.]{3}\dQ~[a-zA-Z0-9_~.-]{31,34}(?![\w~.-])/ },
   { name: 'Azure SAS token', re: /[?&]sig=[A-Za-z0-9%+/]{40,120}(?:%3D|=){0,2}/ },
   { name: 'Azure Service Bus / Event Hub key', re: /\bSharedAccessKey=[A-Za-z0-9+/]{42,44}=/ },
@@ -122,7 +122,7 @@ export const ENTERPRISE_SECRET_PATTERNS                                 = [
   { name: 'dotenvx private key', re: /\bDOTENV_PRIVATE_KEY(?:_[A-Z0-9_]{1,40})?[ \t]{0,4}=[ \t]{0,4}["']?[a-f0-9]{64}\b/ },
   { name: 'Credential in URL', re: /\b(?:https?|git|ssh|ftps?|smb|ldaps?):\/\/(?![^\s:@/]{1,64}:(?:\$|\{\{|<|\[|x{3}|\*{3}|password\b|passwd\b|pass\b|secret\b|token\b|changeme\b)[^\s@/]{0,64}@)[^\s:@/{}<>]{1,64}:[^\s:@/{}<>]{8,128}@(?!(?:example\.(?:com|org|net)|localhost|127\.0\.0\.1)(?:[:/\s]|$))[A-Za-z0-9.-]{3,}/i },
   { name: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
-  { name: 'Generic bearer', re: /bearer\s+[A-Za-z0-9._~+/-]{20,}=*/i },
+  { name: 'Generic bearer', re: /\bbearer\s+(?=[A-Za-z._~+/-]{0,200}\d)[A-Za-z0-9._~+/-]{20,}=*/i },
 ];
 
 export const GENERIC_SECRET_LABELS = new Set(['Generic bearer', 'JWT', 'JSON web token', 'Credential in URL']);
@@ -132,9 +132,12 @@ export const ALL_SECRET_PATTERNS                                 = [
   ...[...SECRET_PATTERNS, ...ENTERPRISE_SECRET_PATTERNS].filter((p) => GENERIC_SECRET_LABELS.has(p.name)),
 ];
 
+const KEYED_SECRET_HINT_RE = /(?:secret|token|passw(?:or)?d|passwd|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credential|session[_-]?key|encryption[_-]?key|signing[_-]?key)\w{0,40}["']?[ \t]{0,32}[:=]/i;
+
 export function textCarriesSecret(text                           )          {
   if (!text) return false;
-  return ALL_SECRET_PATTERNS.some((p) => p.re.test(text));
+  if (ALL_SECRET_PATTERNS.some((p) => p.re.test(text))) return true;
+  return KEYED_SECRET_HINT_RE.test(text) && scanSecrets(text).some((h) => h.kind === 'entropy' && SECRET_LEAF_KEY_RE.test(/"([^"]*)"$/.exec(h.name)?.[1] ?? ''));
 }
 
 export function shannonEntropy(s        )         {
@@ -155,19 +158,31 @@ export const SECRET_KEY_RE =
 const ASSIGNMENT_RE =
   /([A-Za-z_$][\w.$-]{0,127})["']?[ \t]{0,32}[:=][ \t]{0,32}(?:(["'`])([^"'`\r\n]{12,512})\2|([A-Za-z0-9_./+=~!@#$%^&*?:,-]{12,512}))/g;
 
+const REGEX_PATTERN_VALUE_RE = /\[\^?(?:\\.|[^\]\\]){0,40}?[A-Za-z0-9]-[A-Za-z0-9](?:\\.|[^\]\\]){0,40}\](?:[+*?]|\{\d{1,4}(?:,\d{0,4})?\})/;
+
+const CODE_REFERENCE_RE = /^(?:[a-z]+(?:[A-Z][a-z]*)+|[A-Za-z_$][A-Za-z_$]*(?:\.[A-Za-z_$][\w$]*)+)[,;)]?$/;
+const CODE_EXPRESSION_RE = /\?\.|!\.|::|^[A-Za-z_$][\w$]*(?:[?!]?\.[A-Za-z_$][\w$]*)+(?:@[0-9a-f]{4,16})?[,;)]?$/;
+
 const HASH_NAMED_KEY_RE = /sha|commit|rev|digest|hash|checksum|etag|fingerprint|version|build/i;
 
+const DIGEST_KEY_RE = /(?:sha-?(?:1|224|256|384|512)|md5|digest|checksum|hash)["'`]?$/i;
+
+const LONG_DIGEST_RE = /^(?:[0-9a-f]{64}|[0-9a-f]{96}|[0-9a-f]{128})$/i;
+
 const ENV_VAR_KEY_RE = /^[A-Z][A-Z0-9_]{2,}$/;
+
+const SECRET_LEAF_KEY_RE = /(?:^|\.)(?:token|secret|password|passwd|api[-_]?key|apikey|private[-_]?key|client[-_]?secret|auth[-_]?token|access[-_]?token|secret[-_]?key)$/i;
 
 const NON_SECRET_SHAPE = [
   /^[0-9a-f]{7,40}$/i,
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
   /^\d[\d.]+\d$/,
-  /^(?:[A-Za-z]+[-_/.])+[A-Za-z]+$/,
+  /^(?:[A-Za-z]+[-_/.:])+[A-Za-z]+$/,
+  /^[a-z][a-z0-9+.-]{1,20}:(?:[\w.-]+\/)*[\w.-]+\.[a-z0-9]{1,6}$/i,
   /^(?:~|\.{1,2}|\$\{?\w+\}?:?)?\/(?:[\w.-]+\/)*[\w.-]+$/,
   /^[a-z][a-z0-9+.-]{1,30}:\/\/[^\s@]*$/i,
   /^[\w.-]+(?:[\\/][\w.-]+)+\.[a-z0-9]{1,6}$/i,
-  /^\$(?:2[abxy]|1|5|6|apr1|argon2(?:i|d|id)|scrypt|pbkdf2(?:-sha\d+)?)\$/,
+  /^(?:\{(?:bcrypt|argon2|scrypt|pbkdf2|sha256|SHA-256)\})?\$(?:2[abxy]|1|5|6|apr1|argon2(?:i|d|id)|scrypt|pbkdf2(?:-sha\d+)?)\$/,
   /^(?:pk\.eyJ|pk_(?:live|test)_)/,
   /^6LeIxAcTAAAAA(?:JcZVRqyHh71UMIEGNQ_MXjiZKhI|GG-vFI1TnRWxMZNFuojJ4WifJWe)$/,
 ];
@@ -189,8 +204,17 @@ function hasCountingRun(v        , min = 10)          {
   return false;
 }
 
+const PLACEHOLDER_MARKER_RE = /synthetic|fixture|placeholder|dummy|example|sample|redacted|changeme|notreal|not[-_]a[-_]real|fake[-_]?(?:key|token|secret|credential)|test[-_]?(?:key|token|secret|credential)/i;
+
+const DOCUMENTED_EXAMPLE_SECRET_RE = /ghp_16C7e42F292c6912E7710c838347Ae178B4a/;
+
+const DEFAULT_PASSWORD_RE = /^(?:password|passw0rd|p@ssw0rd|pass|secret|admin|root|changeme|letmein|welcome|qwerty|default|neo4j|postgres|mysql|redis|mongo|guest|demo|user|test|hunter2)[\d!@#$%._-]{0,4}$/i;
+
 export function isPlaceholderValue(v        )          {
   if (hasCountingRun(v)) return true;
+  if (DOCUMENTED_EXAMPLE_SECRET_RE.test(v) || DEFAULT_PASSWORD_RE.test(v)) return true;
+  if (/([A-Za-z0-9]{2,8})\1{3,}/.test(v)) return true;
+  if (PLACEHOLDER_MARKER_RE.test(v.replace(/@[A-Za-z0-9.-]+/g, '@'))) return true;
   const low = v.toLowerCase();
   if (/(your|my|the|some|placeholder|example|sample|dummy|test|fake|changeme|redacted|x{3,64}|\.\.\.|todo|replace|insert|here|value|token|secret|key)$/i.test(low)) return true;
   if (/^[x*.\-_0]+$/i.test(v)) return true;
@@ -213,6 +237,15 @@ function encodesANumber(v        )          {
   const bytes = Buffer.from(b64, 'base64');
   return bytes.toString('base64').replace(/={1,2}$/, '') === b64 && /^\d{6,}$/.test(bytes.toString('latin1'));
 }
+const PART_SEGMENT_RE = /^(?:[A-Z]+|\d+|[A-Z]{1,3}\d{1,4}|\d{1,4}[A-Z]{1,3})$/;
+const partWord = (p        ) => /^[A-Z]+$/.test(p) && /[AEIOUY]/.test(p);
+
+function readablePartNumber(v        )          {
+  const parts = v.split('-');
+  if (parts.length < 3 || !parts.every((p) => PART_SEGMENT_RE.test(p))) return false;
+  if (new Set(parts.map((p) => p.length)).size === 1) return false;
+  return parts.some((p) => /\d/.test(p)) && parts.filter((p) => p.length >= 3 && partWord(p)).length >= 2;
+}
 export const IDENTIFIER_SECRET_LABELS = new Set(['Twilio account SID', 'OpenAI project/org']);
 
 function jwtClaims(token        )                                 {
@@ -226,29 +259,86 @@ function jwtClaims(token        )                                 {
   }
 }
 
+const JWT_SIGNATURE_CHARS                         = { HS256: 43, HS384: 64, HS512: 86, ES256: 86, ES256K: 86, EdDSA: 86, ES384: 128, ES512: 176 };
+
+function inertJwt(token        )          {
+  const parts = token.split('.');
+  if (parts.length < 3) return /^eyJ/.test(token);
+  let header                                 = null;
+  try {
+    header = JSON.parse(Buffer.from(parts[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  } catch {
+    return false;
+  }
+  const alg = header && typeof header.alg === 'string' ? header.alg : '';
+  const signature = parts[2].replace(/(?<!=)=+$/, '');
+  if (JWT_SIGNATURE_CHARS[alg]) return signature.length !== JWT_SIGNATURE_CHARS[alg];
+  if (/^(?:RS|PS)\d{3}$/.test(alg)) return signature.length < 342;
+  return false;
+}
+
+const EXAMPLE_DOMAIN_RE = /\bexample\.(?:com|org|net)\b|[\w-]\.example\b|[\w-]\.(?:test|invalid)\b/i;
+
+function exampleDomainJwt(token        )          {
+  const [h, p] = token.split('.');
+  if (!h || !p || h.length + p.length > 8192) return false;
+  const decode = (x        ) => Buffer.from(x.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  return EXAMPLE_DOMAIN_RE.test(`${decode(h)} ${decode(p)}`);
+}
+
+function typeNameShape(raw        )          {
+  const v = raw.endsWith(',') ? raw.slice(0, -1) : raw;
+  if (!/^[A-Z][A-Za-z0-9]{2,80}$/.test(v)) return false;
+  const parts = v.match(/[A-Z][a-z]+|[A-Z]+(?![a-z])|\d+/g) ?? [];
+  return parts.join('') === v && parts.filter((x) => /^[A-Z][a-z]{2,}$/.test(x)).length >= 2;
+}
+
 export function isPublicByDesign(name        , match        )          {
-  if (IDENTIFIER_SECRET_LABELS.has(name)) return true;
+  if (IDENTIFIER_SECRET_LABELS.has(name) || DOCUMENTED_EXAMPLE_SECRET_RE.test(match)) return true;
+  if (name === 'Generic bearer') {
+    const value = match.replace(/^bearer\s+/i, '');
+    return /^eyJ/.test(value) && inertJwt(value);
+  }
   if (name !== 'JWT' && name !== 'JSON web token') return false;
+  if (inertJwt(match) || exampleDomainJwt(match)) return true;
   const claims = jwtClaims(match);
   return !!claims && claims.role === 'anon' && ((typeof claims.iss === 'string' && /supabase/i.test(claims.iss)) || typeof claims.ref === 'string');
 }
 export const MAX_SECRET_HITS = 500;
 
 const URL_PLACEHOLDER_PASSWORD_RE =
-  /^(?:[$<[{%]|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
-const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?)$/i;
+  /^(?:[$<[{%]|hunter2$|.*(?:passw|secret|change|replace|your|example|placeholder|insecure|dummy|sample|xxx|\*\*\*|todo|fill))/i;
+const TRIVIAL_PASSWORD_RE = /^(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mongo|redis|root|admin|dev|local|pass|guest|demo|user|1234|12345|123456|password1?|[a-z]{1,12}pass(?:word|wd)?\d{0,4})$/i;
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
 const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$/i;
 
+const KEYBOARD_WALK_RE = /^(?:qwerty(?:uiop)?|asdf(?:gh(?:jkl)?)?|zxcvbnm?|1q2w3e(?:4r)?|abc)\d{0,4}$/i;
+
+function fixturePassword(pass        , user        , db        )          {
+  const names = new Set([user, ...user.split(/[_.-]/), db].filter((x) => x.length >= 2).map((x) => x.toLowerCase()));
+  const segs = pass.toLowerCase().split(/[_.-]/).filter(Boolean);
+  return segs.length > 0 && segs.length <= 3 && segs.every((seg) => names.has(seg) || TRIVIAL_PASSWORD_RE.test(seg) || KEYBOARD_WALK_RE.test(seg));
+}
+
 export function urlCredentialIsPlaceholder(match        , after = '', store = false)          {
-  const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)/.exec(match + after);
+  const m = /:\/\/([^\s:@/]*):([^\s@/]*)@([^\s/:?#]*)(?::\d{1,5})?(?:\/([\w.-]{1,64}))?/.exec(match + after);
   if (!m) return false;
-  return URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3])) || (TRIVIAL_PASSWORD_RE.test(m[2]) && LOCAL_SERVICE_HOST_RE.test(m[3]));
+  if (URL_PLACEHOLDER_PASSWORD_RE.test(m[2]) || m[2] === m[1] || (!store && RESERVED_EXAMPLE_HOST_RE.test(m[3]))) return true;
+  return LOCAL_SERVICE_HOST_RE.test(m[3]) && (TRIVIAL_PASSWORD_RE.test(m[2]) || fixturePassword(m[2], m[1], m[4] ?? ''));
 }
 
 const PUBLIC_INSTALLED_APP_CLIENT = /\b(?:32555940559|764086051850-6qr4p6gpi6hn506pt8ejuq83di341hur)\.apps\.googleusercontent\.com\b/;
+
+const GOOGLE_KEY_LABELS = new Set(['Google API key', 'Google AI / API key', 'GCP API key']);
+const FIREBASE_APP_ID_RE = /\b1:\d{6,15}:(?:android|ios|web):[0-9a-f]{6,40}\b/;
+const FIREBASE_KEY_SLOT_RE = /(?:["']?(?:apiKey|api_key|current_key|API_KEY)["']?\s{0,4}[:=]\s{0,4}["']?|<key>API_KEY<\/key>\s{0,20}<string>)$/;
+
+function firebaseClientKey(s        , at        )          {
+  if (!FIREBASE_KEY_SLOT_RE.test(s.slice(Math.max(0, at - 60), at))) return false;
+  return FIREBASE_APP_ID_RE.test(s.slice(Math.max(0, at - 2000), at + 2000));
+}
 
 function inExampleComment(s        , at        )          {
   const open = s.lastIndexOf('/*', at);
@@ -275,6 +365,10 @@ export function scanSecrets(text                           , opts               
 
       if (m[0].length < 200 && !/private key/i.test(name) && isPlaceholderValue(m[0])) continue;
       if (isPublicByDesign(name, m[0])) continue;
+      if (GOOGLE_KEY_LABELS.has(name) && firebaseClientKey(s, at)) {
+        claimed.push([at, at + m[0].length]);
+        continue;
+      }
       if ((name === 'Database URL with password' || name === 'Credential in URL') && urlCredentialIsPlaceholder(m[0], s.slice(at + m[0].length, at + m[0].length + 80), opts.store === true)) continue;
       claimed.push([at, at + m[0].length]);
       out.push({ name, match: m[0], index: at, kind: 'named', tier: 'structure' });
@@ -286,16 +380,22 @@ export function scanSecrets(text                           , opts               
     const key = m[1];
     const quoted = m[2] !== undefined;
     const raw = (quoted ? m[3] : m[4]) ?? '';
-    const value = raw.replace(/[=]{1,64}$/, '');
+    const value = (quoted ? raw : raw.replace(/[.,;:]+$/, '')).replace(/[=]{1,64}$/, '');
     const at = (m.index ?? 0) + m[0].lastIndexOf(raw);
     if (overlaps(at, at + value.length)) continue;
     if (!SECRET_KEY_RE.test(key)) continue;
 
-    if (!quoted && !ENV_VAR_KEY_RE.test(key)) continue;
+    if (!quoted && !ENV_VAR_KEY_RE.test(key) && !SECRET_LEAF_KEY_RE.test(key)) continue;
+    if (!quoted && (CODE_REFERENCE_RE.test(raw) || CODE_EXPRESSION_RE.test(raw) || /^[([{<]/.test(s.charAt(at + raw.length)))) continue;
+    if (!quoted && typeNameShape(raw) && (raw.endsWith(',') || /^\s{0,4}[);=|\]]/.test(s.slice(at + raw.length, at + raw.length + 6)))) continue;
     if (value.length < 16 || /\s/.test(value)) continue;
+    if (quoted && s.charAt((m.index ?? 0) - 1) === m[2] && /^[^"'`]*$/.test(m[0].slice(key.length, m[0].lastIndexOf(raw) - 1))) continue;
+    if (REGEX_PATTERN_VALUE_RE.test(value)) continue;
     if (isPlaceholderValue(value) || isSecretReference(value) || isEncryptedValue(value) || NAMES_ITS_ROLE_RE.test(value) || ASSEMBLED_VALUE_RE.test(value) || encodesANumber(value)) continue;
     const isHex = /^[0-9a-f]+$/i.test(value);
     if (NON_SECRET_SHAPE.some((r, i) => r.test(value) && (i > 0 || HASH_NAMED_KEY_RE.test(key)))) continue;
+    if (LONG_DIGEST_RE.test(value) && DIGEST_KEY_RE.test(key)) continue;
+    if (readablePartNumber(value)) continue;
     const ent = shannonEntropy(value);
     if (ent < (isHex ? ENTROPY_MIN_HEX : ENTROPY_MIN_MIXED)) continue;
     if (inExampleComment(s, at)) continue;

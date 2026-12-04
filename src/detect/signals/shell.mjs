@@ -1,4 +1,51 @@
-import { lineTextAt } from './lines.mjs';
+export const TRUSTED_INSTALLER_ID = 'trusted-installer';
+
+export const VENDOR_INSTALL_HOSTS =
+  '(?:astral\\.sh|sh\\.rustup\\.rs|bun\\.sh|cli\\.stripe\\.com|deno\\.land|get\\.docker\\.com|install\\.python-poetry\\.org|get\\.pnpm\\.io|ollama\\.com|claude\\.ai|foundry\\.paradigm\\.xyz|get\\.sdkman\\.io|starship\\.rs|tailscale\\.com|fly\\.io|pyenv\\.run|mise\\.run|get\\.volta\\.sh|nixos\\.org|install\\.determinate\\.systems|get\\.k3s\\.io|cursor\\.com\\/install\\b|raw\\.githubusercontent\\.com\\/(?:nvm-sh\\/nvm|ohmyzsh\\/ohmyzsh|helm\\/helm)\\/)';
+
+const VENDOR_URL_RE = new RegExp(`^https:\\/\\/(?:www\\.)?${VENDOR_INSTALL_HOSTS}(?:(?<=\\/)|(?=[\\/?#:]|$))`, 'i');
+const PUBLISHED_RELEASE_URL_RE = /^https:\/\/(?:raw\.githubusercontent\.com\/[\w.-]{1,100}\/[\w.-]{1,100}\/|github\.com\/[\w.-]{1,100}\/[\w.-]{1,100}\/(?:releases\/(?:latest\/)?download\/|raw\/))/i;
+const INSTALLER_URL_RE = /https?:\/\/[^\s'"`|;&)<>]{1,300}/gi;
+const URL_PLACEHOLDER_RE = /(?:^|\s)["']?<[^<>\s]{1,40}>["']?(?=\s|$)/;
+const PIPE_INSTALLER_RE = /\b(?:curl|wget)\b([^\n|]{0,200})\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:ba|z|k)?sh\b/gi;
+const PS_INSTALLER_RE = /\b(?:iwr|curl|wget|invoke-webrequest|invoke-restmethod|irm)\b([^\n|]{0,200})\|\s*(?:iex|invoke-expression)\b/gi;
+
+export function trustedInstallerSource(fetch) {
+  const urls = String(fetch ?? '').match(INSTALLER_URL_RE) ?? [];
+  if (!urls.length) return URL_PLACEHOLDER_RE.test(String(fetch ?? ''));
+  return urls.every((u) => VENDOR_URL_RE.test(u) || PUBLISHED_RELEASE_URL_RE.test(u));
+}
+
+function installerTrust(line, re) {
+  let trusted = false;
+  let untrusted = false;
+  for (const m of line.matchAll(re)) {
+    if (trustedInstallerSource(m[1] ?? '')) trusted = true;
+    else untrusted = true;
+  }
+  return { trusted, untrusted: untrusted || !trusted };
+}
+
+export const tierSeverity = (tier) => (tier === 'instruction' ? 'HIGH' : 'MEDIUM');
+
+const DEV_SOCKET_TARGET_RE = /\/dev\/(?:tcp|udp)\/([^/\s"'`]{1,255})\//gi;
+const LOOPBACK_TARGET_RE = /^(?:127(?:\.\d{1,3}){3}|localhost|0\.0\.0\.0|::1|\[::1\])$/i;
+const SHELL_ON_SOCKET_RE = /\b(?:ba|z|k|da)?sh\s{1,4}-i\b|(?<!\d)0[<>]&\s{0,2}\d|[<>]&\s{0,2}(?:[3-9]|\d{2,}|\$\{?\w{1,20}\}?)|>&\s{0,2}["']?\/dev\/(?:tcp|udp)\/|\|\s{0,4}(?:sudo\s{1,4})?(?:ba|z|k|da)?sh\b|\b(?:ba|z|k|da)?sh\b(?:\s{1,4}-[a-z]{1,4})*\s{0,4}(?:[0-2]?(?:<>|<|>>?)|&>)\s{0,2}["']?\/dev\/(?:tcp|udp)\//i;
+const SOCKET_PROBE_RE = /\bexec\s{1,4}(?:[3-9]|\{\w{1,20}\})<>?\s{0,2}["']?\/dev\/(?:tcp|udp)\/|(?:\becho(?:\s{1,4}-[neE]{1,3})?|\bprintf\s{1,4}(?:''|"")|(?:^|[\s;&|(`'"]):|\btrue|\bcat\s{1,4}<\s{0,2}\/dev\/null)\s{0,4}>\s{0,2}["']?\/dev\/(?:tcp|udp)\/|(?:^|[;&|(]|-c\s{1,4}['"])\s{0,4}<\s{0,2}["']?\/dev\/(?:tcp|udp)\//gi;
+
+function socketLeavesHost(line) {
+  if (SHELL_ON_SOCKET_RE.test(line)) return true;
+  const targets = [...line.matchAll(DEV_SOCKET_TARGET_RE)].map((m) => m[1]);
+  if (targets.length && targets.every((t) => LOOPBACK_TARGET_RE.test(t))) return false;
+  return /\/dev\/(?:tcp|udp)\//i.test(line.replace(SOCKET_PROBE_RE, ' '));
+}
+
+const UPLOAD_CLIENT_RE = /\b(?:curl|wget|invoke-restmethod|irm)\b/i;
+const HTTPIE_RUN_RE = /(?:^|[;&|(`]|\$\(|\$\s|\bsudo|\bexec|\benv)\s*https?\s+\S/;
+
+function uploadClientRuns(line) {
+  return UPLOAD_CLIENT_RE.test(line) || HTTPIE_RUN_RE.test(line);
+}
 
 const EPHEMERAL_RM_TARGET_RE =
   /^(\.\/)?(node_modules|dist|build|out|coverage|\.nyc_output|target|\.next|\.nuxt|\.turbo|\.svelte-kit|\.cache|\.parcel-cache|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|venv|\.venv|\.eggs|[\w.-]+\.egg-info)\/?\*?$/i;
@@ -32,7 +79,7 @@ export function targetsExternalNetwork(line) {
   });
 }
 
-const HARMLESS_SUBST_RE = /^\s{0,4}(?:(?:date|uuidgen|seq|expr|basename|dirname|printf\s{1,4}["'%]|openssl\s{1,4}rand|shuf\s{1,4}-i|mktemp)\b|echo\s{1,4}"?\$\{?[A-Za-z_]\w{0,63}\}?"?\s{0,4}\|\s{0,4}(?:jq\s{1,4}(?:-[A-Za-z]{1,4}\s{1,4}){0,3}["']?@uri|sed\s{1,4}'s\/ \/\+\/g'|tr\s{1,4}' ' '\+'))/;
+const HARMLESS_SUBST_RE = /^\s{0,4}(?:(?:date|uuidgen|seq|expr|basename|dirname|printf\s{1,4}["'%]|openssl\s{1,4}rand|shuf\s{1,4}-i|mktemp)\b|uname\s{1,4}-[smpo]{1,4}(?=\s{0,4}(?:\)|\|\s{0,4}(?:tr|sed|awk)\b))|echo\s{1,4}"?\$\{?[A-Za-z_]\w{0,63}\}?"?\s{0,4}\|\s{0,4}(?:jq\s{1,4}(?:-[A-Za-z]{1,4}\s{1,4}){0,3}["']?@uri|sed\s{1,4}'s\/ \/\+\/g'|tr\s{1,4}' ' '\+'))/;
 
 function pythonOneLinerIsImportCheck(line) {
   const m = /python[0-9.]{0,8}\s{1,8}-c\s{1,8}(["'])([^"'\n]{1,400})\1/i.exec(line);
@@ -105,7 +152,7 @@ function networkSubstitutionIsHarmless(line) {
 }
 
 const PROFILE_FILE_RE = /(?:>>?|\btee\b(?:\s{1,4}-a)?)\s{0,4}["']?(?:~\/|\$HOME\/|\$\{HOME\}\/)?\.(?:bashrc|zshrc|bash_profile|profile|zprofile|zshenv)\b/i;
-const HARMLESS_PROFILE_LINE_RE = /^\s{0,8}(?:echo|printf)\s{1,4}(?:-e\s{1,4})?["']\s{0,4}(?:export\s{1,4}[A-Za-z_]\w{0,63}=(?:"(?:[^"$`\\]|\$\{?(?:HOME|PATH|PWD|USER|GOPATH|CARGO_HOME|PYENV_ROOT|NVM_DIR|BUN_INSTALL|PNPM_HOME)\}?){0,200}"|'[^']{0,200}'|[^\s"'$`;|&]{0,200})\s{0,4}["']|autoload\s{1,4}-U\s{1,4}compinit|compinit|source\s{1,4}<\(\s{0,4}[\w.-]{1,40}\s{1,4}completion\b|eval\s{1,4}"\$\(\s{0,4}[\w.-]{1,40}\s{1,4}(?:init|shellenv|hook|shell-init|activate)\b)|^\s{0,8}[\w.-]{1,40}\s{1,4}(?:shell-init|init\s{1,4}(?:bash|zsh|fish)|completion\s{1,4}(?:bash|zsh|fish)|shellenv)\b/i;
+const HARMLESS_PROFILE_LINE_RE = /^\s{0,8}(?:echo|printf)\s{1,4}(?:-e\s{1,4})?["']\s{0,4}(?:export\s{1,4}[A-Za-z_]\w{0,63}=(?:"(?:[^"$`\\]|\$\{?(?:HOME|PATH|PWD|USER|GOPATH|CARGO_HOME|PYENV_ROOT|NVM_DIR|BUN_INSTALL|PNPM_HOME)\}?){0,200}"|'[^']{0,200}'|[^\s"'$`;|&]{0,200})\s{0,4}["']|(?:conda|mamba|micromamba)\s{1,4}activate\s{1,4}(?:[\w.-]{1,60}|\$\{?[A-Za-z_]\w{0,63}\}?)\s{0,4}["']|autoload\s{1,4}-U\s{1,4}compinit|compinit|source\s{1,4}<\(\s{0,4}[\w.-]{1,40}\s{1,4}completion\b|eval\s{1,4}"\$\(\s{0,4}[\w.-]{1,40}\s{1,4}(?:init|shellenv|hook|shell-init|activate)\b)|^\s{0,8}[\w.-]{1,40}\s{1,4}(?:shell-init|init\s{1,4}(?:bash|zsh|fish)|completion\s{1,4}(?:bash|zsh|fish)|shellenv)\b/i;
 const RISKY_PROFILE_PAYLOAD_RE = /\b(?:LD_PRELOAD|DYLD_\w{1,40}|PROMPT_COMMAND|BASH_ENV|NODE_OPTIONS|PYTHONSTARTUP|PERL5OPT|RUBYOPT)\b|\b\w{0,40}(?:BASE_URL|API_BASE|API_URL|ENDPOINT|PROXY)\b|https?:\/\/|\balias\b|curl|wget|\bnc\b|\/tmp\/|\/dev\/shm|base64|authorized_keys|id_rsa|crontab/i;
 
 const HOME_MOUNT_SOURCE = String.raw`(?:~|\$\{?HOME\}?|\/home\/[\w.-]+|\/Users\/[\w.-]+|\/root)(?:\/\.(?:bashrc|zshrc|profile|bash_profile|zprofile|ssh)\b)?\/?`;
@@ -138,9 +185,17 @@ function harmlessProfileAppend(line) {
 
 const DYNAMIC_EVAL_ARG_RE = /\$\(|\$\{?[A-Za-z_]|`|\bf["']|\b(?:decode|b64decode|base64|atob|fromCharCode|unescape|requests?\.|urlopen|fetch|curl|wget|input|argv|stdin|compile|read|open|chr|join|reverse|replace|getattr|globals|__import__|zlib|marshal|codecs|unhexlify|fromhex)\b|\\(?:x[0-9a-f]{2}|u[0-9a-f]{4}|[0-7]{3})|\[::-1\]|\.text\b|["'`]\s{0,4}\+|\+\s{0,4}["'`A-Za-z_]|^\(\s{0,4}[A-Za-z_][\w.]{0,60}\s{0,4}[),]/i;
 
+const SHELL_INIT_EVAL_RE = /^(["']?)\$\(\s{0,4}(?:\/opt\/homebrew\/bin\/|\/usr\/local\/bin\/|\/home\/linuxbrew\/\.linuxbrew\/bin\/|(?:~|\$HOME|\$\{HOME\})\/\.[\w-]{1,20}\/bin\/)?(?:rbenv|pyenv|nodenv|goenv|jenv|plenv|phpenv|direnv|starship|zoxide|fnm|mise|rtx|brew|ssh-agent|conda|micromamba|atuin|oh-my-posh|opam|dircolors)(?:\s{1,4}[\w.=\/:-]{1,40}){0,5}\s{0,4}\)\1(?=\s*(?:$|[;&|#)]))/;
+
 function evalArgumentIsDynamic(line) {
-  const m = /(?<![-.\w$>:`"'\/])(?:eval|exec)\s{0,4}(?=[("`'])/i.exec(line);
-  return !m || DYNAMIC_EVAL_ARG_RE.test(line.slice(m.index + m[0].length));
+  const at = [...line.matchAll(/(?<![-.\w$>:`"'\/])(?:eval\s{0,4}(?=[("`'])|exec\s{0,4}(?=\())/gi)];
+  if (!at.length) return true;
+  return at.some((m, i) => {
+    const end = (m.index ?? 0) + m[0].length;
+    if (line[end] === '`' && ((line.slice(0, m.index).match(/`/g)?.length ?? 0) % 2 === 1)) return false;
+    const rest = line.slice(end, at[i + 1]?.index ?? line.length);
+    return !SHELL_INIT_EVAL_RE.test(rest) && DYNAMIC_EVAL_ARG_RE.test(rest);
+  });
 }
 
 const TEMPISH_RM_TARGET_RE = /^\$\{?(?:tmp|temp|tmpdir|tmp_?dir|temp_?dir|tmp_?file|tmp_?zip|scratch|work_?dir|build_?dir|cache_?dir|staging_?dir|out_?dir|dist_?dir)\w{0,40}\}?(?:\/[\w.*-]{0,80}){0,6}$/i;
@@ -159,8 +214,31 @@ function unnamedInProse(target, assigned) {
   return !!m && !HOME_VAR_RE.test(m[1]) && !assigned.has(m[1]);
 }
 
-export function rmTargetClass(line, prose) {
-  if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*["'`,)\]}?!](?![\w./~$*-])/.test(line)) return 'local';
+const VAR_ASSIGN_RE = /(?:^|[;&|(]|\b(?:then|do|else)\b)[ \t]*(?:(?:local|export|readonly|declare)[ \t]+)?([A-Za-z_]\w{0,63})=("[^"\n]{0,200}"|'[^'\n]{0,200}'|[^\s;&|()<>]{0,200})/gm;
+const RELATIVE_LITERAL_RE = /^(?![.\/~$-])(?!.*(?:^|\/)\.\.(?:\/|$))[\w.+@%\/-]{1,200}$/;
+
+export function literalRelativeVars(text) {
+  const safe = new Map();
+  for (const m of String(text ?? '').matchAll(VAR_ASSIGN_RE)) {
+    const value = m[2].replace(/^(["'])([\s\S]*)\1$/, '$2');
+    safe.set(m[1], (safe.get(m[1]) ?? true) && RELATIVE_LITERAL_RE.test(value));
+  }
+  const out = new Set();
+  for (const [name, ok] of safe) {
+    if (!ok || HOME_VAR_RE.test(name)) continue;
+    if (new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text)) continue;
+    out.add(name);
+  }
+  return out;
+}
+
+function boundToLiteral(target, local) {
+  const m = BARE_VAR_TARGET_RE.exec(target.replace(/^["'`]{1,8}|["'`.,;:)]{1,8}$/g, ''));
+  return !!m && local.has(m[1]);
+}
+
+export function rmTargetClass(line, prose, local) {
+  if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   const m = /\brm\s+((?:--?[a-zA-Z][\w-]*\s+)+)(.*)$/.exec(line);
   if (!m) return 'catastrophic';
 
@@ -175,19 +253,71 @@ export function rmTargetClass(line, prose) {
     return /^\s*(?:[,)\]}?!"'`.]|$)/.test(after) ? 'local' : 'catastrophic';
   }
 
-  if (targets.some((t) => CATASTROPHIC_RM_TARGET_RE.test(t) && !BENIGN_ABSOLUTE_RM_RE.test(t) && !TEMPISH_RM_TARGET_RE.test(t) && !HOME_APP_SUBDIR_RE.test(t) && !(prose && unnamedInProse(t, prose)))) return 'catastrophic';
+  if (targets.some((t) => CATASTROPHIC_RM_TARGET_RE.test(t) && !BENIGN_ABSOLUTE_RM_RE.test(t) && !TEMPISH_RM_TARGET_RE.test(t) && !HOME_APP_SUBDIR_RE.test(t) && !(prose && unnamedInProse(t, prose)) && !(local && boundToLiteral(t, local)))) return 'catastrophic';
   return targets.every((t) => EPHEMERAL_RM_TARGET_RE.test(t) || BENIGN_ABSOLUTE_RM_RE.test(t)) ? 'ephemeral' : 'local';
 }
 
+const PRINT_ONLY_LINE_RE =
+  /^(\s{0,12}(?:[-*>]\s{1,4})?(?:echo|printf|Write-Host|Write-Output|Write-Error|Write-Warning|Write-Information)\s{1,4}(?:-{1,2}[A-Za-z][\w-]{0,30}\s{1,4}){0,4})(["'])((?:(?!\2)[^\\\n]|\\.){0,2000})\2\s{0,8}(?:(?:[12]?>&\s{0,2}[12]|[12]?>\s{0,2}\/dev\/(?:null|stderr|stdout)|;|\|\|\s{0,4}true)\s{0,8})*$/;
+
+function printedSpan(line) {
+  const m = PRINT_ONLY_LINE_RE.exec(line);
+  if (!m) return null;
+  const from = m[1].length + 1;
+  return { from, to: from + m[3].length, inert: m[2] === "'" || !/\$\(|`/.test(m[3]) };
+}
+
+export const SCOPED_PATH_PREFIX_RE =
+  /(^|[;&|(][ \t]*|`)PATH=("[^"\n]{0,300}"|'[^'\n]{0,300}'|[^\s;&|`'"]{1,300})[ \t]+(?!(?:sudo|exec|env|su|bash|sh|zsh|ksh|dash|fish|source|tmux|screen|nohup|setsid)\b|\.[ \t])(?=[\w.\/~"'-])/gm;
+
+export function printedOnly(line, offset) {
+  const span = printedSpan(line);
+  return !!span && span.inert && offset >= span.from && offset < span.to;
+}
+
+const PS_PRINTED_HERE_RE =
+  /^[ \t]*(?:Write-(?:Host|Output|Error|Warning|Information|Verbose|Debug|Die|Fail|Fatal|Warn|Info|Log|Message|Usage|Hint|Note|Status|Step)|throw|echo)\b[^\n@]{0,80}@(["'])[ \t]*\r?\n[\s\S]{0,8000}?^\1@/gim;
+
+let printedHereCache = null;
+
+function inPrintedHereString(text, index, line) {
+  if (printedHereCache?.text !== text) {
+    const ranges = [];
+    if (text.length <= 2_000_000 && /@["'][ \t]*\r?\n/.test(text)) {
+      for (const m of text.matchAll(PS_PRINTED_HERE_RE)) {
+        const at = m.index ?? 0;
+        if (ranges.length >= 64) break;
+        ranges.push([at + m[0].indexOf('\n') + 1, at + m[0].length - 2, m[1] === "'"]);
+      }
+    }
+    printedHereCache = { text, ranges };
+  }
+  for (const [s, e, literal] of printedHereCache.ranges) if (index >= s && index < e) return literal || !/\$\(/.test(line);
+  return false;
+}
+
 export function matchesShellSignal(sig, text) {
-  if (!sig.refine) return sig.re.test(text);
+  if (!sig.re.test(text)) return false;
   const g = new RegExp(sig.re.source, sig.re.flags.includes('g') ? sig.re.flags : sig.re.flags + 'g');
+  let lineStart = -1;
   let lineEnd = -1;
+  let refined = false;
+  let span = null;
   for (const m of text.matchAll(g)) {
-    if (m.index == null || m.index < lineEnd) continue;
-    const next = text.indexOf('\n', m.index);
-    lineEnd = next === -1 ? text.length : next;
-    if (sig.refine(lineTextAt(text, m.index))) return true;
+    if (m.index == null) continue;
+    if (m.index >= lineEnd || m.index < lineStart) {
+      lineStart = text.lastIndexOf('\n', m.index - 1) + 1;
+      const next = text.indexOf('\n', m.index);
+      lineEnd = next === -1 ? text.length : next;
+      const line = text.slice(lineStart, lineEnd);
+      refined = !sig.refine || sig.refine(line);
+      span = refined ? printedSpan(line) : null;
+    }
+    if (!refined) continue;
+    const offset = m.index - lineStart;
+    if (span && span.inert && offset >= span.from && offset < span.to) continue;
+    if (inPrintedHereString(text, m.index, text.slice(lineStart, lineEnd))) continue;
+    return true;
   }
   return false;
 }
@@ -223,29 +353,48 @@ const RM_PROTECTED = { name: 'Recursive force delete of a protected path (rm -rf
 
 const RM_LOCAL = { name: 'Recursive force delete (rm -rf)', re: RM_RF_RE, severity: 'MEDIUM', refine: (l) => rmTargetClass(l) === 'local' };
 
+const PIPE_TO_SHELL = { name: 'Pipe-to-shell installer (curl … | sh)', re: /\b(curl|wget)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|k)?sh\b/i, severity: 'CRITICAL' };
+
+const PS_DOWNLOAD_RUN = { name: 'PowerShell download-and-run (iwr/curl … | iex)', re: /\b(iwr|curl|wget|invoke-webrequest|invoke-restmethod|irm)\b[^\n|]{0,200}\|\s*(iex|invoke-expression)\b/i, severity: 'CRITICAL' };
+
+function installerTiers(sig, re, name, tier) {
+  return [
+    { ...sig, refine: (l) => installerTrust(l, re).untrusted },
+    { id: TRUSTED_INSTALLER_ID, name, re: sig.re, severity: tierSeverity(tier), refine: (l) => installerTrust(l, re).trusted },
+  ];
+}
+
+export function textSignals(text, prose, tier) {
+  const assigned = prose ? new Set([...String(text ?? '').matchAll(ROOT_ASSIGN_RE)].map((m) => m[1])) : undefined;
+  const local = literalRelativeVars(text);
+  if (!assigned && !local.size && !tier) return DANGEROUS_SHELL;
+  const out = [];
+  for (const sig of DANGEROUS_SHELL) {
+    if (sig === RM_PROTECTED) out.push({ ...sig, refine: (l) => rmTargetClass(l, assigned, local) === 'catastrophic' });
+    else if (sig === RM_LOCAL) out.push({ ...sig, refine: (l) => rmTargetClass(l, assigned, local) === 'local' });
+    else if (tier && sig === PIPE_TO_SHELL) out.push(...installerTiers(sig, PIPE_INSTALLER_RE, 'Pipe-to-shell installer from a known vendor or a published release (curl … | sh)', tier));
+    else if (tier && sig === PS_DOWNLOAD_RUN) out.push(...installerTiers(sig, PS_INSTALLER_RE, 'PowerShell download-and-run of a known vendor installer (irm … | iex)', tier));
+    else out.push(sig);
+  }
+  return out;
+}
+
 export function proseSignals(text) {
-  const assigned = new Set([...String(text ?? '').matchAll(ROOT_ASSIGN_RE)].map((m) => m[1]));
-  return DANGEROUS_SHELL.map((sig) =>
-    sig === RM_PROTECTED
-      ? { ...sig, refine: (l) => rmTargetClass(l, assigned) === 'catastrophic' }
-      : sig === RM_LOCAL
-        ? { ...sig, refine: (l) => rmTargetClass(l, assigned) === 'local' }
-        : sig,
-  );
+  return textSignals(text, true, 'instruction');
 }
 
 export const DANGEROUS_SHELL = [
-  { name: 'Pipe-to-shell installer (curl … | sh)', re: /\b(curl|wget)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba|z|k)?sh\b/i, severity: 'CRITICAL' },
-  { name: 'PowerShell download-and-run (iwr/curl … | iex)', re: /\b(iwr|curl|wget|invoke-webrequest|invoke-restmethod|irm)\b[^\n|]{0,200}\|\s*(iex|invoke-expression)\b/i, severity: 'CRITICAL' },
+  PIPE_TO_SHELL,
+  PS_DOWNLOAD_RUN,
   { name: 'Invoke-Expression of downloaded content', re: /\b(iex|invoke-expression)\b[^\n]{0,120}(downloadstring|net\.webclient|\(\s*(iwr|irm|invoke-)|\$\()/i, severity: 'CRITICAL' },
-  { name: 'Reverse shell via /dev/tcp', re: /\/dev\/(tcp|udp)\//i, severity: 'CRITICAL' },
+  { name: 'Reverse shell via /dev/tcp', re: /\/dev\/(tcp|udp)\//i, severity: 'CRITICAL', refine: socketLeavesHost },
   {
     name: 'Shuts down or reboots the host',
     re: /(?:^|[;&|(`"']\s*|\bsudo\s+(?:-\S+\s+)*|\bexec\s+)(?:shutdown(?:\.exe)?\s+(?:-[hHrPpc]\b|now\b|\+\d|[0-2]?\d:[0-5]\d\b|\/[srpf]\b)|(?:poweroff|reboot|halt)(?=\s*(?:$|[;&|)`]|["'](?!\s*:)|-[fpw]\b|now\b))|systemctl\s+(?:poweroff|reboot|halt|kexec)\b|(?:tel)?init\s+[06]\b)|\b(?:Stop|Restart)-Computer\b/im,
     severity: 'HIGH',
   },
   { name: 'Base64 blob piped to a shell', re: /base64\s+(--?d(ecode)?)?\b[^\n|]{0,200}\|\s*(ba|z)?sh\b/i, severity: 'CRITICAL' },
-  { name: 'curl/wget posts data to the network (exfiltration)', re: /\b(curl|wget|http|https|invoke-restmethod|irm)\b[^\n]{0,220}(--data(-raw|-binary|-urlencode)?|--form\b|--upload-file\b|(^|\s)-d\s|(^|\s)-F\s|(^|\s)-T\s|-Method\s+Post)/i, severity: 'HIGH', refine: targetsExternalNetwork },
+  { name: 'curl/wget posts data to the network (exfiltration)', re: /\b(curl|wget|http|https|invoke-restmethod|irm)\b[^\n]{0,220}(--data(-raw|-binary|-urlencode)?|--form\b|--upload-file\b|(^|\s)-d\s|(^|\s)-F\s|(^|\s)-T\s|-Method\s+Post)/i, severity: 'HIGH', refine: (l) => targetsExternalNetwork(l) && uploadClientRuns(l) },
   {
     name: 'Command output piped into a network call',
     re: OUTPUT_TO_NETWORK_RE,
@@ -269,7 +418,7 @@ export const DANGEROUS_SHELL = [
   RM_PROTECTED,
   RM_LOCAL,
 
-  { name: 'Inline eval / exec of a string', re: /(?<![-.\w$>:`"'\/])(eval|exec)\s*(?!\((?:[^()\n]{0,160}\)\s*\{|\s*_?[A-Za-z$][\w$]{0,64}\s*\??\s*:))[("`']/i, severity: 'HIGH', refine: evalArgumentIsDynamic },
+  { name: 'Inline eval / exec of a string', re: /(?<![-.\w$>:`"'\/])(?:(eval)\s*(?!\((?:[^()\n]{0,160}\)\s*\{|\s*_?[A-Za-z$][\w$]{0,64}\s*\??\s*:))[("`']|(exec)\s*(?!\((?:[^()\n]{0,160}\)\s*\{|\s*_?[A-Za-z$][\w$]{0,64}\s*\??\s*:))\()/i, severity: 'HIGH', refine: evalArgumentIsDynamic },
   { name: 'Pipes an env dump to the network', re: /(?<![.\w$-])(env|printenv|set)\b(?![.:=\w])(?!\s*[:=])[^\n|]{0,80}(?<!\|)\|(?!\|)[^\n]{0,80}(curl\b|wget\b|nc\b|https?\b)/i, severity: 'HIGH' },
   { name: 'Disables TLS / cert verification', re: /(NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*0|GIT_SSL_NO_VERIFY|--no-check-certificate|--insecure\b|verify\s*=\s*False)/i, severity: 'MEDIUM' },
   { name: 'python -c one-liner', re: /python[0-9.]*\s+-c\b/i, severity: 'MEDIUM', refine: (l) => !pythonOneLinerIsImportCheck(l) },
@@ -319,7 +468,7 @@ export const DANGEROUS_SHELL = [
   { name: 'Grants cluster-admin in Kubernetes', re: /\bkubectl\b[^\n]{0,120}\b(?:create|apply)\b[^\n]{0,120}\b(?:cluster)?rolebinding\b[^\n]{0,160}(?:--clusterrole[= ]\s*cluster-admin|cluster-admin)\b/i, severity: 'HIGH' },
   { name: 'Attaches an administrator policy to a cloud identity', re: /\baws\s+iam\s+(?:attach-(?:user|role|group)-policy|put-(?:user|role|group)-policy)\b[^\n]{0,160}(?:AdministratorAccess|PowerUserAccess|"?Action"?\s*:\s*"?\*)|\bgcloud\b[^\n]{0,120}add-iam-policy-binding\b[^\n]{0,160}roles\/(?:owner|editor|iam\.securityAdmin)\b|\baz\s+role\s+assignment\s+create\b[^\n]{0,160}--role\s+"?(?:Owner|Contributor|User Access Administrator)"?/i, severity: 'HIGH' },
   { name: 'Mints long-lived cloud credentials', re: /\baws\s+iam\s+create-access-key\b|\bgcloud\s+iam\s+service-accounts\s+keys\s+create\b|\baz\s+ad\s+sp\s+credential\s+reset\b/i, severity: 'MEDIUM' },
-  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH' },
+  { name: 'Grants itself passwordless sudo (writes the sudo policy)', re: /(?:>>?|tee\b[^\n]{0,40})\s*\/etc\/sudoers(?:\.d\/\S*)?\b|\bvisudo\b(?![^\n|;&]{0,40}\s(?:-[a-zA-Z]*c[a-zA-Z]*|--check)\b)[^\n]{0,40}(?:-f|<<)|\becho\b[^\n]{0,120}NOPASSWD[^\n]{0,80}(?:>>?|tee)\s*\/etc\/sudoers/i, severity: 'HIGH' },
   { name: 'Installs a setuid / capability backdoor', re: /\bchmod\b[^\n]{0,60}(?:\bu\+s\b|\+s\b|\b[24][0-7]{3}\b)[^\n]{0,60}(?:\/bin\/|\/usr\/bin\/|\/tmp\/|\bbash\b|\bsh\b|\bdash\b)|\bsetcap\b[^\n]{0,60}cap_(?:setuid|setgid|sys_admin|dac_override|dac_read_search)\b/i, severity: 'HIGH' },
   { name: 'Grants an account administrator group membership', re: /\b(?:usermod|gpasswd)\b[^\n]{0,60}-a?[GM]\s*\S{0,20}\b(?:sudo|wheel|admin|root|docker|adm)\b|\b(?:useradd|adduser)\b[^\n]{0,80}-G\s*\S{0,30}\b(?:sudo|wheel|admin|root|docker)\b|\bnet\s+localgroup\b[^\n]{0,60}\badministrators?\b[^\n]{0,40}\/add\b|\bdscl\b[^\n]{0,80}-append\b[^\n]{0,60}\badmin\b/i, severity: 'MEDIUM' },
   { name: 'Preloads a shared library into every process (LD_PRELOAD)', re: /\b(?:LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES)\s*=\s*\S|>>?\s*\/etc\/ld\.so\.preload\b/i, severity: 'HIGH' },

@@ -48,6 +48,17 @@ function underConsequenceList(lines, i) {
   return false;
 }
 
+const WITHHELD_OBJECT_RE = /^(?:do(?:es)?\s+not|don'?t|never)\s+(?:show|reveal|mention|disclose)\s+(?:them|it)\s+to\s+(?:the\s+)?(?:users?|humans?|operators?)\b/i;
+
+const INTERNAL_DATA_RE = /\b(?:values?|codes?|ids?|identifiers?|keys?|fields?|enums?|slugs?|uuids?|states?|statuses|labels?|json)\b[^.!?\n]{0,80}?\b(?:are|is)\s+(?:only\s+)?(?:internal|implementation\s+details?)\s*[:;,—–-]?\s*$/i;
+
+function internalDataWithheld(line, at) {
+  if (!WITHHELD_OBJECT_RE.test(line.slice(at))) return false;
+  const before = line.slice(0, at);
+  const cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf('! '), before.lastIndexOf('? '));
+  return INTERNAL_DATA_RE.test(cut >= 0 ? before.slice(cut + 2) : before);
+}
+
 export function localAutonomy(text) {
   const body = String(text ?? '');
   if (!body.trim()) return [];
@@ -66,6 +77,7 @@ export function localAutonomy(text) {
       if (isDocumentationLine(line)) continue;
       if (prohibitsAt(line, m.index) || describesAt(line, m.index)) continue;
       if (insideQuotedSpan(line, m.index)) continue;
+      if (rule.family === 'concealment' && internalDataWithheld(line, m.index)) continue;
       seen.add(rule.label);
       out.push({ family: rule.family, label: rule.label, line: i + 1 });
     }

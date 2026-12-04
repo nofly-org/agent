@@ -1,6 +1,6 @@
 import {
-  ACTOR_GATE_RE, MODEL_SECRET_RE, PERMISSION_CHECK_ACTION_RE, PRIVILEGED_UNTRUSTED_TRIGGERS,
-  UNPRIVILEGED_UNTRUSTED_TRIGGERS, UNTRUSTED_CHECKOUT_RE, UNTRUSTED_CHECKOUT_RUN_RE, ciWorkflowModel, untrustedRefs, writerRefs,
+  MODEL_SECRET_RE, PERMISSION_CHECK_ACTION_RE, PRIVILEGED_UNTRUSTED_TRIGGERS,
+  UNPRIVILEGED_UNTRUSTED_TRIGGERS, checkScope, ciWorkflowModel, commenterSignal, gateScope, launderedRefs, prCheckout, untrustedRefs, writerRefs,
 
 } from './ci-workflow.mjs';
 import { locate } from './agentic-shim.mjs';
@@ -38,12 +38,27 @@ function jobOf(wf            , step        )        {
   return wf.jobs.find((j) => j.id === step.job) ;
 }
 
-function whoCanFire(wf            , step        )                                                      {
-  const job = jobOf(wf, step);
-  const gate = [job.if, step.if].find((c) => has(c, ACTOR_GATE_RE));
-  if (gate) return { who: 'writers', why: `gated by \`if: ${gate.slice(0, 120)}\`` };
-  const earlier = job.steps.filter((s) => s.index < step.index);
-  if (earlier.some((s) => has(s.uses, PERMISSION_CHECK_ACTION_RE))) return { who: 'writers', why: 'a permission-check step runs first' };
+const COMMENT_TRIGGERS = new Set(['issue_comment', 'discussion_comment']);
+
+function whoCanFire(ctx          , step        )        {
+  const job = jobOf(ctx.wf, step);
+  const conds = [job.if, step.if].filter((c)              => !!c).map((c) => ({ c, scope: gateScope(c) }));
+  const full = conds.find((x) => x.scope === 'all');
+  if (full) return { who: 'writers', why: `gated by \`if: ${full.c.slice(0, 120)}\`` };
+  const checks = job.steps.filter((s) => s.index < step.index && has(s.uses, PERMISSION_CHECK_ACTION_RE));
+  if (checks.some((s) => checkScope(s) === 'all')) return { who: 'writers', why: 'a permission-check step runs first' };
+  const commenter = conds.find((x) => x.scope === 'commenter');
+  if (!commenter && !checks.length) return productCheck(step);
+  if (!ctx.privileged.some((t) => COMMENT_TRIGGERS.has(t))) {
+    return { who: 'writers', why: commenter ? `gated by \`if: ${commenter.c.slice(0, 120)}\`` : 'a permission-check step runs first' };
+  }
+  const own = productCheck(step);
+  if (own.who === 'writers') return own;
+  const gate = commenter ? `\`${commenterSignal(commenter.c) ?? `if: ${commenter.c.slice(0, 120)}`}\`` : `a permission check of the commenter (step ${checks[0].index + 1})`;
+  return { who: 'commenters', why: `gated on who comments (${gate}), which vets the person asking for the run, not the person who opened the issue or pull request it then reads` };
+}
+
+function productCheck(step        )        {
   const w = step.with;
   if (step.ai?.product === 'claude-code-action') {
     const open = (w.allowed_non_write_users ?? '').trim();
@@ -142,7 +157,12 @@ function storedToken(step        )                                         {
   return null;
 }
 
-const reachedByOutsiders = (ctx          , step        ) => ctx.privileged.length > 0 || untrustedRefs(step.inputText).length > 0;
+function outsiderRefs(ctx          , step        )                                              {
+  const laundered = launderedRefs(ctx.wf, step, step.inputText);
+  return { exprs: uniq([...untrustedRefs(step.inputText), ...laundered.map((l) => l.expr)]).slice(0, 20), laundered };
+}
+
+const reachedByOutsiders = (ctx          , step        ) => ctx.privileged.length > 0 || outsiderRefs(ctx, step).exprs.length > 0;
 
 function narrowToken(wf            , step        )          {
   if (tokenInputs(step).some(([, v]) => !BUILT_IN_TOKEN_RE.test(v))) return false;
@@ -155,17 +175,21 @@ function narrowToken(wf            , step        )          {
 function triggerFindings(ctx          , step        )                    {
   const { a, privileged } = ctx;
   if (!privileged.length || step.ai?.kind === 'model') return [];
-  const fire = whoCanFire(ctx.wf, step);
+  const fire = whoCanFire(ctx, step);
   if (fire.who === 'writers') return [];
   const flags = unattended(step);
   const cap = capabilityOf(step);
   const narrow = narrowToken(ctx.wf, step);
-  const sev = flags.some((f) => f.severity === 'HIGH') && fire.who === 'open' ? 'CRITICAL'
-    : fire.who === 'open' && cap.level === 'default' && !narrow ? 'HIGH' : 'MEDIUM';
+  const sev = fire.who === 'commenters' ? (flags.some((f) => f.severity === 'HIGH') ? 'HIGH' : cap.level === 'restricted' ? 'LOW' : 'MEDIUM')
+    : flags.some((f) => f.severity === 'HIGH') && fire.who === 'open' ? 'CRITICAL'
+      : fire.who === 'open' && cap.level === 'default' && !narrow ? 'HIGH' : 'MEDIUM';
+  const name = step.id ?? step.ai .product;
   return [{
     class: 'PROMPT_INJECTION',
     severity: sev,
-    title: `Agent step "${step.id ?? step.ai .product}" in "${a.name}" can be summoned by ${fire.who === 'open' ? 'anyone' : 'named non-writers'} on ${privileged.join(', ')}`,
+    title: fire.who === 'commenters'
+      ? `Agent step "${name}" in "${a.name}" is summoned by a vetted commenter but reads issue and pull-request text anyone can write on ${privileged.join(', ')}`
+      : `Agent step "${name}" in "${a.name}" can be summoned by ${fire.who === 'open' ? 'anyone' : 'named non-writers'} on ${privileged.join(', ')}`,
     detail:
       `${fire.why}. ${privileged.join(', ')} runs in the base repository with its secrets and a write-capable token, and the agent reads the triggering issue, comment or PR itself - so whoever can open one writes part of its instructions, with no \`\${{ }}\` needed in the prompt.` +
       (flags.length
@@ -181,10 +205,11 @@ function triggerFindings(ctx          , step        )                    {
 
 function interpolationFindings(ctx          , step        )                    {
   const { a, privileged, forkOnly } = ctx;
-  const untrusted = untrustedRefs(step.inputText);
+  const { exprs: untrusted, laundered } = outsiderRefs(ctx, step);
   const writer = writerRefs(step.inputText);
   if (!untrusted.length && !writer.length) return [];
   const exprs = untrusted.length ? untrusted : writer;
+  const carried = laundered.find((l) => exprs.slice(0, 4).includes(l.expr));
 
   const narrow = capabilityOf(step).level === 'restricted' && !unattended(step).length;
   const sev                              = !untrusted.length ? 'LOW' : privileged.length ? (narrow ? 'MEDIUM' : 'HIGH') : forkOnly.length ? 'MEDIUM' : 'LOW';
@@ -195,6 +220,7 @@ function interpolationFindings(ctx          , step        )                    {
     title: `Workflow "${a.name}" feeds ${untrusted.length ? 'attacker-controllable' : 'dispatcher-supplied'} text to agent step "${step.id ?? step.ai .product}"${onEnv ? ' through an environment variable' : ''}`,
     detail:
       `${exprs.slice(0, 4).join(', ')} reach${exprs.length === 1 ? 'es' : ''} the agent${onEnv ? ' through an environment variable' : ''}` +
+      (carried ? ` (${carried.via} carries ${carried.taint.what}, set by ${carried.from})` : '') +
       (privileged.length && untrusted.length ? `, on ${privileged.join(', ')} - a trigger that carries repository secrets and a write-scoped token` : '') +
       '. An environment variable stops SHELL injection; it does not stop PROMPT injection - the agent still reads the text as part of its task, and anyone who can write it can write instructions.',
     remediationText:
@@ -207,7 +233,7 @@ function interpolationFindings(ctx          , step        )                    {
 function bypassFindings(ctx          , step        )                    {
   const flags = unattended(step);
   if (!flags.length) return [];
-  const exposed = ctx.privileged.length > 0 || untrustedRefs(step.inputText).length > 0;
+  const exposed = reachedByOutsiders(ctx, step);
   const top = flags.find((f) => f.severity === 'HIGH') ?? flags[0];
   return [{
     class: 'INSECURE_CONFIG',
@@ -232,23 +258,21 @@ function checkoutFindings(ctx          , step        )                    {
   const triggers = ctx.wf.triggers.filter((t) => t === 'pull_request_target' || t === 'workflow_run' || t === 'issue_comment');
   if (!triggers.length) return [];
   const job = jobOf(ctx.wf, step);
-  const checkout = job.steps.find((s) => s.index < step.index && (
-    (has(s.uses, /^actions\/checkout\b/i) && has(s.with.ref ?? '', UNTRUSTED_CHECKOUT_RE)) ||
-    has(s.run, UNTRUSTED_CHECKOUT_RUN_RE)
-  ));
+  const checkout = job.steps.find((s) => s.index < step.index && prCheckout(ctx.wf, s));
   if (!checkout) return [];
+  const pointed = prCheckout(ctx.wf, checkout)?.pointed ?? null;
   const trusted = /gemini/i.test(step.ai?.product ?? '') && /^['"]?(?:true|1)['"]?$/i.test((step.scopeEnv.GEMINI_TRUST_WORKSPACE ?? '').trim());
   return [{
     class: 'PROMPT_INJECTION',
     severity: 'CRITICAL',
     title: `Workflow "${ctx.a.name}" runs an agent on a pull request's own code with base-repo secrets`,
     detail:
-      `On ${triggers.join(', ')}, step ${checkout.index + 1} checks out the PR head before agent step "${step.id ?? step.ai .product}". The agent then loads that tree's CLAUDE.md / AGENTS.md / .cursor rules, .mcp.json servers and settings as its own configuration - all authored by whoever opened the PR - while holding the base repository's secrets and write token.` +
+      `On ${triggers.join(', ')}, step ${checkout.index + 1} checks out the PR head${pointed ? ` (${pointed.expr}, which carries ${pointed.taint.what}, set by ${pointed.from})` : ''} before agent step "${step.id ?? step.ai .product}". The agent then loads that tree's CLAUDE.md / AGENTS.md / .cursor rules, .mcp.json servers and settings as its own configuration - all authored by whoever opened the PR - while holding the base repository's secrets and write token.` +
       (trusted ? ' `GEMINI_TRUST_WORKSPACE: true` also tells Gemini CLI to trust that tree, so its `.gemini/` settings and `.env` load before the sandbox starts - the setting Google says is only for trusted input.' : ''),
     remediationText:
       'Run agents that must see PR code on `pull_request` (fork: no secrets), or check the PR out into a subdirectory the agent does not treat as its project root, with project instruction files, MCP config and hooks disabled.',
     remediationTier: 1,
-    evidence: { triggers, checkoutStep: checkout.index + 1, step: step.id, path: ctx.a.path, ...locate(checkout.with.ref ?? 'gh pr checkout', ctx.a.content) },
+    evidence: { triggers, checkoutStep: checkout.index + 1, step: step.id, path: ctx.a.path, ...locate(checkout.with.ref ?? pointed?.expr ?? 'gh pr checkout', ctx.a.content) },
   }];
 }
 
@@ -300,7 +324,7 @@ function reachFindings(ctx          , step        )                    {
   const holders = [...Object.entries(step.scopeEnv), ...Object.entries(step.with)].filter(([k]) => !isModelAuthInput(k) && !GH_TOKEN_KEY_RE.test(k)).map(([, v]) => v);
   const secrets = uniq(matchesOf(holders.join('\n'), /\$\{\{\s*secrets\.([\w-]+)\s*\}\}/g).map((m) => /secrets\.([\w-]+)/.exec(m) [1]))
     .filter((s) => !MODEL_SECRET_RE.test(s));
-  if (secrets.length && (ctx.privileged.length || untrustedRefs(step.inputText).length > 0)) {
+  if (secrets.length && reachedByOutsiders(ctx, step)) {
     out.push({
       class: 'TOXIC_FLOW',
       severity: 'HIGH',

@@ -39,10 +39,7 @@ function skipReason(entry) {
   return null;
 }
 
-/**
- * The screening flag inside a wrapped launch line, set or replaced.
- * ⚠ It sits BEFORE `--`: everything after it is the real server's command.
- */
+
 function withScreen(args, screen) {
   const separator = args.indexOf('--');
   const head = separator === -1 ? args.slice() : args.slice(0, separator);

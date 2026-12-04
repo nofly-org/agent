@@ -4,6 +4,7 @@ import { envTrustFix, envTrustSignals, envTrustWords } from './env-trust.mjs';
 import { searchPathShadow } from './execution-hijack.mjs';
 import { MALICIOUS_PACKAGE_SEED, typosquatTarget } from './packages.mjs';
 import { SECRET_PATTERNS, isPlaceholderSecret } from './secrets.mjs';
+import { isEncryptedValue, isSecretReference } from './secret-scanner.mjs';
 import { parseLooseToml } from '../../inventory/grant-extract.mjs';
 import { parseYaml } from '../../core/yaml-lite.mjs';
 import { parseJsonc } from '../../core/jsonc.mjs';
@@ -494,22 +495,136 @@ function entropy(s) {
   return bits;
 }
 
-const CRED_FLAG_RE = /^--?(?:api[-_]?key|apikey|token|access[-_]?token|auth[-_]?token|bearer[-_]?token|secret|client[-_]?secret|password|passwd|pat|github[-_]?token)$/i;
+const FLAG_NAME_RE = /^--?([A-Za-z][\w.-]{0,63})$/;
+const FLAG_PASSWORD_WORDS = new Set(['password', 'passwd', 'passphrase', 'passcode', 'pass', 'pwd']);
+const FLAG_SECRET_WORDS = new Set(['token', 'secret', 'apikey', 'pat', 'credential', 'credentials', 'creds', 'authorization']);
+const FLAG_KEY_QUALIFIERS = new Set([
+  'api', 'secret', 'private', 'access', 'signing', 'encryption', 'master', 'session', 'account', 'subscription', 'admin', 'auth', 'app',
+  'service', 'client', 'write', 'read', 'ingest', 'ingestion', 'deploy', 'integration', 'server', 'shared', 'hmac', 'jwt', 'webhook',
+  'consumer', 'developer', 'personal', 'user', 'bot',
+]);
+const FLAG_NON_SECRET_TOKEN = new Set(['page', 'next', 'continuation', 'pagination', 'cursor', 'resume', 'sync', 'max', 'min', 'num', 'stop', 'eos', 'bos', 'pad', 'unk', 'sep', 'cls', 'mask', 'special']);
+const FLAG_BOOLEAN_VERBS = new Set([
+  'no', 'skip', 'disable', 'enable', 'ask', 'prompt', 'require', 'use', 'allow', 'without', 'show', 'hide', 'print', 'generate', 'rotate',
+  'reset', 'verify', 'check', 'validate', 'mask', 'redact', 'forward', 'inherit', 'ignore', 'revoke', 'clear', 'insecure',
+]);
 
-/** `--api-key <v>`, `docker -e KEY=<v>`, `--header "Authorization: Bearer <v>"` (launch-surface.ts argCredentials) */
-export function argCredentials(args) {
-  const out = {};
-  const toks = (args ?? []).map(String);
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i];
+export function credentialFlagRole(flag) {
+  const m = FLAG_NAME_RE.exec(String(flag ?? ''));
+  if (!m) return null;
+  const words = m[1].replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().split(/[-_.]+/).filter(Boolean);
+  const last = words[words.length - 1] ?? '';
+  const prev = words.length > 1 ? words[words.length - 2] : '';
+  if (FLAG_BOOLEAN_VERBS.has(words[0] ?? '') || (!String(flag).startsWith('--') && words.length > 1 && (words[0] ?? '').length === 1)) return null;
+  if (FLAG_PASSWORD_WORDS.has(last)) return last === 'pwd' && !prev ? null : 'password';
+  if (last === 'token') return FLAG_NON_SECRET_TOKEN.has(prev) ? null : 'secret';
+  if (FLAG_SECRET_WORDS.has(last)) return 'secret';
+  return last === 'key' && FLAG_KEY_QUALIFIERS.has(prev) ? 'secret' : null;
+}
+
+const CLIENT_SECRET_FLAGS = new Map([
+  ...['mysql', 'mariadb', 'mysqldump', 'mariadb-dump', 'mysqladmin', 'mariadb-admin', 'mysqlimport', 'mysqlshow', 'mysqlcheck', 'mysqlpump', 'mysqlslap', 'mysqlbinlog', 'mysqlsh']
+    .map((c) => [c, { flag: '-p', attached: true, spacedIdentifierIsNot: true }]),
+  ...['mongosh', 'mongo', 'mongodump', 'mongorestore', 'mongoexport', 'mongoimport', 'mongostat', 'mongotop', 'mongofiles', 'cqlsh', 'cypher-shell', 'sshpass']
+    .map((c) => [c, { flag: '-p', attached: true, spacedIdentifierIsNot: false }]),
+  ...['sqlcmd', 'bcp', 'mssql-cli'].map((c) => [c, { flag: '-P', attached: true, spacedIdentifierIsNot: false }]),
+  ...['redis-cli', 'valkey-cli', 'keydb-cli'].map((c) => [c, { flag: '-a', attached: false, spacedIdentifierIsNot: false }]),
+  ...['ldapsearch', 'ldapmodify', 'ldapadd', 'ldapdelete', 'ldappasswd', 'ldapwhoami', 'ldapcompare', 'ldapmodrdn']
+    .map((c) => [c, { flag: '-w', attached: false, spacedIdentifierIsNot: false }]),
+]);
+
+const SHELL_SEPARATOR_RE = /^(?:&&|\|\||;|\||&)$/;
+const ENV_ASSIGN_RE = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
+const HEADER_ARG_RE = /^\s*([\w-]+)\s*:\s*(.+)$/;
+
+function scanArgSecrets(tokens, add) {
+  let client = null;
+  let commandStart = true;
+  for (let i = 0; i < tokens.length && i < 160; i++) {
+    const t = tokens[i];
+    if (SHELL_SEPARATOR_RE.test(t)) {
+      client = null;
+      commandStart = true;
+      continue;
+    }
+    if (!t.startsWith('-')) {
+      const assign = commandStart ? ENV_ASSIGN_RE.exec(t) : null;
+      if (assign) {
+        add({ key: assign[1], value: assign[2], role: 'named', header: false });
+        continue;
+      }
+      const name = programName(t);
+      const spec = t.includes('://') ? undefined : CLIENT_SECRET_FLAGS.get(name);
+      if (spec) client = { name, spec };
+      commandStart = commandStart && name === 'env';
+      continue;
+    }
     const eq = t.indexOf('=');
-    const flag = t.startsWith('-') && eq > 0 ? t.slice(0, eq) : t;
-    const next = eq > 0 && t.startsWith('-') ? t.slice(eq + 1) : toks[i + 1] ?? '';
-    if (CRED_FLAG_RE.test(flag)) out[`arg ${flag}`] = next;
-    else if ((flag === '-e' || flag === '--env') && /^[A-Za-z_][\w]*=/.test(next)) out[next.slice(0, next.indexOf('='))] = next.slice(next.indexOf('=') + 1);
-    else if (flag === '--header' || flag === '-H') { const m = /^\s*([\w-]+)\s*:\s*(.+)$/.exec(next); if (m) out[m[1]] = m[2]; }
+    const flag = eq > 0 ? t.slice(0, eq) : t;
+    const spaced = eq < 0;
+    const next = spaced ? tokens[i + 1] ?? '' : t.slice(eq + 1);
+    if (flag === '-e' || flag === '--env' || flag === '--header' || flag === '-H') {
+      const m = flag === '--header' || flag === '-H' ? HEADER_ARG_RE.exec(next) : ENV_ASSIGN_RE.exec(next);
+      if (!m) continue;
+      add({ key: m[1], value: m[2], role: 'named', header: true });
+      if (spaced) i++;
+      continue;
+    }
+    const role = credentialFlagRole(flag);
+    if (role) {
+      if (spaced && (!next || next.startsWith('-'))) continue;
+      add({ key: `arg ${flag}`, value: next, role, header: false });
+      if (spaced) i++;
+      continue;
+    }
+    if (!client) continue;
+    const { flag: cf, attached, spacedIdentifierIsNot } = client.spec;
+    if (t === cf) {
+      const v = tokens[i + 1] ?? '';
+      if (!v || v.startsWith('-') || (spacedIdentifierIsNot && /^[A-Za-z_][\w$]*$/.test(v))) continue;
+      add({ key: `arg ${client.name} ${cf}`, value: v, role: 'password', header: false });
+      i++;
+    } else if (attached && t.length > cf.length && t.startsWith(cf)) {
+      add({ key: `arg ${client.name} ${cf}`, value: t.slice(cf.length), role: 'password', header: false });
+    }
   }
+}
+
+export function launchArgSecrets(command, args) {
+  const out = [];
+  const seen = new Set();
+  const add = (a) => {
+    if (seen.has(a.key)) return;
+    seen.add(a.key);
+    out.push(a);
+  };
+  const argv = (Array.isArray(args) ? args : []).slice(0, 160).map((v) => String(v ?? ''));
+  const raw = String(command ?? '').trim();
+  const lastSlash = raw.lastIndexOf('\\');
+  const quote = raw.indexOf('"');
+  const windowsPath = /^[a-z]:\\/i.test(raw) && lastSlash > 2 && (quote < 0 || quote > lastSlash);
+  const head = !raw ? [] : /\s/.test(raw) && !windowsPath ? splitWords(raw) : [raw];
+  scanArgSecrets([...head, ...argv], add);
+  const wrap = unwrapShell(raw, argv);
+  if (wrap && !wrap.encoded) scanArgSecrets(splitWords(wrap.script), add);
   return out;
+}
+
+export function argCredentials(args, command = null) {
+  const out = {};
+  for (const a of launchArgSecrets(command, args)) out[a.key] = a.value;
+  return out;
+}
+
+const ARG_FILE_VALUE_RE = /\.(?:pem|key|crt|cer|der|p8|p12|pfx|jks|keystore|json|txt|env|ppk|pub|asc|gpg|ya?ml|toml|ini|cfg|conf|[cm]?js|ts|py|sh)$/i;
+const WORDY_VALUE_RE = /^[A-Za-z]+(?:[-_.:/][A-Za-z]+)*$/;
+
+function argSecretLiteral(a) {
+  if (a.role === 'named') return literalCredential(a.key, a.value, a.header);
+  const v = a.value.trim();
+  if (!DEFAULT_IN_REF_RE.test(v) && (isSecretReference(v) || isEncryptedValue(v))) return null;
+  if (ARG_FILE_VALUE_RE.test(v) || (a.role === 'secret' && WORDY_VALUE_RE.test(v))) return null;
+  return literalCredential(a.role, v, false);
 }
 
 function literalCredential(key, raw, header) {
@@ -522,7 +637,7 @@ function literalCredential(key, raw, header) {
   if (v.length < 8 || /^(?:true|false|yes|no|on|off|null|none|\d+)$/i.test(v)) return null;
   if (/^(?:[a-z]+:\/\/|\/|~|\.{1,2}\/|[a-z]:\\)/i.test(v) || /^[A-Z][A-Z0-9_]+$/.test(v)) return null;
   const credKey = header ? HEADER_CRED_KEY_RE.test(key) || SECRET_KEY_RE.test(key) : SECRET_KEY_RE.test(key);
-  if (!credKey || NOT_A_CREDENTIAL_KEY_RE.test(key) || isPlaceholderSecret(v) || /token[-_ ]?here/i.test(v)) return null;
+  if (!credKey || NOT_A_CREDENTIAL_KEY_RE.test(key) || isPlaceholderSecret(v) || /^your[-_ ]?[a-z]/i.test(v) || /token[-_ ]?here/i.test(v)) return null;
   if (header && HEADER_CRED_KEY_RE.test(key)) return v;
   if (isPlaceholderValue(v)) return null;
   if (PASSWORD_KEY_RE.test(key)) return v;
@@ -670,11 +785,15 @@ export function gradeServer(s) {
     break;
   }
   const lits = [];
-  for (const [where, block] of [['env', s.env], ['headers', s.headers], ['args', argCredentials(s.args)]]) {
+  for (const [where, block] of [['env', s.env], ['headers', s.headers]]) {
     for (const [k, v] of Object.entries(block ?? {})) {
       const lit = literalCredential(k, v, where !== 'env');
       if (lit && !SECRET_PATTERNS.some(({ re }) => re.test(lit))) lits.push(k);
     }
+  }
+  for (const a of launchArgSecrets(s.command, s.args)) {
+    const lit = argSecretLiteral(a);
+    if (lit && !SECRET_PATTERNS.some(({ re }) => re.test(lit))) lits.push(a.key);
   }
   if (lits.length) push('HIGH', `MCP server "${s.name}" stores a credential as a literal in ${lits.length === 1 ? `"${lits[0]}"` : `${lits.length} fields`}`, 'Rotate the value and reference it ("${VAR}", "${env:VAR}", a VS Code password input, Codex bearer_token_env_var) instead of storing it.', lits[0]);
   for (const raw of [s.url, ...(s.args ?? [])].filter((x) => typeof x === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(x))) {
@@ -1035,9 +1154,12 @@ function maskUrl(raw) {
   return maskSecretValue(changed ? u.href : raw);
 }
 
-function maskArgs(args) {
+function maskArgs(args, command = null) {
   const out = [];
   const toks = (args ?? []).map((a) => (typeof a === 'string' ? a : a));
+  const clientSecrets = launchArgSecrets(typeof command === 'string' ? command : null, toks.filter((t) => typeof t === 'string'))
+    .filter((a) => a.role === 'password' && !/^arg -/.test(a.key) && literalCredential('password', a.value, false))
+    .map((a) => a.value);
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (typeof t !== 'string') {
@@ -1046,12 +1168,18 @@ function maskArgs(args) {
     }
     const eq = t.indexOf('=');
     const flag = t.startsWith('-') && eq > 0 ? t.slice(0, eq) : t;
-    if (CRED_FLAG_RE.test(flag)) {
-      if (eq > 0) out.push(`${flag}=${maskSecretValue(t.slice(eq + 1), { key: `arg ${flag}`, header: true })}`);
+    const role = credentialFlagRole(flag);
+    if (role) {
+      if (eq > 0) out.push(`${flag}=${maskSecretValue(t.slice(eq + 1), { key: role, header: true })}`);
       else {
         out.push(t);
-        if (i + 1 < toks.length && typeof toks[i + 1] === 'string') out.push(maskSecretValue(toks[++i], { key: `arg ${flag}`, header: true }));
+        if (i + 1 < toks.length && typeof toks[i + 1] === 'string') out.push(maskSecretValue(toks[++i], { key: role, header: true }));
       }
+      continue;
+    }
+    const hidden = clientSecrets.find((v) => t.endsWith(v));
+    if (hidden) {
+      out.push(t.slice(0, t.length - hidden.length) + maskToken(hidden, null));
       continue;
     }
     if ((flag === '-e' || flag === '--env') && typeof toks[i + 1] === 'string' && /^[A-Za-z_][\w]*=/.test(toks[i + 1])) {
@@ -1083,7 +1211,7 @@ export function maskServerSecrets(server) {
   const out = { ...server };
   if (isObj(server.env)) out.env = maskBlock(server.env, false);
   if (isObj(server.headers)) out.headers = maskBlock(server.headers, true);
-  if (Array.isArray(server.args)) out.args = maskArgs(server.args);
+  if (Array.isArray(server.args)) out.args = maskArgs(server.args, server.command);
   for (const k of ['url', 'httpUrl', 'serverUrl', 'uri']) if (typeof server[k] === 'string') out[k] = maskUrl(server[k]);
   if (typeof server.command === 'string') out.command = maskSecretValue(server.command);
   if (typeof server.headersHelper === 'string') out.headersHelper = maskHelperHeaders(server.headersHelper);

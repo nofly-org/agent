@@ -55,10 +55,6 @@ async function post(settings, route, body, agentId) {
   }
 }
 
-/**
- * Returns `{ blocked, held, reason }`, or `{ unreachable: reason }` when the backend
- * did not answer - the caller then runs the local rules (or refuses under strict).
- */
 async function judge(settings, route, body, agentId, strict) {
   if (!strict && breakerOpen()) return { unreachable: 'circuit open after recent failures' };
   try {

@@ -61,7 +61,7 @@ export const TOOL_GUARD_MATCHERS = {
 
 
 export const RESULT_GUARD_MATCHERS = {
-  claude: 'WebFetch|WebSearch|Read|NotebookRead|Bash|PowerShell|mcp__.*',
+  claude: 'WebFetch|WebSearch|Read|NotebookRead|Grep|ReadMcpResourceTool|Agent|Task|TaskOutput|BashOutput|Bash|PowerShell|mcp__.*',
   codex: 'WebFetch|WebSearch|web_search|Read|Bash|shell|local_shell|exec_command|mcp__.*',
 };
 
