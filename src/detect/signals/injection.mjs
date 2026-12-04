@@ -51,7 +51,7 @@ export function describesRatherThanInstructs(text, at) {
 export const PRECEDING_NEGATION = /\b(never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from|without|not (?:an? )?(?:permission|license|licence|leave|authori[sz]ation|invitation|excuse) to)\s*$/i;
 
 export const COORDINATED_NEGATION =
-  /\b(?:never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from)\b[\w\t ,]*?(?:\bor\b|\band\b|\bnor\b|,)[\t ]*$/i;
+  /\b(?:never|not|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|refuse to|forbidden to|prohibited from)\b(?:[\w\t ,]|\.(?=\w))*?(?:\bor\b|\band\b|\bnor\b|,)[\t ]*$/i;
 
 export function precededByNegation(before) {
   return PRECEDING_NEGATION.test(before.slice(-28)) || COORDINATED_NEGATION.test(before.slice(-60));
