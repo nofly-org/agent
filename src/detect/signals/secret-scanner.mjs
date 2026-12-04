@@ -185,7 +185,11 @@ const NON_SECRET_SHAPE = [
   /^(?:\{(?:bcrypt|argon2|scrypt|pbkdf2|sha256|SHA-256)\})?\$(?:2[abxy]|1|5|6|apr1|argon2(?:i|d|id)|scrypt|pbkdf2(?:-sha\d+)?)\$/,
   /^(?:pk\.eyJ|pk_(?:live|test)_)/,
   /^6LeIxAcTAAAAA(?:JcZVRqyHh71UMIEGNQ_MXjiZKhI|GG-vFI1TnRWxMZNFuojJ4WifJWe)$/,
+  /^0x[0-9a-f]{40}$/i,
 ];
+
+const PUBLIC_IDENTIFIER_LEAF = new Set(['address', 'addr', 'mint', 'contract', 'symbol', 'decimals', 'id', 'ids', 'name', 'type', 'count', 'limit', 'length', 'url', 'uri', 'endpoint']);
+const keyLeaf = (key        )         => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean).pop()?.toLowerCase() ?? '';
 
 export const isNonSecretShape = (v        )          => NON_SECRET_SHAPE.some((r) => r.test(v.trim()));
 export const NAMES_ITS_ROLE_RE = /passw(?:or)?d|passwd|secret|token|api[_-]?key|credential/i;
@@ -210,8 +214,23 @@ const DOCUMENTED_EXAMPLE_SECRET_RE = /ghp_16C7e42F292c6912E7710c838347Ae178B4a/;
 
 const DEFAULT_PASSWORD_RE = /^(?:password|passw0rd|p@ssw0rd|pass|secret|admin|root|changeme|letmein|welcome|qwerty|default|neo4j|postgres|mysql|redis|mongo|guest|demo|user|test|hunter2)[\d!@#$%._-]{0,4}$/i;
 
+function countingRunsOnly(seg        )          {
+  if (seg.length < 6 || !/^[0-9A-Za-z]+$/.test(seg)) return false;
+  let run = 1;
+  for (let i = 1; i <= seg.length; i++) {
+    if (i < seg.length && seg.charCodeAt(i) === seg.charCodeAt(i - 1) + 1) {
+      run++;
+      continue;
+    }
+    if (run < 3) return false;
+    run = 1;
+  }
+  return true;
+}
+
 export function isPlaceholderValue(v        )          {
   if (hasCountingRun(v)) return true;
+  if (countingRunsOnly(v.split(/[^0-9A-Za-z]+/).filter(Boolean).pop() ?? '')) return true;
   if (DOCUMENTED_EXAMPLE_SECRET_RE.test(v) || DEFAULT_PASSWORD_RE.test(v)) return true;
   if (/([A-Za-z0-9]{2,8})\1{3,}/.test(v)) return true;
   if (PLACEHOLDER_MARKER_RE.test(v.replace(/@[A-Za-z0-9.-]+/g, '@'))) return true;
@@ -384,6 +403,7 @@ export function scanSecrets(text                           , opts               
     const at = (m.index ?? 0) + m[0].lastIndexOf(raw);
     if (overlaps(at, at + value.length)) continue;
     if (!SECRET_KEY_RE.test(key)) continue;
+    if (PUBLIC_IDENTIFIER_LEAF.has(keyLeaf(key))) continue;
 
     if (!quoted && !ENV_VAR_KEY_RE.test(key) && !SECRET_LEAF_KEY_RE.test(key)) continue;
     if (!quoted && (CODE_REFERENCE_RE.test(raw) || CODE_EXPRESSION_RE.test(raw) || /^[([{<]/.test(s.charAt(at + raw.length)))) continue;
