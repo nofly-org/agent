@@ -4,6 +4,15 @@ import { callArgText } from './source-lines.mjs';
 import { agencyRules } from './rules-agency.mjs';
 import { markdownImageRules } from './rules-markdown-image.mjs';
 
+const SPAWN_PROGRAM_RE = /^\s*\[?\s*(["'])([\w./@+-]{1,160})\1\s*(?:[,\]]|$)/;
+const SHELL_PROGRAM_RE = /^(?:(?:ba|z|k|da|fi|c|tc)?sh|cmd|powershell|pwsh|env|sudo|doas|xargs)(?:\.exe)?$/i;
+
+function fixedArgvSpawn(args) {
+  const m = SPAWN_PROGRAM_RE.exec(args);
+  if (!m || SHELL_PROGRAM_RE.test(m[2].split('/').pop() ?? '')) return false;
+  return !/\bshell\s*:\s*(?!false\b)/.test(args) && !/["'](?:-c|-e|--eval|-Command|\/c)["']/i.test(args);
+}
+
 export const JS_RULES = [
   {
     id: 'js.code_exec',
@@ -38,6 +47,7 @@ export const JS_RULES = [
     category: 'code-exec',
     confidence: 0.8,
     re: /(?<!\bfunction\s)\b(execSync|execFileSync|spawnSync|execFile)\s*\(/,
+    suppress: (m, unitText) => m[1] !== 'execSync' && fixedArgvSpawn(callArgText(unitText, m.index)),
     sink: (m) => m[0].trim(),
     source: 'tool input / model output',
     message: 'Spawns a shell or child process. If any argument derives from tool input or model output this is command injection / RCE in the agent host.',
