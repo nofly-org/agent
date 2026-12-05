@@ -336,7 +336,7 @@ const TRIVIAL_PASSWORD_RE = /^(?:(?:test(?:ing)?|postgres|mysql|maria(?:db)?|mon
 
 const LOCAL_SERVICE_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|[a-z][\w-]{0,30})$/i;
 
-const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$|(?:^|\.)(?:acme(?:corp)?|contoso|fabrikam|initech|globex)\.[a-z]{2,8}$/i;
+const RESERVED_EXAMPLE_HOST_RE = /(?:^|\.)example\.(?:com|org|net)$|\.(?:test|example|invalid)$|(?:^|\.)(?:acme(?:corp)?|contoso|fabrikam|initech|globex)\.(?:com|org|net)$/i;
 
 const URL_NOTATION_RE = /[[\]<>{}]/;
 
