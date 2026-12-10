@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/nofly-org/agent/security/policy
+    about: A way past a NoFly rule, or a way to make it run code, leak data or break a CI gate. Please report it privately, not as an issue.
+  - name: NoFly platform, keys and enrollment
+    url: https://www.nofly.ai
+    about: Questions about the hosted platform, org policy, API keys and the dashboard.

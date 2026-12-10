@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in the CLI, the gate or the runtime firewall does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        - **Found a way to slip a dangerous call or artifact past NoFly?** That is a security report: please follow [SECURITY.md](https://github.com/nofly-org/agent/security/policy) instead.
+        - **NoFly flagged something harmless?** The **False positive** form asks the questions that get it fixed fastest.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce it
+      description: The smallest steps or files that show the problem. Replace real secrets with fake ones of the same shape.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The command's output, with `--json` if it takes it. `NOFLY_DEBUG=1` adds the stack trace to an error.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: NoFly version
+      description: The output of `nofly --version`.
+      placeholder: 0.3.44
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version
+      description: The output of `node --version`.
+      placeholder: v22.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+        - Windows (WSL)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Coding agent
+      description: For a runtime firewall bug, the agent whose hook it happened in.
+      multiple: true
+      options:
+        - Not agent-specific
+        - Claude Code
+        - Cursor
+        - Windsurf
+        - Gemini CLI
+        - OpenAI Codex CLI
+        - GitHub Copilot CLI
+        - Cline
+        - Aider
+        - Qwen Code
+        - Qoder
+        - Antigravity
+        - Factory Droid
+        - Kimi Code
+        - Crush
+        - Augment
+        - Kiro
+        - Goose
+        - OpenCode
+        - Amp
+        - Other

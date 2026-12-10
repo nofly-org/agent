@@ -1,0 +1,61 @@
+name: False positive
+description: NoFly blocked, flagged or asked about something that is safe.
+labels: [false positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A noisy scanner gets switched off, so we treat false positives as bugs. The more exact the snippet, the faster the fix.
+
+        Need a file through the gate today? A `nofly-ignore` comment on the line, a `.noflyignore` entry or `nofly baseline` will do it; `nofly help` explains all three.
+  - type: input
+    id: finding
+    attributes:
+      label: The finding
+      description: Its title, as NoFly printed it.
+      placeholder: Pipe-to-shell installer (curl … | sh)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it fired
+      options:
+        - nofly check / gate (an AI artifact in a repo)
+        - Runtime firewall (a tool call was blocked or asked about)
+        - Result screen (a tool result was flagged or withheld)
+        - Prompt guard (a prompt was refused)
+        - nofly mcps / models / secrets
+        - nofly design / plan / corpus
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: What it fired on
+      description: The smallest piece of the file, command or prompt that still triggers it. Replace real secrets and internal hostnames with stand-ins that still trigger it.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is safe
+      description: What this really does, and why it should be allowed.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NoFly version
+      description: The output of `nofly --version`.
+      placeholder: 0.3.44
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: JSON output
+      description: Optional. The finding as `--json` prints it, if the command takes that flag.
+      render: json

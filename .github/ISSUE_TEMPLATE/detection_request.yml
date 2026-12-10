@@ -1,0 +1,49 @@
+name: Missed attack
+description: A publicly known attack pattern that NoFly has no rule for yet.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Stop here if you found a way past a rule NoFly already has** - a rewording, an encoding or a split command that gets through. That is a detection bypass, which we treat as a vulnerability: please report it privately, as [SECURITY.md](https://github.com/nofly-org/agent/security/policy) describes.
+
+        This form is for attack *patterns* that are already public (a CVE, an advisory, a published write-up) and that NoFly does not cover yet.
+  - type: textarea
+    id: attack
+    attributes:
+      label: The attack
+      description: What the attacker gets, and how it reaches the agent - a poisoned file, an MCP server, a fetched page, a prompt.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: An inert sample
+      description: A payload NoFly should catch. Use example.com or 203.0.113.x hosts and fake credentials - never a live one.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Reference
+      description: The CVE, CWE, advisory or write-up that documents it.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Where should NoFly catch it?
+      multiple: true
+      options:
+        - Before it lands (nofly check / gate / add)
+        - Tool call (runtime firewall)
+        - Tool result (result screen)
+        - Prompt (prompt guard)
+        - Not sure
+  - type: textarea
+    id: benign
+    attributes:
+      label: What must not be flagged
+      description: Ordinary code or commands that look similar. Every rule ships with a test that leaves them alone.

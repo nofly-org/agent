@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a command, an agent integration or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: The command, flag, output or integration you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+      description: Optional. Workarounds or other tools you considered.
+  - type: markdown
+    attributes:
+      value: |
+        NoFly keeps two promises that shape every feature: it runs with **zero runtime dependencies**, and everything that can work **offline, without an account**, does. See [CONTRIBUTING.md](https://github.com/nofly-org/agent/blob/main/CONTRIBUTING.md).

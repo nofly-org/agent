@@ -4,6 +4,26 @@ Thanks for helping make AI tooling safer. This package is the **local-first**
 engine behind NoFly: the CLI, the editor extension, the CI gate, and the
 runtime firewall all run these same analyzers on-machine.
 
+Everyone taking part is expected to follow the
+[Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## Ways to help
+
+You do not need to write code to make NoFly better:
+
+- **Report a false positive.** A scanner that cries wolf gets switched off, so
+  an exact snippet of something NoFly wrongly flagged is one of the most useful
+  reports there is. Use the
+  [False positive form](https://github.com/nofly-org/agent/issues/new?template=false_positive.yml).
+- **Point us at an attack we miss.** A public CVE, advisory or write-up for a
+  pattern NoFly has no rule for goes in the
+  [Missed attack form](https://github.com/nofly-org/agent/issues/new?template=detection_request.yml).
+  A way past a rule NoFly *already has* is a vulnerability: report it
+  privately (see [SECURITY.md](./SECURITY.md)).
+- **Try it on your agent.** `nofly selftest --agent all` reports any tool call
+  that reaches no screen on your machine; a gap it finds in an agent's hooks is
+  a good bug report.
+
 ## Ground rules
 
 - **Zero runtime dependencies.** The CLI must run with nothing but Node's
@@ -37,6 +57,7 @@ lives under `src/`, grouped by what it is responsible for:
 | `src/rules/` | Generating the agent rules block written into `CLAUDE.md` etc. |
 | `src/corpus/`, `src/artifacts/`, `src/scaffold/` | RAG screening, artifact walking, `nofly new` templates |
 | `tests/` | `node --test` suites (zero-dep) |
+| `scripts/` | Maintainer scripts, not shipped to npm: `readme-demo.mjs` redraws the README's terminal demo from a real run |
 
 Two conventions worth knowing before you move code:
 
