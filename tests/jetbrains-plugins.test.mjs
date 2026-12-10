@@ -18,6 +18,20 @@ function pluginsRoot(h, vendorDir, ide) {
   return path.join(h, '.local', 'share', vendorDir, ide);
 }
 
+// zlib.crc32 arrived in Node 20.15 and 22.2, and package.json still promises Node 18, so the fixtures carry their own.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(buf) {
+  if (typeof zlib.crc32 === 'function') return zlib.crc32(buf);
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
 function jar(file, entries) {
   const locals = [];
   const central = [];
@@ -27,7 +41,7 @@ function jar(file, entries) {
     const raw = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data, 'latin1');
     const method = e.store ? 0 : 8;
     const body = method ? zlib.deflateRawSync(raw) : raw;
-    const crc = zlib.crc32(raw);
+    const crc = crc32(raw);
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);

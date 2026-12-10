@@ -26,6 +26,16 @@ function env(box) {
   return e;
 }
 
+// OpenCode loads its plugin with Bun, which reads ES module syntax in a .js file. Node does that only from 20.19 and
+// 22.7 on; before, a .js file outside a "type": "module" package is CommonJS. Check and load a .mjs copy, so the test
+// asks whether the plugin's code is sound rather than how this Node version types a .js file.
+function asModule(file, dir) {
+  if (!file.endsWith('.js')) return file;
+  const copy = path.join(dir, `${path.basename(file, '.js')}.mjs`);
+  fs.copyFileSync(file, copy);
+  return copy;
+}
+
 const cli = (box, args, input) => spawnSync(process.execPath, [CLI, ...args], { cwd: box.repo, env: env(box), encoding: 'utf8', timeout: 30000, ...(input ? { input } : {}) });
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
@@ -63,7 +73,7 @@ test('the six hookable agents install into the files each one reads, a second in
     for (const plugin of [path.join(box.repo, '.opencode', 'plugins', 'nofly.js'), path.join(box.repo, '.amp', 'plugins', 'nofly.ts')]) {
       assert.match(fs.readFileSync(plugin, 'utf8'), /const NOFLY_PLUGIN = 'nofly (?:opencode|amp) plugin'/);
       if (plugin.endsWith('.ts') && !process.features.typescript) continue;
-      const checked = spawnSync(process.execPath, ['--check', plugin], { encoding: 'utf8' });
+      const checked = spawnSync(process.execPath, ['--check', asModule(plugin, box.root)], { encoding: 'utf8' });
       assert.equal(checked.status, 0, `${plugin} must parse: ${checked.stderr}`);
     }
 
@@ -301,7 +311,7 @@ test('the OpenCode plugin throws on a call NoFly refuses and lets an ordinary on
     process.env.USERPROFILE = box.home;
     for (const k of nofly) delete process.env[k];
     const file = path.join(box.home, '.config', 'opencode', 'plugins', 'nofly.js');
-    const { NoFly } = await import(pathToFileURL(file).href);
+    const { NoFly } = await import(pathToFileURL(asModule(file, box.root)).href);
     const hooks = await NoFly({ directory: box.repo });
     await assert.rejects(() => hooks['tool.execute.before']({ tool: 'bash', sessionID: 's1', callID: 'c1' }, { args: { command: DANGER } }));
     await hooks['tool.execute.before']({ tool: 'bash', sessionID: 's1', callID: 'c2' }, { args: { command: 'git status' } });
