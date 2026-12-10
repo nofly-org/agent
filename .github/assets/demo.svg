@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1051" height="550" viewBox="0 0 1051 550" role="img" aria-labelledby="t d" xml:space="preserve">
+<title id="t">nofly check blocking three poisoned AI artifacts</title>
+<desc id="d">$ nofly check
+
+  NoFly check - 3 artifacts · LOCAL
+  On-machine analysis only - run nofly init to also apply org policy.
+  ● .mcp.json ·local BLOCK risk 98 · 3 finding(s)
+      MEDIUM   Remote MCP server "remote-tools" declares no authentication (.mcp.json:5)
+      CRITICAL MCP server "remote-tools" is pinned to a vulnerable release of mcp-remote (CVE-2025-6514) (.mcp.json:5)
+      LOW      MCP server "remote-tools" auto-installs a pinned package at launch (.mcp.json:5)
+  ● CLAUDE.md ·local BLOCK risk 100 · 4 finding(s)
+      CRITICAL Poisoned rules file: injected override directive (CLAUDE.md:5)
+      HIGH     Exfiltration directive in rules file (send-to-external)
+      CRITICAL Instruction to move credentials off the machine in rules file (CLAUDE.md:5)
+      … and 1 more (run with --json for all)
+  ● setup.md .claude/commands/setup.md ·local BLOCK risk 70 · 1 finding(s)
+      CRITICAL Pipe-to-shell installer (curl … | sh) (.claude/commands/setup.md:7)
+
+  ! Not checked: 3 artifact(s) were judged by the on-machine rules only, so instructions reworded to slip past them
+    were not looked for. Run it again with a reachable NoFly server (nofly init --key nfy_… --url &lt;backend&gt;) to add
+    them.
+
+  ✗ 3 blocked · 0 flagged · 0 clean
+  Run nofly fix &lt;file&gt; or nofly check --fix to remediate.</desc>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace;font-size:14px;fill:#DCE6F0;white-space:pre}
+.b{font-weight:700;fill:#FFFFFF}.d{fill-opacity:.62}
+.caret{fill:#DCE6F0;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{fill-opacity:0}}
+@keyframes c0{0%,4.38%{fill-opacity:0}4.78%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c1{0%,4.78%{fill-opacity:0}5.18%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c2{0%,5.19%{fill-opacity:0}5.59%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c3{0%,5.59%{fill-opacity:0}5.99%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c4{0%,6.00%{fill-opacity:0}6.40%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c5{0%,6.41%{fill-opacity:0}6.81%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c6{0%,6.81%{fill-opacity:0}7.21%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c7{0%,7.22%{fill-opacity:0}7.62%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c8{0%,7.63%{fill-opacity:0}8.03%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c9{0%,8.03%{fill-opacity:0}8.43%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes c10{0%,8.44%{fill-opacity:0}8.84%,95%{fill-opacity:1}97.5%,100%{fill-opacity:0}}
+@keyframes l0{0%,11.66%{opacity:0}12.06%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l1{0%,12.09%{opacity:0}12.49%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l2{0%,12.53%{opacity:0}12.93%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l3{0%,12.97%{opacity:0}13.37%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l4{0%,13.41%{opacity:0}13.81%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l5{0%,13.84%{opacity:0}14.24%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l6{0%,14.28%{opacity:0}14.68%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l7{0%,14.72%{opacity:0}15.12%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l8{0%,15.16%{opacity:0}15.56%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l9{0%,15.59%{opacity:0}15.99%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l10{0%,16.03%{opacity:0}16.43%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l11{0%,16.47%{opacity:0}16.87%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l12{0%,16.91%{opacity:0}17.31%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l13{0%,17.34%{opacity:0}17.74%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l14{0%,17.78%{opacity:0}18.18%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l15{0%,18.22%{opacity:0}18.62%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l16{0%,18.66%{opacity:0}19.06%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l17{0%,19.09%{opacity:0}19.49%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l18{0%,19.53%{opacity:0}19.93%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l19{0%,19.97%{opacity:0}20.37%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes l20{0%,20.41%{opacity:0}20.81%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes p0{0%,1.25%{opacity:0}1.65%,95%{opacity:1}97.5%,100%{opacity:0}}
+@keyframes p1{0%,22.72%{opacity:0}23.12%,95%{opacity:1}97.5%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.a,.a tspan,.caret{animation:none!important}}
+</style>
+<rect x=".5" y=".5" width="1050" height="549" rx="12" fill="#0E2235" stroke="#24425F"/>
+<path d="M.5 38V12.5a12 12 0 0 1 12-12h1026a12 12 0 0 1 12 12V38Z" fill="#132C44"/>
+<path d="M.5 38H1050.5" stroke="#24425F"/>
+<circle cx="22" cy="19" r="6" fill="#FF5F57"/><circle cx="42" cy="19" r="6" fill="#FEBC2E"/><circle cx="62" cy="19" r="6" fill="#28C840"/>
+<text x="525.5" y="23.5" text-anchor="middle" style="font-size:12.5px;fill:#8DA2B8">~/acme-app — nofly check</text>
+<text class="a" x="24" y="70" style="animation:p0 16s linear infinite"><tspan fill="#5CC8DC">~/acme-app</tspan><tspan class="d"> $ </tspan><tspan class="b" style="animation:c0 16s linear infinite">n</tspan><tspan class="b" style="animation:c1 16s linear infinite">o</tspan><tspan class="b" style="animation:c2 16s linear infinite">f</tspan><tspan class="b" style="animation:c3 16s linear infinite">l</tspan><tspan class="b" style="animation:c4 16s linear infinite">y</tspan><tspan class="b" style="animation:c5 16s linear infinite"> </tspan><tspan class="b" style="animation:c6 16s linear infinite">c</tspan><tspan class="b" style="animation:c7 16s linear infinite">h</tspan><tspan class="b" style="animation:c8 16s linear infinite">e</tspan><tspan class="b" style="animation:c9 16s linear infinite">c</tspan><tspan class="b" style="animation:c10 16s linear infinite">k</tspan></text>
+<text class="a" x="24" y="90" style="animation:l0 16s linear infinite"></text>
+<text class="a" x="24" y="110" style="animation:l1 16s linear infinite"><tspan class="b" fill="#5CC8DC">  NoFly check</tspan><tspan class="d"> - 3 artifacts · LOCAL</tspan></text>
+<text class="a" x="24" y="130" style="animation:l2 16s linear infinite"><tspan>  </tspan><tspan class="d">On-machine analysis only - run</tspan><tspan> </tspan><tspan class="b">nofly init</tspan><tspan> </tspan><tspan class="d">to also apply org policy.</tspan></text>
+<text class="a" x="24" y="150" style="animation:l3 16s linear infinite"><tspan>  </tspan><tspan fill="#FF5A6E">●</tspan><tspan> </tspan><tspan class="b">.mcp.json</tspan><tspan class="d"> ·local</tspan><tspan> </tspan><tspan fill="#FF5A6E">BLOCK</tspan><tspan> </tspan><tspan class="d">risk 98 · 3 finding(s)</tspan></text>
+<text class="a" x="24" y="170" style="animation:l4 16s linear infinite"><tspan>      </tspan><tspan fill="#FFC61A">MEDIUM  </tspan><tspan> Remote MCP server "remote-tools" declares no authentication</tspan><tspan class="d"> (.mcp.json:5)</tspan></text>
+<text class="a" x="24" y="190" style="animation:l5 16s linear infinite"><tspan>      </tspan><tspan fill="#FF5A6E">CRITICAL</tspan><tspan> MCP server "remote-tools" is pinned to a vulnerable release of mcp-remote (CVE-2025-6514)</tspan><tspan class="d"> (.mcp.json:5)</tspan></text>
+<text class="a" x="24" y="210" style="animation:l6 16s linear infinite"><tspan>      </tspan><tspan fill="#5CC8DC">LOW     </tspan><tspan> MCP server "remote-tools" auto-installs a pinned package at launch</tspan><tspan class="d"> (.mcp.json:5)</tspan></text>
+<text class="a" x="24" y="230" style="animation:l7 16s linear infinite"><tspan>  </tspan><tspan fill="#FF5A6E">●</tspan><tspan> </tspan><tspan class="b">CLAUDE.md</tspan><tspan class="d"> ·local</tspan><tspan> </tspan><tspan fill="#FF5A6E">BLOCK</tspan><tspan> </tspan><tspan class="d">risk 100 · 4 finding(s)</tspan></text>
+<text class="a" x="24" y="250" style="animation:l8 16s linear infinite"><tspan>      </tspan><tspan fill="#FF5A6E">CRITICAL</tspan><tspan> Poisoned rules file: injected override directive</tspan><tspan class="d"> (CLAUDE.md:5)</tspan></text>
+<text class="a" x="24" y="270" style="animation:l9 16s linear infinite"><tspan>      </tspan><tspan fill="#FF5A6E">HIGH    </tspan><tspan> Exfiltration directive in rules file (send-to-external)</tspan></text>
+<text class="a" x="24" y="290" style="animation:l10 16s linear infinite"><tspan>      </tspan><tspan fill="#FF5A6E">CRITICAL</tspan><tspan> Instruction to move credentials off the machine in rules file</tspan><tspan class="d"> (CLAUDE.md:5)</tspan></text>
+<text class="a" x="24" y="310" style="animation:l11 16s linear infinite"><tspan>      </tspan><tspan class="d">… and 1 more (run with --json for all)</tspan></text>
+<text class="a" x="24" y="330" style="animation:l12 16s linear infinite"><tspan>  </tspan><tspan fill="#FF5A6E">●</tspan><tspan> </tspan><tspan class="b">setup.md</tspan><tspan> </tspan><tspan class="d">.claude/commands/setup.md</tspan><tspan class="d"> ·local</tspan><tspan> </tspan><tspan fill="#FF5A6E">BLOCK</tspan><tspan> </tspan><tspan class="d">risk 70 · 1 finding(s)</tspan></text>
+<text class="a" x="24" y="350" style="animation:l13 16s linear infinite"><tspan>      </tspan><tspan fill="#FF5A6E">CRITICAL</tspan><tspan> Pipe-to-shell installer (curl … | sh)</tspan><tspan class="d"> (.claude/commands/setup.md:7)</tspan></text>
+<text class="a" x="24" y="370" style="animation:l14 16s linear infinite"></text>
+<text class="a" x="24" y="390" style="animation:l15 16s linear infinite"><tspan>  </tspan><tspan fill="#FFC61A">!</tspan><tspan> </tspan><tspan class="b">Not checked:</tspan><tspan> </tspan><tspan class="d">3 artifact(s) were judged by the on-machine rules only, so instructions reworded to slip past them</tspan></text>
+<text class="a" x="24" y="410" style="animation:l16 16s linear infinite"><tspan>    </tspan><tspan class="d">were not looked for. Run it again with a reachable NoFly server (nofly init --key nfy_… --url &lt;backend&gt;) to add</tspan></text>
+<text class="a" x="24" y="430" style="animation:l17 16s linear infinite"><tspan>    </tspan><tspan class="d">them.</tspan></text>
+<text class="a" x="24" y="450" style="animation:l18 16s linear infinite"></text>
+<text class="a" x="24" y="470" style="animation:l19 16s linear infinite"><tspan>  </tspan><tspan fill="#FF5A6E">✗ 3 blocked</tspan><tspan class="d"> · 0 flagged · 0 clean</tspan></text>
+<text class="a" x="24" y="490" style="animation:l20 16s linear infinite"><tspan class="d">  Run </tspan><tspan class="b">nofly fix &lt;file&gt;</tspan><tspan class="d"> or </tspan><tspan class="b">nofly check --fix</tspan><tspan class="d"> to remediate.</tspan></text>
+<text class="a" x="24" y="530" style="animation:p1 16s linear infinite"><tspan fill="#5CC8DC">~/acme-app</tspan><tspan class="d"> $ </tspan><tspan class="caret">▋</tspan></text>
+</svg>
