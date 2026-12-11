@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions used here (the workflows and the root action.yml) on
+# current releases, in one grouped pull request a month. NoFly has no runtime
+# dependencies, so Actions are the only thing to watch.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
