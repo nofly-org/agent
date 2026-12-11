@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { callTouches, heldFor, holdDenyReason, liftRefusals, refusalStands, rememberRefusal, settleHold } from '../src/guard/refusal-hold.mjs';
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-holds-'));
-const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-holds-cwd-'));
+const tmp = fs.realpathSync(os.tmpdir());
+const dir = fs.mkdtempSync(path.join(tmp, 'nofly-holds-'));
+const cwd = fs.mkdtempSync(path.join(tmp, 'nofly-holds-cwd-'));
 for (const f of ['config.json', 'secret.txt', 'build.js', 'notes.md']) fs.writeFileSync(path.join(cwd, f), 'x');
 const abs = (f) => path.join(cwd, f);
 let n = 0;
@@ -55,6 +56,16 @@ test('a success on the refused route lifts the hold', () => {
   assert.equal(liftRefusals({ ...s, tool: 'Edit', input: { file_path: abs('config.json') } }), 1);
   const after = heldFor({ ...s, tool: 'Bash', input: { command: `sed -i 's/a/b/' ${abs('config.json')}` } });
   assert.deepEqual(after, { escalate: false, deny: null });
+});
+
+test('a refusal through a linked folder holds the file under both of its paths', (t) => {
+  const s = session();
+  const link = `${cwd}-link`;
+  try { fs.symlinkSync(cwd, link, 'junction'); } catch { t.skip('this OS/user cannot create links'); return; }
+  const viaLink = path.join(link, 'config.json');
+  assert.equal(rememberRefusal({ ...s, tool: 'Edit', input: { file_path: viaLink } }), 2);
+  assert.equal(heldFor({ ...s, tool: 'Bash', input: { command: `rm ${abs('config.json')}` } }).deny?.route, 'Edit');
+  assert.equal(heldFor({ ...s, tool: 'Bash', input: { command: `rm ${viaLink}` } }).deny?.route, 'Edit');
 });
 
 test('other sessions, other files and calls with no session are not held', () => {

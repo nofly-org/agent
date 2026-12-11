@@ -83,6 +83,16 @@ test('ordinary settings work stays quiet', () => {
   assert.equal(guardHookTamper('Write', { file_path: other, content: '{"a":1}' }, { cwd: s.cwd, home: s.home }), null);
 });
 
+test('an edit through a linked folder is judged by what it leaves in the file', (t) => {
+  const s = sandbox();
+  const link = path.join(s.root, 'linked');
+  try { fs.symlinkSync(s.cwd, link, 'junction'); } catch { t.skip('this OS/user cannot create links'); return; }
+  const file = path.join(link, '.claude', 'settings.json');
+  const opts = { cwd: link, home: s.home };
+  assert.equal(guardHookTamper('Edit', { file_path: file, old_string: '"Read"', new_string: '"Read", "Grep"' }, opts), null);
+  assert.equal(guardHookTamper('Edit', { file_path: file, old_string: `"command": "${HOOK}"`, new_string: '"command": "true"' }, opts)?.why, 'removes-hook');
+});
+
 test('a settings file without the NoFly hook is none of its business', () => {
   const s = sandbox();
   fs.writeFileSync(s.file, JSON.stringify({ permissions: { allow: ['Read'] } }));

@@ -78,6 +78,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rewritten to 127.0.0.1, so TLS names keep matching.
 
 ### Runtime firewall
+- **An edit of agent settings through a linked folder is judged by what it
+  leaves.** When the project path went through a symlink (on macOS the temp
+  folder does), an `Edit` to `.claude/settings.json` that kept the NoFly hook
+  was stopped as a rewrite of the hook. Removing the hook is still caught
+  through either path.
 - **An unscreened file write is graded by the file it writes.** With no key,
   or while the server cannot be reached, a write to a shell profile, an SSH or
   cloud credential folder, a crontab, a systemd unit or a `.env` file now asks
@@ -259,6 +264,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Padding no longer hides content from the screen**: large results are read at
   both ends in linear time, base64 text blobs are decoded, and tool descriptors
   and arguments are screened in full.
+- **An instruction hidden in a result's code is refused offline, as on the
+  server.** A tool result whose injection sits in a quoted string, a code fence
+  or a markdown link title used to pass the local screen as code; a HIGH
+  injection is now refused wherever it sits. A MEDIUM finding in code still
+  passes.
 - **Windows launches work**: `npx` resolves to `npx.cmd` (not the extensionless
   script beside it), only absolute PATH folders are searched, and arguments
   through cmd.exe keep trailing backslashes and quotes.
@@ -267,6 +277,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   accepts arguments after `--`, and will not rewrite a commented config.
 
 ### CI gates
+- **SARIF locations stay relative to the repository however its folder is
+  spelled.** A checkout reached through a Windows short name (`RUNNER~1`) or a
+  symlink made every location an absolute `file://` URI, which code scanning
+  cannot map to a file in the repository.
 - **`nofly redteam` fails when the server's gate fails.** The run's own gate
   (an org threshold set on the server, attempts that could not be graded, a
   guard that also blocked ordinary requests) decides the exit code, and
@@ -368,6 +382,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   other shared rule modules are generated from the backend instead of kept by
   hand, so `nofly gate` grades them as the platform does. A credential written
   in base64, hex, percent-encoding, reversed or spelled out is found offline.
+- **Obfuscated injection is read offline the way the server reads it.** An
+  instruction written in base64, hex, percent-encoding, rot13, reversed,
+  full-width letters, leetspeak, HTML entities or spaced-out letters is decoded
+  with the backend's own views and graded; it used to pass the local screen
+  while the server refused it.
 - **Chat templates, tokenizers and npm scopes are graded as on the server.** A
   chat template longer than 100 KB is read past that cut, a template that
   escapes its own special tokens with a zero-width character is not read as
@@ -410,6 +429,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A hook script in a folder whose name looks sensitive is still checked.**
   Only the part of the path inside the project or home is judged, and a script
   that resolves into a key folder is reported as withheld, not missing.
+- **A hook script under a Windows short name is found.** A hook command that
+  runs a script from a path like `C:\Users\RUNNER~1\...` named no script, so
+  that script was neither sent nor graded.
 - **`--all-users` reports each user's own setup.** Other users are no longer
   credited with the guard, permissions or hook scripts of the project the scan
   was started from, and machine-wide MCP servers are listed once.

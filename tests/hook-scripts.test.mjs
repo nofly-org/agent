@@ -87,6 +87,7 @@ test('plugin and project roots resolve like the agent does', () => {
 test('Windows paths: drive letters and quoted paths with spaces', () => {
   assert.deepEqual(scriptRefs('powershell -File "C:\\Program Files\\Acme Guard\\guard.ps1"'), ['C:\\Program Files\\Acme Guard\\guard.ps1']);
   assert.deepEqual(scriptRefs('node C:\\tools\\hooks\\pre.mjs --strict'), ['C:\\tools\\hooks\\pre.mjs']);
+  assert.deepEqual(scriptRefs('node C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\nofly.mjs tool-guard'), ['C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\nofly.mjs'], 'an 8.3 short name is still a path');
   assert.deepEqual(scriptRefs('"C:\\Program Files\\nodejs\\node.exe" D:\\x\\y.js'), ['D:\\x\\y.js'], 'the interpreter .exe is not a script');
 });
 
