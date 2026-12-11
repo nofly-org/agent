@@ -11,6 +11,7 @@ The open-source firewall for AI coding agents. NoFly hooks into Claude Code, Cur
 and stops `curl | sh`, reverse shells, leaked keys and poisoned MCP servers **before they run**, on your machine, even offline.
 
 [![npm](https://img.shields.io/npm/v/@nofly/agent?style=flat-square&color=D21F35&label=npm)](https://www.npmjs.com/package/@nofly/agent)
+[![GitHub Marketplace](https://img.shields.io/badge/marketplace-NoFly_AI_Security-0E2235?style=flat-square)](https://github.com/marketplace/actions/nofly-ai-security)
 [![CI](https://img.shields.io/github/actions/workflow/status/nofly-org/agent/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/@nofly/agent?style=flat-square&color=0E2235)](package.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](package.json)

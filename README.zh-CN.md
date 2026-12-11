@@ -11,6 +11,7 @@
 在 `curl | sh`、反弹 shell、泄露的密钥和被投毒的 MCP 服务器**执行之前**就把它们拦下：就在你的机器上，离线也能用。
 
 [![npm](https://img.shields.io/npm/v/@nofly/agent?style=flat-square&color=D21F35&label=npm)](https://www.npmjs.com/package/@nofly/agent)
+[![GitHub Marketplace](https://img.shields.io/badge/marketplace-NoFly_AI_Security-0E2235?style=flat-square)](https://github.com/marketplace/actions/nofly-ai-security)
 [![CI](https://img.shields.io/github/actions/workflow/status/nofly-org/agent/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/node/v/@nofly/agent?style=flat-square&color=0E2235)](package.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](package.json)
