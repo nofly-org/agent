@@ -24,6 +24,8 @@
 
 <img src=".github/assets/demo.svg" alt="nofly check 在一个仓库里发现了一个有漏洞的 MCP 服务器、一个被投毒的 CLAUDE.md 和一个 curl | bash 斜杠命令，并把三者全部拦截" width="100%">
 
+如果 NoFly 帮你拦下过一次危险的 `curl | sh`，[在 GitHub 上点个 Star](https://github.com/nofly-org/agent)，能帮下一个人找到它。
+
 </div>
 
 > 本文是英文 [README](README.md) 的中文翻译。两者如有出入，以英文版为准。
@@ -278,7 +280,7 @@ nofly agent-identity register --name "Dana's Claude Code" --type coding-agent \
   [CONTRIBUTING.md](CONTRIBUTING.md) 介绍了项目结构、基本规则以及如何添加规则，[AGENTS.md](AGENTS.md) 是写给你和你的
   编程智能体的精简版。`node --test` 就能运行全部测试，没有任何依赖需要安装。
 
-所有参与者都应遵守[行为准则](CODE_OF_CONDUCT.md)。如果 NoFly 帮你拦下过一次危险的 `curl | sh`，点个 Star，能帮下一个人找到它。
+所有参与者都应遵守[行为准则](CODE_OF_CONDUCT.md)。
 
 ### 贡献者
 
