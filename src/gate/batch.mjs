@@ -204,7 +204,7 @@ export async function gateArtifactList(artifacts, { apiKey, url, env, flags, roo
     p.local = local;
     if (advisories === 'unavailable') advisoryOutage = true;
   }));
-  if (advisoryOutage && !quiet) console.log(`  ${yellow('⚠')} ${dim('Advisory lookup (OSV) unreachable - pinned MCP packages were not checked for published CVEs.')}`);
+  if (advisoryOutage && !quiet) console.log(`  ${yellow('⚠')} ${dim('Package lookup (OSV, npm, PyPI) unreachable - MCP packages were not checked for malware, advisories or deprecation.')}`);
 
   const results = [];
   const accepted = [];

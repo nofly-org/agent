@@ -152,14 +152,14 @@ test('OSV: a pinned launch package with advisories becomes a finding; an outage 
   assert.equal(down.status, 'unavailable');
   assert.equal(down.findings.length, 0);
 
-  const none = await mcpAdvisoryFindings(JSON.stringify({ mcpServers: { c: { command: 'npx', args: ['-y', 'unpinned-pkg'] } } }), '.mcp.json', { fetchImpl });
-  assert.equal(none.status, 'none', 'nothing pinned = nothing to look up, not a clean result');
+  const none = await mcpAdvisoryFindings(JSON.stringify({ mcpServers: { c: { command: 'node', args: ['server.js'] } } }), '.mcp.json', { fetchImpl });
+  assert.equal(none.status, 'none', 'no registry package = nothing to look up, not a clean result');
 });
 
 test('OSV: a NuGet or Go launch is looked up in ITS ecosystem, never as npm', async () => {
   const asked = [];
   const fetchImpl = async (url, init) => {
-    if (String(url).includes('querybatch')) asked.push(...JSON.parse(init.body).queries.map((q) => `${q.package.ecosystem}:${q.package.name}@${q.version}`));
+    if (String(url).includes('querybatch')) asked.push(...JSON.parse(init.body).queries.filter((q) => q.version).map((q) => `${q.package.ecosystem}:${q.package.name}@${q.version}`));
     return { ok: true, json: async () => (String(url).includes('querybatch') ? { results: [] } : {}) };
   };
   const doc = JSON.stringify({ mcpServers: {

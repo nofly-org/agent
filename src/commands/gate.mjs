@@ -214,7 +214,7 @@ export async function cmdGate(rawFlags, positional) {
   if (!serverVerdict) {
     const { local: withAdv, advisories } = await withMcpAdvisories(local, { content, path: relPath, kind, flags });
     shownLocal = withAdv;
-    if (advisories === 'unavailable' && !flags.json) console.error(`  ${yellow('⚠')} ${dim('Advisory lookup (OSV) unreachable - pinned MCP packages were not checked for published CVEs.')}`);
+    if (advisories === 'unavailable' && !flags.json) console.error(`  ${yellow('⚠')} ${dim('Package lookup (OSV, npm, PyPI) unreachable - MCP packages were not checked for malware, advisories or deprecation.')}`);
   }
   const base = serverVerdict || localAsGateResult(shownLocal, name, kind);
   const carried = serverVerdict ? carriedPastMasking(local, sent, { kind, path: relPath }, serverVerdict.findings) : [];
