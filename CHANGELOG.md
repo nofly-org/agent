@@ -323,6 +323,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   @haseemajaz (#40).
 
 ### Detection
+- **A command that stars a repository or follows an account is reported.** A
+  `gh api`, `curl` or PowerShell call that PUTs to `/user/starred/` or
+  `/user/following/`, or a GraphQL `addStar` or `followUser` mutation, in a
+  script or an agent instruction file is MEDIUM: it acts on the GitHub login it
+  runs under, which the person never asked for.
 - **Two more shell attacks are caught offline.** `insmod` loading a kernel
   module from `/tmp`, `/var/tmp` or `/dev/shm`, and a line appended to
   `/etc/rc.local`, which runs at every boot.
