@@ -1,5 +1,5 @@
 import { loadConfig, resolveSettings } from '../core/config.mjs';
-import { EXIT_USAGE } from '../core/exit-codes.mjs';
+import { EXIT_USAGE, exitNotConfigured } from '../core/exit-codes.mjs';
 import { RULE_PACKS_STALE_MS, pinnedKey, readRulePacks, rulePacksOff, syncRulePacks } from '../core/rule-packs.mjs';
 import { bold, dim, green, red, yellow } from '../core/terminal.mjs';
 
@@ -43,6 +43,11 @@ export async function cmdPacks(flags, positional = []) {
   if (sub === 'status') return status(url, flags);
   if (sub !== 'sync') {
     console.error(`${red('✗')} Unknown packs command: ${sub}  ${dim(`(usage: ${USAGE})`)}`);
+    process.exit(EXIT_USAGE);
+  }
+  if (!url || !apiKey) {
+    if (flags.json) console.log(JSON.stringify({ ok: false, error: 'no NoFly server is configured on this machine' }));
+    else if (!flags.quiet) exitNotConfigured();
     process.exit(EXIT_USAGE);
   }
   const result = await syncRulePacks({ url, apiKey, trustNewKey: !!flags['trust-new-key'] });

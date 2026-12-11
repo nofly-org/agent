@@ -43,15 +43,21 @@ export function shellReturnsContent(cmd) {
   return typeof cmd === 'string' && (SHELL_FETCH_RE.test(cmd) || SHELL_READ_RE.test(cmd));
 }
 
-export function shellWritePaths(cmd) {
+const NULL_SINK_RE = process.platform === 'win32' ? /^(?:\$null|nul:?)$/i : /^\$null$/i;
+
+export function shellRedirectPaths(cmd) {
   const out = [];
-  const text = String(cmd ?? '');
-  for (const m of text.matchAll(REDIRECT_RE)) {
+  for (const m of String(cmd ?? '').matchAll(REDIRECT_RE)) {
     const target = m[1].replace(/^["']|["']$/g, '');
-    if (!target || target.startsWith('&') || target.startsWith('/dev/')) continue;
+    if (!target || target.startsWith('&') || target.startsWith('/dev/') || NULL_SINK_RE.test(target)) continue;
     out.push(target.replace(/\\/g, '/'));
   }
+  return out;
+}
 
+export function shellWritePaths(cmd) {
+  const text = String(cmd ?? '');
+  const out = shellRedirectPaths(text);
 
   if (COPY_VERB_RE.test(text)) {
     for (const tok of text.split(/[\s;|&()]+/)) {

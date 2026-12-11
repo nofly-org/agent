@@ -1,6 +1,6 @@
 import os from 'node:os';
 import { api, machineInfo } from '../core/api-client.mjs';
-import { CONFIG_FILE, MACHINE_CONFIG_FILE, SENT_WHEN_ENROLLED, getMachineId, loadMachineConfig, loadUserConfig, markMachineConfig, parseBackendUrl, saveConfig, saveMachineConfig } from '../core/config.mjs';
+import { CONFIG_FILE, DEFAULT_URL, MACHINE_CONFIG_FILE, SENT_WHEN_ENROLLED, getMachineId, loadMachineConfig, loadUserConfig, markMachineConfig, parseBackendUrl, saveConfig, saveMachineConfig } from '../core/config.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { bold, dim, green, red, yellow } from '../core/terminal.mjs';
 import { isPrivileged } from '../core/user-homes.mjs';
@@ -17,7 +17,7 @@ function cmdInitOff(flags) {
     if (flags.machine) saveMachineConfig(cfg);
     else saveConfig(cfg);
     console.log(`${green('✓')} The NoFly hooks on this machine no longer send anything to ${bold(was ?? 'a NoFly server')} - the server address and key were removed from ${bold(file)}.`);
-    console.log(dim('  They keep screening on this machine. Enroll again with nofly init --key nfy_… --url <backend>.'));
+    console.log(dim('  They keep screening on this machine. Enroll again with nofly init --key nfy_….'));
   } else {
     console.log(dim(`  Nothing to stop: ${file} names no NoFly server.`));
   }
@@ -37,17 +37,13 @@ export async function cmdInit(flags) {
   if (flags.off) return cmdInitOff(flags);
   const cfg = flags.machine ? markMachineConfig(loadMachineConfig() ?? {}) : loadUserConfig();
   const key = String(flags.key || process.env.NOFLY_API_KEY || '').trim();
-  const rawUrl = flags.url || process.env.NOFLY_URL || cfg.url || (flags.machine ? '' : loadMachineConfig()?.url) || '';
+  const rawUrl = flags.url || process.env.NOFLY_URL || cfg.url || (flags.machine ? '' : loadMachineConfig()?.url) || DEFAULT_URL;
   if (!key) {
-    console.error(red('✗') + ' Missing API key. Run: ' + bold('nofly init --key nfy_live_… --url <your backend>'));
+    console.error(red('✗') + ' Missing API key. Run: ' + bold('nofly init --key nfy_live_…') + dim('  (add --url <your backend> for a self-hosted NoFly)'));
     process.exit(EXIT_USAGE);
   }
   if (!/^(?:nfy|shm|dgx)_[A-Za-z0-9_-]+$/.test(key)) {
     console.error(red('✗') + ' That does not look like a NoFly API key (they start with nfy_). Copy it from the platform → Settings → API Keys.');
-    process.exit(EXIT_USAGE);
-  }
-  if (!rawUrl) {
-    console.error(red('✗') + ' Missing backend URL. Run: ' + bold('nofly init --key nfy_live_… --url <your backend>'));
     process.exit(EXIT_USAGE);
   }
   const parsed = parseBackendUrl(rawUrl);

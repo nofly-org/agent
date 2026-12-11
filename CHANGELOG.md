@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   set it, once a day, and so does the tool hook's fail-open notice.
   `nofly init --off` removes the server address and keys; the hooks keep
   screening on this machine.
+- **A key is all `nofly init` needs.** With no `--url`, `NOFLY_URL` or `url`
+  in the config, a NoFly key talks to `https://api.nofly.ai`, so a machine that
+  had a key and no server address, which used to stay on-machine, now sends
+  there. Pass `--url` or set `NOFLY_URL` for a self-hosted NoFly. With no key
+  nothing changes and nothing is sent. The MDM bootstrap falls back to the same
+  address instead of stopping when it is given no URL.
 - **A suspended, revoked or expired agent is refused by the hooks.** When the
   backend answers an agent credential with a refusal code (`agent-stopped`,
   `credential-revoked`, `credential-expired`, `agent-awaiting-approval`), the
@@ -570,6 +576,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `--strict` fails on them.
 
 ### Fixed
+- **Every command makes sense without a key.** `memory-scan` grades stores
+  on-machine when there is no key, when the backend is down or when the plan
+  does not cover it, instead of refusing or reporting nothing was checked.
+  `fix` prints the on-machine guidance in those cases (exit codes unchanged: 3
+  with no key, 1 when no AI fix came back). A platform-only command with no key
+  names itself (`nofly packs sync runs on the NoFly platform…`) and `packs sync`
+  exits 3 like the rest. `models` says "not looked up" when no index is
+  configured, not "lookup failed".
+- **A plan limit reads as one.** A 402 from the backend prints
+  `Plan limit: <the plan message>` instead of `402 …`.
+- **`nofly status` shows the plan.** An enrolled machine prints its org's plan
+  and this month's AI fixes, scans and attack runs against the plan's limits
+  (`Plan  Free · AI fixes 3/5 · scans 12/250`), says when the key is refused or
+  the server cannot be reached, and marks a server address it did not set as
+  `(default)`. Without a key it prints no plan and asks nothing of any server.
+- **A refused shell command no longer holds folders, package names or URLs it
+  only names** - once a copy or fetch verb appeared, every token with a slash
+  was held as a changed file, so a refused command that mentioned the project
+  folder blocked later reads there. Only files that exist or could be created
+  are held now, and a `2>&1`, `2>/dev/null` or `2>$null` redirect no longer
+  turns a read into a change. Redirect targets and copied files are still held.
+- **`selftest` named the wrong settings file** - an agent row printed the first
+  settings file that exists (often `~/.claude/settings.json`) even when the hook
+  was installed in the project's `.claude/settings.json`. It now names the file
+  that holds the hook.
 - **`design` missed untrusted input by format and by provenance** - `pdf`
   could not match the plural in "ingests uploaded PDFs", and no rule keyed on
   content being RECEIVED FROM a party outside the trust boundary. Found by

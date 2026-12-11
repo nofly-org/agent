@@ -327,7 +327,7 @@ const EXIT_CODES = () => `${bold('EXIT CODES')}  ${dim('- one convention across 
 
 const ENV = () => `${bold('ENV')}
   NOFLY_API_KEY              API key (overrides config)
-  NOFLY_URL                  Backend URL (overrides config)
+  NOFLY_URL                  Backend URL (overrides config; with a key and no URL, https://api.nofly.ai)
   NOFLY_API_TIMEOUT_MS=30000 Per-request backend timeout for scan/gate/report (never hangs)
   NOFLY_AGENT                Agent credential (nfy_agt_…) presented as x-nofly-agent (llm-proxy + firewall);
                               overrides the one \`agent-identity register\` saved

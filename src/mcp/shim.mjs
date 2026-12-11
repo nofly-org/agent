@@ -416,7 +416,7 @@ export async function runMcpShim(flags, positional) {
     process.exit(0);
   }
   if (screening.mode === 'backend' && !(settings.apiKey && settings.url)) {
-    const why = 'screening mode "backend" needs this machine enrolled - run: nofly init --key nfy_… --url <backend>';
+    const why = 'screening mode "backend" needs this machine enrolled - run: nofly init --key nfy_…';
     if (strict) {
       await sendBlockedInitialize(`NoFly refused to start "${name}": ${why}`, name);
       process.exit(0);
