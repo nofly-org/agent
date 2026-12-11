@@ -1,9 +1,11 @@
 name: Release to npm
 
-# Every push to main (i.e. every merge) bumps the patch version, tags it, and
-# publishes @nofly/agent to npm. The bump commit is marked [skip ci] so it does
-# not retrigger this workflow. Requires an NPM automation token in the repo
-# secret NPM_TOKEN (Settings → Secrets and variables → Actions).
+# Every push to main (i.e. every merge) bumps the patch version, tags it,
+# publishes @nofly/agent to npm and opens a GitHub Release for the tag, with
+# notes written from the merged pull requests (.github/release.yml sorts them).
+# The bump commit is marked [skip ci] so it does not retrigger this workflow.
+# Requires an NPM automation token in the repo secret NPM_TOKEN (Settings →
+# Secrets and variables → Actions).
 
 on:
   push:
@@ -27,7 +29,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: https://registry.npmjs.org
 
       - name: Test
@@ -49,3 +51,11 @@ jobs:
 
       - name: Push commit + tag
         run: git push --follow-tags
+
+      # Runs only once npm has the version, so every GitHub Release is one you can install.
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          gh release create "$tag" --verify-tag --generate-notes --title "$tag"

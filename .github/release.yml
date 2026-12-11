@@ -1,0 +1,18 @@
+# Sorts the notes GitHub writes for each release by the labels on the merged
+# pull requests. The release workflow asks for these notes every time it publishes.
+changelog:
+  categories:
+    - title: New detections
+      labels: [detection]
+    - title: Fewer false positives
+      labels: ["false positive"]
+    - title: Features
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug]
+    - title: Docs
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ["*"]
