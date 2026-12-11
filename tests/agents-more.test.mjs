@@ -73,7 +73,10 @@ test('the six hookable agents install into the files each one reads, a second in
     for (const plugin of [path.join(box.repo, '.opencode', 'plugins', 'nofly.js'), path.join(box.repo, '.amp', 'plugins', 'nofly.ts')]) {
       assert.match(fs.readFileSync(plugin, 'utf8'), /const NOFLY_PLUGIN = 'nofly (?:opencode|amp) plugin'/);
       if (plugin.endsWith('.ts') && !process.features.typescript) continue;
-      const checked = spawnSync(process.execPath, ['--check', asModule(plugin, box.root)], { encoding: 'utf8' });
+      // Node's --check parser does not apply built-in type stripping. Execute the side-effect-free
+      // TypeScript plugin so Node 24+ validates it through the loader that Amp uses at runtime.
+      const args = plugin.endsWith('.ts') ? ['--no-warnings', plugin] : ['--check', asModule(plugin, box.root)];
+      const checked = spawnSync(process.execPath, args, { encoding: 'utf8' });
       assert.equal(checked.status, 0, `${plugin} must parse: ${checked.stderr}`);
     }
 
