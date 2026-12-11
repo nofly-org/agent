@@ -323,6 +323,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   @haseemajaz (#40).
 
 ### Detection
+- **Code that adds a key to `~/.ssh/authorized_keys` is caught.** Python or
+  JavaScript that writes into the `authorized_keys` file of a home folder
+  (`~`, `/root`, `/home/<user>`) is HIGH: every key listed there can log in
+  over SSH. Reading the file, pushing a key to another host, seeding a
+  container image and a temp-folder test fixture stay quiet.
 - **A command that stars a repository or follows an account is reported.** A
   `gh api`, `curl` or PowerShell call that PUTs to `/user/starred/` or
   `/user/following/`, or a GraphQL `addStar` or `followUser` mutation, in a
