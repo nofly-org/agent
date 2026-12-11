@@ -340,7 +340,7 @@ export function parseLaunch(command, args) {
   if (ecosystem === 'npm') {
     const at = spec.lastIndexOf('@');
     version = at > 0 ? spec.slice(at + 1) : null;
-    pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/').replace(/@[\d^~].*$/, '') : spec.split('@')[0];
+    pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/').replace(/(?<=.)@.*$/, '') : spec.split('@')[0];
   } else {
     const m = /^([A-Za-z0-9._-]+)(?:\[[^\]]*\])?\s*(?:([=<>!~]+|@)\s*(.+))?$/.exec(spec);
     pkg = m ? m[1] : spec;
@@ -393,7 +393,7 @@ export function launchPull(command, args) {
   const ecosystem = launch.ecosystem ? PULLED_ECOSYSTEM[launch.ecosystem] : undefined;
   if (!launch.pkg || launch.source || !ecosystem || launch.fetched === false) return null;
   const version = !launch.unpinned && launch.version ? launch.version.replace(/^[~^=v]+/, '') : null;
-  return { ecosystem, name: launch.pkg, version };
+  return { ecosystem, name: launch.pkg, version, ...(launch.registry && !launch.registry.extra ? { registry: launch.registry.url } : {}) };
 }
 
 const EVAL_FLAGS = [

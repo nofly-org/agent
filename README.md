@@ -231,14 +231,17 @@ annotations directly. Environment variables, every option and per-command detail
 ## Local-first
 
 `check`, `gate`, `mcps`, `models`, `secrets` and the runtime firewall all run on your machine with no account and no
-telemetry. The one lookup that goes out without a key is the name and version of each pinned MCP server package,
-checked against the public advisory database at [osv.dev](https://osv.dev); pass `--offline` (or set
-`NOFLY_OFFLINE=1`) to keep even that on the machine.
+telemetry. The one lookup that goes out without a key is the name of each MCP server package (and its version when
+pinned), checked against the public advisory database at [osv.dev](https://osv.dev) and the npm or PyPI registry for
+malware, advisories, deprecation and names that do not exist; pass `--offline` (or set `NOFLY_OFFLINE=1`) to keep
+even that on the machine.
 
 `nofly mcps [dir]` finds MCP servers in every agent config on the machine (Claude, Cursor, VS Code, Windsurf, Gemini,
 Codex and more), in the project's configs, and in source code - `command`/`args` launch specs and remote MCP URLs
 passed to an MCP transport, in TypeScript, JavaScript and Python. Each is checked against NoFly's built-in list of
 known-vulnerable MCP packages, OSV advisories for pinned versions, and your MCP Security Index when enrolled.
+`check` and `gate` also flag MCP packages that npm or PyPI removed as malware, that have shipped malicious releases,
+that are deprecated, or that do not exist (a name anyone could register).
 `nofly models` does the same for the models your code loads.
 
 ## For teams
