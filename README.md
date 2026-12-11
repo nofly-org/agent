@@ -271,6 +271,12 @@ NoFly gets sharper with every attack pattern and every false positive people rep
 Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). If NoFly stops one bad
 `curl | sh` for you, a star helps the next person find it.
 
+### Contributors
+
+Thank you to everyone who has made NoFly better.
+
+<a href="https://github.com/nofly-org/agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=nofly-org/agent" alt="Avatars of NoFly's contributors"></a>
+
 ## License
 
 Apache-2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).
