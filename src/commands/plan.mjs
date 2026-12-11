@@ -16,7 +16,7 @@ function planAdvice(r, { maxControls = 5 } = {}) {
   if (r.verdict !== 'OPEN_PATH') return null;
   const worst = r.paths.filter((p) => p.severity === r.worst).slice(0, 3);
   const lines = [
-    `[NoFly] This plan closes ${r.paths.length} attack path${r.paths.length === 1 ? '' : 's'}. Build the guarded version now - it is far cheaper than retrofitting it:`,
+    `[NoFly] This plan opens ${r.paths.length} attack path${r.paths.length === 1 ? '' : 's'}. Build the guarded version now - it is far cheaper than retrofitting it:`,
   ];
   for (const p of worst) lines.push(`- ${p.severity}: ${CAP_LABEL[p.source]} reaches ${CAP_LABEL[p.sink]}. ${p.story}`);
   lines.push('Satisfy these as you implement:');
@@ -44,7 +44,7 @@ export async function cmdPlan(flags, positional) {
 
   if (flags.json) console.log(JSON.stringify({ verdict: r.verdict, worst: r.worst, paths: r.paths, controls: r.controls, advice }, null, 2));
   else if (advice) console.log('\n' + advice + '\n');
-  else console.log('\n  ' + yellow('• No closed attack path in this plan text.') + dim(' Not a clearance - it reads the plan, not the code you will write.\n'));
+  else console.log('\n  ' + yellow('• No attack path in this plan text.') + dim(' Not a clearance - it reads the plan, not the code you will write.\n'));
 
   if (r.worst === 'CRITICAL') process.exitCode = 1;
   else if (r.verdict === 'OPEN_PATH' && flags.strict) process.exitCode = 2;
@@ -75,7 +75,7 @@ export async function cmdPlanGuard(flags) {
     env: detectEnv(),
     agent,
     client_decision: 'FLAG',
-    client_reason: `plan closes ${r.paths.length} attack path(s); worst ${r.worst}`,
+    client_reason: `plan opens ${r.paths.length} attack path(s); worst ${r.worst}`,
   });
 
   if (r.worst === 'CRITICAL' && envFlag('NOFLY_GUARD_STRICT')) {
