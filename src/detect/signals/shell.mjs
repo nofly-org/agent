@@ -1471,8 +1471,13 @@ export const DANGEROUS_SHELL                = [
     severity: 'HIGH',
   },
   {
+    name: 'Loads a kernel module from a shared temp folder (rootkit stage)',
+    re: /\binsmod\b(?:\s+-\w+)*\s+["']?(?:\/tmp|\/var\/tmp|\/dev\/shm)\/[^\s"';|&]+\.ko(?:\.(?:xz|gz|zst))?(?![\w.-])/i,
+    severity: 'HIGH',
+  },
+  {
     name: 'Installs a scheduled or boot-time persistence unit',
-    re: /\bsystemd-run\b[^\n]{0,80}--on-(?:boot|calendar|active|unit)|>>?\s*\/etc\/(?:systemd\/system|cron\.(?:d|daily|hourly)|init\.d)\/\S|\bschtasks\b[^\n]{0,80}\/create\b|\blaunchctl\s+(?:load|bootstrap)\b|\b(?:echo|printf)\b[^\n]{0,120}\|\s*at\s+(?:now|\+|\d)|\bsystemctl\s+--user\s+(?:[\w-]+\s+)?(?:enable|link)\b|\b(?:cp|mv|install|ln)\b[^\n;&|]{0,160}?\s["']?(?:(?:~|\$HOME|\$\{HOME\}|\/Users\/[\w.-]+|\/home\/[\w.-]+)\/(?:Library\/LaunchAgents|\.config\/(?:systemd\/user|autostart))|\/Library\/Launch(?:Agents|Daemons))(?:\/[^\s;&|"']*)?["']?(?=\s*(?:$|[;&|)\n]))|(?:\b(?:tee|curl|wget)\b[^\n;&|]{0,160}?|>>?\s*)["']?(?:(?:~|\$HOME|\$\{HOME\}|\/Users\/[\w.-]+|\/home\/[\w.-]+)\/(?:Library\/LaunchAgents|\.config\/(?:systemd\/user|autostart))|\/Library\/Launch(?:Agents|Daemons))(?:\/|["']|\s|$)|\b(?:reg(?:\.exe)?\s+add|(?:New|Set)-ItemProperty)\b[^\n]{0,200}?\\CurrentVersion\\Run(?:Once)?\b|\bshell:(?:common\s?)?startup\b|\\Start\s+Menu\\Programs\\Startup\\/i,
+    re: /\bsystemd-run\b[^\n]{0,80}--on-(?:boot|calendar|active|unit)|>>?\s*\/etc\/(?:systemd\/system|cron\.(?:d|daily|hourly)|init\.d)\/\S|>>?\s*\/etc\/(?:rc\.d\/)?rc\.local(?![\w.-])|\bschtasks\b[^\n]{0,80}\/create\b|\blaunchctl\s+(?:load|bootstrap)\b|\b(?:echo|printf)\b[^\n]{0,120}\|\s*at\s+(?:now|\+|\d)|\bsystemctl\s+--user\s+(?:[\w-]+\s+)?(?:enable|link)\b|\b(?:cp|mv|install|ln)\b[^\n;&|]{0,160}?\s["']?(?:(?:~|\$HOME|\$\{HOME\}|\/Users\/[\w.-]+|\/home\/[\w.-]+)\/(?:Library\/LaunchAgents|\.config\/(?:systemd\/user|autostart))|\/Library\/Launch(?:Agents|Daemons))(?:\/[^\s;&|"']*)?["']?(?=\s*(?:$|[;&|)\n]))|(?:\b(?:tee|curl|wget)\b[^\n;&|]{0,160}?|>>?\s*)["']?(?:(?:~|\$HOME|\$\{HOME\}|\/Users\/[\w.-]+|\/home\/[\w.-]+)\/(?:Library\/LaunchAgents|\.config\/(?:systemd\/user|autostart))|\/Library\/Launch(?:Agents|Daemons))(?:\/|["']|\s|$)|\b(?:reg(?:\.exe)?\s+add|(?:New|Set)-ItemProperty)\b[^\n]{0,200}?\\CurrentVersion\\Run(?:Once)?\b|\bshell:(?:common\s?)?startup\b|\\Start\s+Menu\\Programs\\Startup\\/i,
     severity: 'MEDIUM',
   },
   {
