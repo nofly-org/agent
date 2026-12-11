@@ -65,6 +65,23 @@ test('code-sast leaves a plain pure function clean (no false positive)', () => {
   assert.equal(scanJsSource('export const add = (a, b) => a + b;', 'math.js').length, 0);
 });
 
+const evalHits = (code, file) => scanJsSource(code, file).filter((f) => f.ruleId === 'js.code_exec');
+
+test('a method or function DECLARED as eval is not a call to eval', () => {
+  assert.equal(evalHits('export class OpaCli {\n  async eval(query: string, input?: string): Promise<EvalResult> {\n    return this.run(["eval", query]);\n  }\n}\n', 'src/opa-cli.ts').length, 0);
+  assert.equal(evalHits('interface Engine {\n  eval(query: string): Promise<Result>;\n  eval(query: string, opts: Opts): Promise<Result>;\n}\n', 'src/engine.ts').length, 0);
+  assert.equal(evalHits('const api = {\n  eval(code) {\n    return run(code);\n  },\n};\n', 'src/api.js').length, 0);
+  assert.equal(evalHits('declare function eval(x: string): any;\n', 'lib.d.ts').length, 0);
+});
+
+test('a real eval call still fires, wherever it sits', () => {
+  assert.equal(evalHits('export function load(src) {\n  return eval(src);\n}\n', 'src/loader.js').length, 1);
+  assert.equal(evalHits('eval(code);\n', 'src/stmt.js').length, 1);
+  assert.equal(evalHits('const y = cond ?\n  eval(a) : b;\n', 'src/tern.js').length, 1);
+  assert.equal(evalHits('class A extends eval(code) {\n}\n', 'src/ext.js').length, 1);
+  assert.equal(evalHits('if (eval(code)) {\n  go();\n}\n', 'src/if.js').length, 1);
+});
+
 test('isScannableSource recognizes source files, ignores unrelated ones', () => {
   assert.equal(isScannableSource('train.py'), true);
   assert.equal(isScannableSource('README.md'), false);

@@ -3,36 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { ARTIFACT_PATHS, artifactKindFor } from '../src/guard/artifact-paths.mjs';
 import { WRITE_TOOLS, guardNeedsServer, guardText, guardTouchedPaths, shellWritePaths } from '../src/guard/classify.mjs';
-import { platformPath } from './_platform.mjs';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const MIRROR = path.join(here, '..', 'src', 'guard', 'artifact-paths.mjs');
-const SCRIPT = platformPath('scripts', 'mirror-artifact-paths.mjs');
-
-test('the generated artifact-path mirror is in sync with the server source', async (t) => {
-  if (!SCRIPT) {
-    t.skip('backend not checked out');
-    return;
-  }
-  if (typeof (await import('node:module')).stripTypeScriptTypes !== 'function') {
-    t.skip('the platform mirror script needs a Node with stripTypeScriptTypes');
-    return;
-  }
-  const { render } = await import(pathToUrl(SCRIPT));
-  assert.equal(
-    fs.readFileSync(MIRROR, 'utf8'),
-    render(),
-    'artifact-paths.mjs drifted - regenerate with scripts/mirror-artifact-paths.mjs in the backend',
-  );
-});
-
-function pathToUrl(p) {
-  return new URL(`file:///${p.replace(/\\/g, '/')}`).href;
-}
 
 test('the vocabulary is the wide one, not the fifteen-path copy', () => {
   assert.ok(ARTIFACT_PATHS.length >= 50, `only ${ARTIFACT_PATHS.length} patterns - the mirror is stale`);

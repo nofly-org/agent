@@ -329,6 +329,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   @haseemajaz (#40).
 
 ### Detection
+- **A method or function named `eval` is no longer read as a call to `eval`.**
+  A class method, an interface member, an object method or a `declare function`
+  named `eval` stays quiet, so typed libraries stop reporting code execution.
+  A real `eval(...)` call is still caught wherever it sits.
 - **Code that adds a key to `~/.ssh/authorized_keys` is caught.** Python or
   JavaScript that writes into the `authorized_keys` file of a home folder
   (`~`, `/root`, `/home/<user>`) is HIGH: every key listed there can log in

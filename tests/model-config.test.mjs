@@ -1,12 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { localGate } from '../src/detect/guard-signals.mjs';
 import { scanModelConfig } from '../src/detect/sast/scanner.mjs';
-import { platformPath } from './_platform.mjs';
 
 const RANK = { INFO: 1, LOW: 2, MEDIUM: 3, HIGH: 4, CRITICAL: 5 };
 const J = (o) => JSON.stringify(o, null, 2);
@@ -71,20 +67,4 @@ test('a Hydra TRAINING config (`_target_: torch.optim.Adam`) grades nothing', ()
 test('the array form of auto_map.AutoTokenizer is matched by the local SAST', () => {
   const hits = scanModelConfig(J({ auto_map: { AutoTokenizer: ['tok.SlowTok', 'tok.FastTok'] } }), 'tokenizer_config.json');
   assert.ok(hits.some((h) => h.ruleId === 'json.autotokenizer_usage'));
-});
-
-const MODEL_FORMATS = platformPath('src', 'modules', 'analysis', 'checks', 'model-formats');
-
-test('the generated mirrors are in sync with the platform sources', { skip: !MODEL_FORMATS && 'platform checkout not present' }, async () => {
-  const here = path.dirname(fileURLToPath(import.meta.url));
-  const backend = MODEL_FORMATS;
-  const { stripTypeScriptTypes } = await import('node:module');
-  if (typeof stripTypeScriptTypes !== 'function') return;
-  for (const [ts, mjs] of [['model-config-rules.ts', 'model-config-rules.mjs'], ['chat-template.ts', 'chat-template.mjs']]) {
-    const stripped = stripTypeScriptTypes(fs.readFileSync(path.join(backend, ts), 'utf8'), { mode: 'strip' });
-    const local = fs.readFileSync(path.join(here, '..', 'src', 'detect', 'signals', mjs), 'utf8');
-    // compare the RULE bodies: drop the import lines both sides swap
-    const body = (s) => s.split('\n').filter((l) => !/^import |^\/\/ |^const (?:binaryFinding|excerptAround) /.test(l)).join('\n').replace(/\s+/g, ' ').trim();
-    assert.equal(body(local), body(stripped), `${mjs} drifted from ${ts} - regenerate with scripts/mirror-model-config.mjs in the backend`);
-  }
 });

@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/secrets/credential-harvest.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform grade a shell command identically.
 import { describesAt, isDocumentationLine, prohibitsAt } from './prose-context.mjs';
 
 

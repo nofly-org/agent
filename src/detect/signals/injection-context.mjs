@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/injection-context.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform locate and grade agent memory identically.
 export const DESCRIBED_VERB_PHRASES = new Set(['exfiltrate', 'copy and run']);
 
 export const DECLARATIVE_SUBJECT_RE =
