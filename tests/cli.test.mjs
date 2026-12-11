@@ -284,6 +284,23 @@ test('design: reads a ticket body on stdin', () => {
   assert.equal(JSON.parse(res.stdout).results[0].verdict, 'OPEN_PATH');
 });
 
+test('design: a plural issue-body source reads as text that can reach a sink', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-design-issue-'));
+  fs.writeFileSync(
+    path.join(dir, 'plan.md'),
+    [
+      '# Triage bot',
+      'The untrusted issue body goes straight into the agent prompt.',
+      'The agent gets Bash with no allow list.',
+      'It runs shell commands based on the issue.',
+    ].join('\n'),
+  );
+  const res = run(['design', path.join(dir, 'plan.md')], { cwd: dir });
+  assert.equal(res.code, 1, 'an issue body reaching shell commands is CRITICAL');
+  assert.match(res.stdout, /Text from issues and PR descriptions can reach running shell commands/);
+  assert.ok(!/descriptions reaches/i.test(res.stdout), 'a plural source must not take a singular verb');
+});
+
 test('new agent: scaffolds a project whose generated JS parses and gates clean', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-scaffold-'));
   assert.equal(run(['new', 'agent', 'demo-bot'], { cwd: dir }).code, 0);
