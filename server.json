@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nofly-org/agent",
+  "title": "NoFly",
+  "description": "Lets coding agents check their changes, MCP configs, rules and models for security problems",
+  "repository": {
+    "url": "https://github.com/nofly-org/agent",
+    "source": "github"
+  },
+  "websiteUrl": "https://www.nofly.ai",
+  "version": "0.3.49",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@nofly/agent",
+      "version": "0.3.49",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "serve"
+        }
+      ]
+    }
+  ]
+}
