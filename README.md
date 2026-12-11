@@ -297,6 +297,11 @@ Thank you to everyone who has made NoFly better.
 
 <a href="https://github.com/nofly-org/agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=nofly-org/agent" alt="Avatars of NoFly's contributors"></a>
 
+## Further reading
+
+[Awesome AI Agent Security](https://github.com/nofly-org/awesome-ai-agent-security) collects the tools, standards and
+attack write-ups for securing AI agents, NoFly's alternatives included.
+
 ## License
 
 Apache-2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).

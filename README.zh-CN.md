@@ -285,6 +285,10 @@ nofly agent-identity register --name "Dana's Claude Code" --type coding-agent \
 
 <a href="https://github.com/nofly-org/agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=nofly-org/agent" alt="NoFly 贡献者的头像"></a>
 
+## 延伸阅读
+
+[Awesome AI Agent Security](https://github.com/nofly-org/awesome-ai-agent-security) 收录了保护 AI 智能体的工具、标准和攻击分析文章，也包括 NoFly 的同类工具。
+
 ## 许可证
 
 Apache-2.0，详见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
