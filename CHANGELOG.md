@@ -6,6 +6,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Docs
+- **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
+  Chinese README moved there as `i18n/README.zh-CN.md`.
+
 ### Worth knowing before you upgrade
 - **An enrolled machine says where it sends, and `nofly init --off` stops it.**
   `nofly init`, `nofly install-hook` and `nofly protect` name the server this
