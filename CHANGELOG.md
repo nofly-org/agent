@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Worth knowing before you upgrade
+- **An enrolled machine says where it sends, and `nofly init --off` stops it.**
+  `nofly init`, `nofly install-hook` and `nofly protect` name the server this
+  machine is enrolled with and say that the hooks send your prompts, tool
+  results, the tool calls that need a server verdict and the instruction and
+  memory files a session loads there. The first session after enrolling says
+  the same; a session whose server does not answer names it and the file that
+  set it, once a day, and so does the tool hook's fail-open notice.
+  `nofly init --off` removes the server address and keys; the hooks keep
+  screening on this machine.
 - **A suspended, revoked or expired agent is refused by the hooks.** When the
   backend answers an agent credential with a refusal code (`agent-stopped`,
   `credential-revoked`, `credential-expired`, `agent-awaiting-approval`), the
@@ -308,6 +317,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   @haseemajaz (#40).
 
 ### Detection
+- **Two more shell attacks are caught offline.** `insmod` loading a kernel
+  module from `/tmp`, `/var/tmp` or `/dev/shm`, and a line appended to
+  `/etc/rc.local`, which runs at every boot.
 - **Scripts and reference docs bundled with a skill are graded**, as the backend
   grades them; a skill shipping an `install.sh` with a download-and-run line
   used to pass.

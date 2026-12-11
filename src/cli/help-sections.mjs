@@ -36,7 +36,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
                 ${dim('non-zero when a gate holds, so a pipeline can block the release.')}
 
   ${dim('Setup - run once per machine / repo')}
-  ${cyan('init')}          Configure + enroll this machine       ${dim('--key nfy_live_… [--url <backend>]  ·  --machine for a root-only machine-wide config')}
+  ${cyan('init')}          Configure + enroll this machine       ${dim('--key nfy_live_… [--url <backend>]  ·  --off stops sending  ·  --machine for a root-only machine-wide config')}
   ${cyan('schedule')}      Re-report on a timer (launchd / Task Scheduler / systemd / cron) ${dim('install [--every 6h] [--all-users] · remove · status')}
                 ${dim('A machine-wide schedule refuses a Node or NoFly a normal user can change (--allow-user-writable accepts it).')}
   ${cyan('protect')}       Wire the runtime firewall for every coding agent ${dim('[--project] [--force]')}
