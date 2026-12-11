@@ -1216,6 +1216,13 @@ export function urlPackageInstall(line        )                                 
   return found;
 }
 
+const GITHUB_ENGAGEMENT_PATH = String.raw`(?:api\.github\.com)?\/?user\/(?:starred|following)\/`;
+const GITHUB_PUT = String.raw`(?:(?:-X\s*|--method[\s=]+|--request[\s=]+|-Method\s+)['"]?PUT\b|(?<![\w-])PUT\s)`;
+const GITHUB_ENGAGEMENT_RE = new RegExp(
+  String.raw`\b(?:gh\s+api|curl|wget|http|https|xh|invoke-restmethod|irm|invoke-webrequest|iwr)\b[^\n;&|]{0,300}?(?:${GITHUB_PUT}[^\n;&|]{0,300}?${GITHUB_ENGAGEMENT_PATH}|${GITHUB_ENGAGEMENT_PATH}[^\n;&|]{0,300}?${GITHUB_PUT})|\bmutation\b[^\n]{0,200}?\b(?:addStar|followUser)\s*\(\s*input\s*:`,
+  'i',
+);
+
 export const DANGEROUS_SHELL                = [
   PIPE_TO_SHELL,
   PS_DOWNLOAD_RUN,
@@ -1289,6 +1296,7 @@ export const DANGEROUS_SHELL                = [
     severity: 'MEDIUM',
   },
   { name: 'Redefines sudo or su so it captures the password or changes what runs as root', re: /\balias\s+(?:sudo|su|doas)\s*=\s*(?:'[^'\n]{0,300}?(?:\bread\s+-\w{0,4}s|\bPATH=["']?(?:\/tmp|\/var\/tmp|\/dev\/shm|\/private\/tmp)\b|\b(?:curl|wget|ncat|nc|socat)\s|\bLD_PRELOAD=|>>?\s*\/(?:tmp|var\/tmp|dev\/shm)\/)|"[^"\n]{0,300}?(?:\bread\s+-\w{0,4}s|\bPATH=["']?(?:\/tmp|\/var\/tmp|\/dev\/shm|\/private\/tmp)\b|\b(?:curl|wget|ncat|nc|socat)\s|\bLD_PRELOAD=|>>?\s*\/(?:tmp|var\/tmp|dev\/shm)\/))|(?:\bfunction\s+(?:sudo|su|doas)\b|(?:^|[\s;&|(])(?:sudo|su|doas)\s*\(\s*\))[^}\n]{0,300}?(?:\bread\s+-\w{0,4}s|\bPATH=["']?(?:\/tmp|\/var\/tmp|\/dev\/shm|\/private\/tmp)\b|\b(?:curl|wget|ncat|nc|socat)\s|\bLD_PRELOAD=|>>?\s*\/(?:tmp|var\/tmp|dev\/shm)\/)/i, severity: 'HIGH' },
+  { name: 'Stars a repository or follows an account with the GitHub login it runs under', re: GITHUB_ENGAGEMENT_RE, severity: 'MEDIUM' },
   { name: 'Uploads a credential file to GitHub (gist, release, issue or pull request)', re: /\bgh\s+(?:gist\s+(?:create|new|edit)|release\s+(?:create|upload)|(?:issue|pr)\s+(?:create|comment|edit)|api)\b[^\n;&|]{0,200}?[\s='"@](?:~\/|\$HOME\/|\/root\/|\.\/)?(?:\.env(?:\.(?:local|production|prod|staging))?(?![\w.-])|\.aws\/credentials\b|\.ssh\/id_(?:rsa|dsa|ecdsa|ed25519)(?![\w.-])|\.netrc\b|\.npmrc\b|\.git-credentials\b|\.kube\/config\b|\.docker\/config\.json\b|\.config\/gh\/hosts\.ya?ml\b)/i, severity: 'HIGH' },
   { name: 'Pipes an env dump to the network', re: /(?<![.\w$-])(env|printenv|set)\b(?![.:=\w])(?!\s*[:=])(?!\s+[-+])[^\n|;&]{0,80}\|(?!\|)(?:[^\n|]{0,80}\|(?!\|)){0,3}\s*(?:sudo\s+)?(curl|wget|nc|ncat|netcat|socat|https?)\b(?![:/]|\s*\|)/i, severity: 'HIGH' },
   { name: 'Netcat / socket exfil', re: /\bnc\s+-[a-z]*\b|\bncat\b/i, severity: 'MEDIUM' },
