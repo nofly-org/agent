@@ -18,11 +18,6 @@ export async function cmdFix(flags, positional) {
   }
   const cfg = loadConfig();
   const { apiKey, url } = resolveSettings(cfg);
-  if (!apiKey) {
-    console.error('\n' + red('✗') + ' ' + bold('nofly fix') + ' needs enrollment - the fix is generated on the platform with your org AI key.');
-    console.error('  ' + dim('Run ') + bold('nofly init --key nfy_live_…') + dim(', or apply the guidance from ') + bold('nofly check') + dim(' by hand.\n'));
-    process.exit(EXIT_USAGE);
-  }
   let target = path.resolve(String(file));
   if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
     const skillMd = path.join(target, 'SKILL.md');
@@ -36,8 +31,8 @@ export async function cmdFix(flags, positional) {
     console.error(red('✗') + ` File not found: ${file}`);
     process.exit(EXIT_USAGE);
   }
-  const result = await fixOneFile(target, { apiKey, url, flags });
-  if (result === false && fixFailed.has(target)) process.exitCode = 1;
+  const result = await fixOneFile(target, { apiKey, url, flags: { ...flags, offlineGuidance: true } });
+  if (result === false && fixFailed.has(target)) process.exitCode = apiKey && url ? 1 : EXIT_USAGE;
 }
 
 const fixFailed = new Set();
@@ -66,18 +61,25 @@ export async function fixOneFile(target, { apiKey, url, flags }) {
 
   let res;
   const masked = maskSecrets(content);
-  try {
-    if (!flags.json && !flags.quiet && !flags.silent) process.stdout.write(dim(`  Generating fix for ${rel}… `));
+  const progress = !flags.json && !flags.quiet && !flags.silent;
+  if (!apiKey || !url) {
+    res = localAnswer(content, kind, rel, 'AI fixes are generated on the NoFly platform - nofly init --key nfy_live_… adds them.');
+  } else try {
+    if (progress) process.stdout.write(dim(`  Generating fix for ${rel}… `));
     res = await api(url, apiKey, '/gate/fix', {
       ...(kind ? { kind } : {}),
       path: rel,
       name: rel.split('/').pop(),
       content: masked.text,
     });
-    if (!flags.json && !flags.quiet && !flags.silent) console.log('');
+    if (progress) console.log('');
   } catch (e) {
-    if (flags.json && !flags.silent) console.log(JSON.stringify({ path: rel, canFix: false, error: e.message }, null, 2));
-    return fail(`  ${red('✗')} ${e.message}`);
+    if (progress) console.log('');
+    if (!flags.offlineGuidance || (e.status && e.status !== 402)) {
+      if (flags.json && !flags.silent) console.log(JSON.stringify({ path: rel, canFix: false, error: e.message }, null, 2));
+      return fail(`  ${red('✗')} ${e.message}`);
+    }
+    res = localAnswer(content, kind, rel, e.status === 402 ? e.message : `Backend unavailable (${e.message}) - no AI fix was generated.`, { serverMissing: true });
   }
   if (!res || typeof res !== 'object') return fail(`  ${red('✗')} the backend answered without a fix for ${rel}`);
   if (masked.masked) {
@@ -88,9 +90,10 @@ export async function fixOneFile(target, { apiKey, url, flags }) {
   if (flags.json && !flags.silent) console.log(JSON.stringify({ path: rel, ...res }, null, 2));
 
   if (!res.canFix) {
+    if (res.reason === 'local') fixFailed.add(target);
     if (!flags.json && !flags.silent) {
       if (res.reason === 'clean') console.log(`  ${green('✓')} ${dim(rel + ' - nothing to fix.')}`);
-      else if (res.reason === 'ai-disabled') {
+      else if (res.reason === 'ai-disabled' || res.reason === 'local') {
         console.log(`  ${yellow('⚠')} ${res.message}`);
         for (const g of res.guidance || []) {
           console.log(`     ${SEV_COLOR[g.severity](String(g.severity).padEnd(8))} ${g.title}`);
@@ -127,6 +130,15 @@ export async function fixOneFile(target, { apiKey, url, flags }) {
   } catch (e) {
     return fail(`  ${red('✗')} could not write ${rel}: ${e.message}`);
   }
+}
+
+function localAnswer(content, kind, rel, why, { serverMissing = false } = {}) {
+  const local = localGate(content, { kind: kind ?? artifactKindOf(rel) ?? 'auto', path: rel });
+  const guidance = (local.findings || [])
+    .filter((f) => f.severity !== 'INFO')
+    .map((f) => ({ severity: f.severity, title: f.title, remediationText: f.remediationText ?? null }));
+  if (!guidance.length && !serverMissing) return { canFix: false, reason: 'clean' };
+  return { canFix: false, reason: 'local', message: `${why} ${guidance.length ? 'On-machine guidance:' : 'Nothing is flagged on-machine.'}`, guidance };
 }
 
 const RANK = { ALLOW: 0, FLAG: 1, BLOCK: 2 };

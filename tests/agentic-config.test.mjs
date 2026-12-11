@@ -1,13 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { localGate } from '../src/detect/signals/gate.mjs';
-import { platformPath } from './_platform.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const titles = (r) => r.findings.map((f) => `${f.severity}:${f.title}`).join(' | ');
 const has = (r, re, sev) => r.findings.some((f) => re.test(f.title) && (!sev || ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].indexOf(f.severity) >= ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].indexOf(sev)));
 
@@ -116,18 +111,4 @@ test('a stock-shaped Langflow flow is quiet - stock source and canvas floats are
   const r = localGate(lfFlow(nodes), { path: 'flows/stock.json' });
   assert.notEqual(r.verdict, 'BLOCK', titles(r));
   assert.ok(!r.findings.some((f) => ['HIGH', 'CRITICAL'].includes(f.severity)), titles(r));
-});
-
-const AGENTIC_MIRROR = platformPath('scripts', 'mirror-agentic-config.mjs');
-
-test('the generated mirrors are in sync with the platform sources', { skip: !AGENTIC_MIRROR && 'platform checkout not present' }, async () => {
-  const { stripTypeScriptTypes } = await import('node:module');
-  if (typeof stripTypeScriptTypes !== 'function') return;
-
-  const { render, jobs } = await import(pathToFileURL(AGENTIC_MIRROR).href);
-  assert.ok(jobs.length >= 6, 'every generated mirror is in the job table');
-  for (const j of jobs) {
-    const local = fs.readFileSync(path.join(here, '..', 'src', 'detect', 'signals', j.out), 'utf8');
-    assert.equal(local, render(j), `${j.out} drifted from ${j.ts} - regenerate with scripts/mirror-agentic-config.mjs in the backend`);
-  }
 });

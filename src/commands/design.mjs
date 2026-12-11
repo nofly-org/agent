@@ -52,7 +52,7 @@ export async function cmdDesign(flags, positional) {
     for (const r of results) printDesign(r);
     if (results.length > 1) {
       console.log(
-        `  ${open.length ? red(`✗ ${open.length} of ${results.length} documents describe a closed attack path`) : yellow(`• no closed path described in ${results.length} documents`)}\n`,
+        `  ${open.length ? red(`✗ ${open.length} of ${results.length} documents describe an open attack path`) : yellow(`• no open attack path described in ${results.length} documents`)}\n`,
       );
     }
   }

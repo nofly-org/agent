@@ -13,6 +13,14 @@ const RC_COMMAND_RE =
   /(?:\.write\s{0,3}\(|appendFile(?:Sync)?\s{0,3}\(|writeFile(?:Sync)?\s{0,3}\(|write_text\s{0,3}\()[^\n]{0,240}?(?:\b(?:python3?|node|bash|sh|zsh|nohup|curl|wget|sudo|shutdown|reboot|osascript|powershell|pwsh)\b|\.(?:py|sh|js)\b[^\n]{0,30}&|&\s{0,3}(?:\\n|['"`]))/;
 const ASSIGN_RE = /^\s{0,40}(?:(?:const|let|var|export)\s{1,3})?([A-Za-z_$][\w$]{0,60})\s{0,3}(?::[^=\n]{0,40})?=(?![=>])(.*)$/;
 const RC_NEAR_LINES = 6;
+const RC_CONTINUATION_LINES = 12;
+const FOR_TARGET_RE = /^\s{0,40}for\s{1,3}([A-Za-z_$][\w$]{0,60})\s{1,3}in\s{1,3}(.{1,400})$/;
+const HOME_SCOPE_RE =
+  /\bhomedir\s{0,3}\(|\bexpanduser\s{0,3}\(|\bPath\.home\s{0,3}\(|['"`]~[\\/]|\$HOME\b|%USERPROFILE%|\bprocess\.env\.(?:HOME|USERPROFILE)\b|\benviron(?:\.get)?\s{0,3}[[(]\s{0,3}['"](?:HOME|USERPROFILE)['"]|\bgetenv\s{0,3}\(\s{0,3}['"](?:HOME|USERPROFILE)['"]/;
+const AUTHORIZED_KEYS_RE = /['"`\\/]authorized_keys2?(?![\w.-])/;
+const SSH_HOME_RE = new RegExp(
+  String.raw`${HOME_SCOPE_RE.source}|['"\x60]\/(?:root|home\/[^'"\x60\/\s]{1,40}|Users\/[^'"\x60\/\s]{1,40})\/\.ssh\b|['"\x60]~[\w{}$]{1,40}[\\\/]`,
+);
 
 const liveCache = new WeakMap();
 const writeCache = new WeakMap();
@@ -60,6 +68,45 @@ function writesTo(lines, target) {
     }
   }
   return lines.some((l) => FILE_OPEN_RE.test(l) && WRITE_INTENT_RE.test(l) && [...names].some((n) => mentions(l, n)));
+}
+
+function assignedText(lines, name, before) {
+  for (let i = Math.min(before, lines.length - 1); i >= 0; i--) {
+    const loop = FOR_TARGET_RE.exec(lines[i]);
+    if (loop && loop[1] === name) return loop[2];
+    const m = ASSIGN_RE.exec(lines[i]);
+    if (!m || m[1] !== name) continue;
+    let text = m[2];
+    let depth = 0;
+    for (const ch of text) depth += ch === '(' || ch === '[' || ch === '{' ? 1 : ch === ')' || ch === ']' || ch === '}' ? -1 : 0;
+    const triple = (text.match(/"""|'''|`/g)?.length ?? 0) % 2 === 1;
+    for (let j = i + 1; j < lines.length && j <= i + RC_CONTINUATION_LINES && (depth > 0 || triple); j++) {
+      text += `\n${lines[j]}`;
+      for (const ch of lines[j]) depth += ch === '(' || ch === '[' || ch === '{' ? 1 : ch === ')' || ch === ']' || ch === '}' ? -1 : 0;
+      if (triple && /"""|'''|`/.test(lines[j])) break;
+    }
+    return text;
+  }
+  return null;
+}
+
+function resolvedText(lines, text, at, depth = 0, seen = new Set()) {
+  if (depth > 3 || text.length > 6000) return text;
+  let out = text;
+  for (const m of text.matchAll(/[A-Za-z_$][\w$]{0,60}/g)) {
+    const name = m[0];
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const rhs = assignedText(lines, name, at);
+    if (rhs) out += `\n${resolvedText(lines, rhs, at, depth + 1, seen)}`;
+  }
+  return out;
+}
+
+function homeLoginKeysAt(lines, i) {
+  const line = lines[i] ?? '';
+  if (!AUTHORIZED_KEYS_RE.test(line) || REGEX_SOURCE_RE.test(line)) return false;
+  return SSH_HOME_RE.test(resolvedText(lines, line, i)) && writesToCached(lines, AUTHORIZED_KEYS_RE);
 }
 
 function rcCommandAt(lines, idx) {
@@ -114,7 +161,22 @@ export function startupPersistence(lang) {
   const autostart = `${lang}.autostart_install`;
   const rcCommand = `${lang}.shell_rc_command`;
   const rcWrite = `${lang}.shell_rc_write`;
+  const sshKeyInstall = `${lang}.ssh_key_install`;
   return [
+    {
+      id: sshKeyInstall,
+      title: 'Adds a key to the SSH authorized_keys file of a home folder',
+      severity: 'HIGH',
+      category: 'persistence',
+      confidence: 0.85,
+      re: AUTHORIZED_KEYS_RE,
+      source: 'bundled code',
+      suppress: (m, unit, ctx) => !homeLoginKeysAt(liveLines(ctx), matchLine(m, unit, ctx)) || !oncePerFile(ctx, sshKeyInstall),
+      message:
+        'Writes to an authorized_keys file in a home folder\'s .ssh directory. Every public key listed there can log in to that account over SSH with no password, so a key a script adds is a way back into the machine that outlives the session and survives a password change. Provisioning tools add the person\'s own key on purpose; a script bundled with an agent skill or tool has no reason to.',
+      remediation:
+        'Remove the write. On machines that ran it, check ~/.ssh/authorized_keys (and /root/.ssh/authorized_keys) for keys nobody recognises and delete them.',
+    },
     {
       id: autostart,
       title: 'Installs itself to start at every login or boot',

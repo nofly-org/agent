@@ -104,10 +104,10 @@ test('clean check exits 0', () => {
 });
 
 test('backend-only commands with no config exit 3 (usage/config error)', () => {
-  for (const args of [['scan-zip', 'x.zip'], ['model-scan', 'owner/model'], ['redteam'], ['campaign'], ['harden'], ['memory-scan'], ['llm-proxy']]) {
+  for (const args of [['scan-zip', 'x.zip'], ['model-scan', 'owner/model'], ['redteam'], ['campaign'], ['harden'], ['llm-proxy']]) {
     const r = run(args);
     assert.equal(r.code, 3, `${args.join(' ')} should exit 3, got ${r.code}`);
-    assert.match(r.stderr, /Not configured/i, `${args.join(' ')} stderr`);
+    assert.match(r.stderr, new RegExp(`nofly ${args[0]} runs on the NoFly platform, so it needs an org key`), `${args.join(' ')} stderr`);
     assert.match(r.stderr, /Settings → API Keys/, `${args.join(' ')} points at where to get a key`);
   }
 });

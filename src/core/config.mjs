@@ -183,13 +183,34 @@ export function normalizeBackendUrl(raw) {
   return parsed.url ?? (String(raw ?? '').trim().replace(/\/+$/, '') || null);
 }
 
+export const DEFAULT_URL = 'https://api.nofly.ai';
+
 export function resolveSettings(cfg) {
   const pick = (...values) => values.find(isText)?.trim();
-  const raw = pick(process.env.NOFLY_URL, cfg?.url);
+  const apiKey = pick(process.env.NOFLY_API_KEY, cfg?.apiKey);
+  const raw = pick(process.env.NOFLY_URL, cfg?.url) ?? (apiKey ? DEFAULT_URL : null);
   return {
-    apiKey: pick(process.env.NOFLY_API_KEY, cfg?.apiKey),
+    apiKey,
     url: raw ? normalizeBackendUrl(raw) : null,
   };
+}
+
+export function settingSource(cfg, key = 'url', env = process.env) {
+  const envName = key === 'apiKey' ? 'NOFLY_API_KEY' : 'NOFLY_URL';
+  if (isText(env[envName])) return envName;
+  if (!isText(cfg?.[key])) return null;
+  if (isMachineConfig(cfg) || !Object.prototype.propertyIsEnumerable.call(cfg, key)) return MACHINE_CONFIG_FILE;
+  return CONFIG_FILE;
+}
+
+export const SENT_WHEN_ENROLLED = 'your prompts, tool results, the tool calls that need a server verdict, and the instruction and memory files a session loads';
+
+export function enrolledNotice(url, source) {
+  return `NoFly: this machine is enrolled with ${url}${source ? ` (set in ${source})` : ''}, so the NoFly hooks send ${SENT_WHEN_ENROLLED} there for screening. Run \`nofly init --off\` to stop sending; the hooks keep screening on this machine.`;
+}
+
+export function unreachableNotice(url, source) {
+  return `NoFly: the NoFly server at ${url}${source ? ` (set in ${source})` : ''} did not answer, so this session is screened on this machine only. If you no longer use that server, run \`nofly init --off\` and the hooks stop calling it.`;
 }
 
 export function storedAgentCredential(cfg, vendor, url) {

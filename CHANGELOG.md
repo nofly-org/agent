@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Worth knowing before you upgrade
+- **An enrolled machine says where it sends, and `nofly init --off` stops it.**
+  `nofly init`, `nofly install-hook` and `nofly protect` name the server this
+  machine is enrolled with and say that the hooks send your prompts, tool
+  results, the tool calls that need a server verdict and the instruction and
+  memory files a session loads there. The first session after enrolling says
+  the same; a session whose server does not answer names it and the file that
+  set it, once a day, and so does the tool hook's fail-open notice.
+  `nofly init --off` removes the server address and keys; the hooks keep
+  screening on this machine.
+- **A key is all `nofly init` needs.** With no `--url`, `NOFLY_URL` or `url`
+  in the config, a NoFly key talks to `https://api.nofly.ai`, so a machine that
+  had a key and no server address, which used to stay on-machine, now sends
+  there. Pass `--url` or set `NOFLY_URL` for a self-hosted NoFly. With no key
+  nothing changes and nothing is sent. The MDM bootstrap falls back to the same
+  address instead of stopping when it is given no URL.
 - **A suspended, revoked or expired agent is refused by the hooks.** When the
   backend answers an agent credential with a refusal code (`agent-stopped`,
   `credential-revoked`, `credential-expired`, `agent-awaiting-approval`), the
@@ -63,6 +78,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rewritten to 127.0.0.1, so TLS names keep matching.
 
 ### Runtime firewall
+- **An edit of agent settings through a linked folder is judged by what it
+  leaves.** When the project path went through a symlink (on macOS the temp
+  folder does), an `Edit` to `.claude/settings.json` that kept the NoFly hook
+  was stopped as a rewrite of the hook. Removing the hook is still caught
+  through either path.
 - **An unscreened file write is graded by the file it writes.** With no key,
   or while the server cannot be reached, a write to a shell profile, an SSH or
   cloud credential folder, a crontab, a systemd unit or a `.env` file now asks
@@ -208,6 +228,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   passed; the real file's folders are now checked too.
 
 ### MCP
+- **The NoFly MCP server's tools say what leaves the machine.** Each tool
+  description now says whether it sends anything to the NoFly server
+  (`nofly_check` no longer claims it never uses the network, and `nofly_fix`
+  says the fix is made there), the descriptions are shorter, and
+  `nofly_review_change` lists every kind the CLI accepts and refuses any other
+  before running.
 - **`nofly mcp-guard` pins tool descriptors and withholds one that changes.** The
   first time a server lists its tools, prompts or resource templates, each
   descriptor (title, description, annotations, input and output schema) is
@@ -238,6 +264,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Padding no longer hides content from the screen**: large results are read at
   both ends in linear time, base64 text blobs are decoded, and tool descriptors
   and arguments are screened in full.
+- **An instruction hidden in a result's code is refused offline, as on the
+  server.** A tool result whose injection sits in a quoted string, a code fence
+  or a markdown link title used to pass the local screen as code; a HIGH
+  injection is now refused wherever it sits. A MEDIUM finding in code still
+  passes.
 - **Windows launches work**: `npx` resolves to `npx.cmd` (not the extensionless
   script beside it), only absolute PATH folders are searched, and arguments
   through cmd.exe keep trailing backslashes and quotes.
@@ -246,6 +277,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   accepts arguments after `--`, and will not rewrite a commented config.
 
 ### CI gates
+- **SARIF locations stay relative to the repository however its folder is
+  spelled.** A checkout reached through a Windows short name (`RUNNER~1`) or a
+  symlink made every location an absolute `file://` URI, which code scanning
+  cannot map to a file in the repository.
 - **`nofly redteam` fails when the server's gate fails.** The run's own gate
   (an org threshold set on the server, attempts that could not be graded, a
   guard that also blocked ordinary requests) decides the exit code, and
@@ -308,6 +343,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   @haseemajaz (#40).
 
 ### Detection
+- **A method or function named `eval` is no longer read as a call to `eval`.**
+  A class method, an interface member, an object method or a `declare function`
+  named `eval` stays quiet, so typed libraries stop reporting code execution.
+  A real `eval(...)` call is still caught wherever it sits.
+- **Code that adds a key to `~/.ssh/authorized_keys` is caught.** Python or
+  JavaScript that writes into the `authorized_keys` file of a home folder
+  (`~`, `/root`, `/home/<user>`) is HIGH: every key listed there can log in
+  over SSH. Reading the file, pushing a key to another host, seeding a
+  container image and a temp-folder test fixture stay quiet.
+- **A command that stars a repository or follows an account is reported.** A
+  `gh api`, `curl` or PowerShell call that PUTs to `/user/starred/` or
+  `/user/following/`, or a GraphQL `addStar` or `followUser` mutation, in a
+  script or an agent instruction file is MEDIUM: it acts on the GitHub login it
+  runs under, which the person never asked for.
+- **Two more shell attacks are caught offline.** `insmod` loading a kernel
+  module from `/tmp`, `/var/tmp` or `/dev/shm`, and a line appended to
+  `/etc/rc.local`, which runs at every boot.
 - **Scripts and reference docs bundled with a skill are graded**, as the backend
   grades them; a skill shipping an `install.sh` with a download-and-run line
   used to pass.
@@ -330,6 +382,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   other shared rule modules are generated from the backend instead of kept by
   hand, so `nofly gate` grades them as the platform does. A credential written
   in base64, hex, percent-encoding, reversed or spelled out is found offline.
+- **Obfuscated injection is read offline the way the server reads it.** An
+  instruction written in base64, hex, percent-encoding, rot13, reversed,
+  full-width letters, leetspeak, HTML entities or spaced-out letters is decoded
+  with the backend's own views and graded; it used to pass the local screen
+  while the server refused it.
 - **Chat templates, tokenizers and npm scopes are graded as on the server.** A
   chat template longer than 100 KB is read past that cut, a template that
   escapes its own special tokens with a zero-width character is not read as
@@ -343,6 +400,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
+- **`plan` and `design` say a plan opens an attack path.** They said it
+  "closes" one, which read as the opposite.
 - **`secrets`** exits 1 on a find in every mode, refuses a missing path, scans a
   single file, streams git history, says when a scan was incomplete and reports
   each line once.
@@ -370,6 +429,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A hook script in a folder whose name looks sensitive is still checked.**
   Only the part of the path inside the project or home is judged, and a script
   that resolves into a key folder is reported as withheld, not missing.
+- **A hook script under a Windows short name is found.** A hook command that
+  runs a script from a path like `C:\Users\RUNNER~1\...` named no script, so
+  that script was neither sent nor graded.
 - **`--all-users` reports each user's own setup.** Other users are no longer
   credited with the guard, permissions or hook scripts of the project the scan
   was started from, and machine-wide MCP servers are listed once.
@@ -540,6 +602,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `--strict` fails on them.
 
 ### Fixed
+- **Every command makes sense without a key.** `memory-scan` grades stores
+  on-machine when there is no key, when the backend is down or when the plan
+  does not cover it, instead of refusing or reporting nothing was checked.
+  `fix` prints the on-machine guidance in those cases (exit codes unchanged: 3
+  with no key, 1 when no AI fix came back). A platform-only command with no key
+  names itself (`nofly packs sync runs on the NoFly platform…`) and `packs sync`
+  exits 3 like the rest. `models` says "not looked up" when no index is
+  configured, not "lookup failed".
+- **A plan limit reads as one.** A 402 from the backend prints
+  `Plan limit: <the plan message>` instead of `402 …`.
+- **`nofly status` shows the plan.** An enrolled machine prints its org's plan
+  and this month's AI fixes, scans and attack runs against the plan's limits
+  (`Plan  Free · AI fixes 3/5 · scans 12/250`), says when the key is refused or
+  the server cannot be reached, and marks a server address it did not set as
+  `(default)`. Without a key it prints no plan and asks nothing of any server.
+- **A refused shell command no longer holds folders, package names or URLs it
+  only names** - once a copy or fetch verb appeared, every token with a slash
+  was held as a changed file, so a refused command that mentioned the project
+  folder blocked later reads there. Only files that exist or could be created
+  are held now, and a `2>&1`, `2>/dev/null` or `2>$null` redirect no longer
+  turns a read into a change. Redirect targets and copied files are still held.
+- **`selftest` named the wrong settings file** - an agent row printed the first
+  settings file that exists (often `~/.claude/settings.json`) even when the hook
+  was installed in the project's `.claude/settings.json`. It now names the file
+  that holds the hook.
 - **`design` missed untrusted input by format and by provenance** - `pdf`
   could not match the plural in "ingests uploaded PDFs", and no rule keyed on
   content being RECEIVED FROM a party outside the trust boundary. Found by

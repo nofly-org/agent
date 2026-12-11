@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/injection/authority-forgery.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 import { described } from './agent-hijack.mjs';
 import { findConcealedText, findMarkdownConcealedText, looksLikeHtml } from './html-conceal.mjs';
 

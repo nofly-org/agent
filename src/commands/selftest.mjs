@@ -100,7 +100,7 @@ async function runVendor({ vendor, statics, session, root, subjectTypes }) {
 
 function printStatic(row) {
   const icon = STATE_ICON[row.state] ?? gray('·');
-  console.log(`  ${icon} ${bold(row.label.padEnd(20))} ${dim(row.files[0] ?? 'no settings file')}`);
+  console.log(`  ${icon} ${bold(row.label.padEnd(20))} ${dim(row.installs?.[0]?.file ?? row.files[0] ?? 'no settings file')}`);
   console.log(`      ${row.state === 'ok' ? dim(row.statement) : row.statement}`);
   for (const m of row.missing ?? []) console.log(`      ${red('missing')} ${bold(m.name)} ${dim(`- ${m.why} run with nothing in front of them`)}`);
   for (const m of row.missingEvents ?? []) console.log(`      ${red('not wired')} ${bold(m.name)} ${dim(`- ${m.why}`)}`);

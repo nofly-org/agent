@@ -55,8 +55,8 @@ function printDryRun(flags, references, url) {
   console.log('');
 }
 
-function statusLabel(model) {
-  if (model.error) return yellow('lookup failed');
+function statusLabel(model, url) {
+  if (model.error) return url ? yellow('lookup failed') : dim('not looked up');
   if (model.notIndexed) {
     return dim(model.source === 'ollama' ? 'local runtime - not in the index' : 'not in the index yet');
   }
@@ -70,9 +70,9 @@ function alertMark(model) {
   return model.notIndexed ? gray('○') : green('●');
 }
 
-function printModel(model) {
+function printModel(model, url) {
   const revision = model.sha ? dim(`@${String(model.sha).slice(0, 12)}`) : '';
-  console.log(`  ${alertMark(model)} ${bold(model.id)}${revision} ${dim(`(${model.source})`)}  ${statusLabel(model)}`);
+  console.log(`  ${alertMark(model)} ${bold(model.id)}${revision} ${dim(`(${model.source})`)}  ${statusLabel(model, url)}`);
 
   const shown = model.locations.slice(0, MAX_LOCATIONS_SHOWN).map((l) => `${l.file}:${l.line}`).join(', ');
   const more = model.locations.length > MAX_LOCATIONS_SHOWN ? ` (+${model.locations.length - MAX_LOCATIONS_SHOWN})` : '';
@@ -120,7 +120,7 @@ function printReport({ models, blocked, flagged, url, indexUnreachable }) {
     console.log(`  ${yellow('⚠')} ${dim(why)}`);
   }
 
-  for (const model of models) printModel(model);
+  for (const model of models) printModel(model, url);
   console.log(`\n  ${summaryLine({ models, blocked, flagged, url })}\n`);
 }
 

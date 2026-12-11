@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { managedFile } from '../src/agents/hook-files.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -26,6 +27,7 @@ function cli(box, args) {
 }
 
 const inImage = (box, rel) => path.join(box.image, rel);
+const machineFile = (box, agent) => managedFile(agent, process.platform, { ...process.env, NOFLY_MANAGED_ROOT: box.image });
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 test('a managed install writes each agent\'s machine-wide policy file, readable by every user', { skip: process.platform === 'win32' }, () => {
@@ -33,9 +35,9 @@ test('a managed install writes each agent\'s machine-wide policy file, readable 
   try {
     const out = cli(box, ['install-hook', '--managed']);
     assert.equal(out.status, 0, out.stderr);
-    const claude = inImage(box, 'etc/claude-code/managed-settings.d/50-nofly.json');
-    const codex = inImage(box, 'etc/codex/hooks.json');
-    const copilot = inImage(box, 'etc/github-copilot/policy.d/50-nofly.json');
+    const claude = machineFile(box, 'claude');
+    const codex = machineFile(box, 'codex');
+    const copilot = machineFile(box, 'copilot');
     const c = read(claude);
     assert.match(c.hooks.PreToolUse[0].matcher, /\bMonitor\b/);
     assert.match(JSON.stringify(c.hooks), /tool-guard --agent claude/);
@@ -74,10 +76,10 @@ test('managed uninstall removes the drop-in files, and an agent with no machine-
   const box = sandbox();
   try {
     assert.equal(cli(box, ['install-hook', '--managed', '--agent', 'claude,copilot']).status, 0);
+    for (const agent of ['claude', 'copilot']) assert.equal(fs.existsSync(machineFile(box, agent)), true, agent);
     const out = cli(box, ['install-hook', '--managed', '--uninstall', '--agent', 'claude,copilot']);
     assert.equal(out.status, 0, out.stderr);
-    assert.equal(fs.existsSync(inImage(box, 'etc/claude-code/managed-settings.d/50-nofly.json')), false);
-    assert.equal(fs.existsSync(inImage(box, 'etc/github-copilot/policy.d/50-nofly.json')), false);
+    for (const agent of ['claude', 'copilot']) assert.equal(fs.existsSync(machineFile(box, agent)), false, agent);
     const cursor = cli(box, ['install-hook', '--managed', '--agent', 'cursor']);
     assert.match(cursor.stdout, /no machine-wide hook location/);
   } finally {
@@ -111,7 +113,7 @@ test('status and selftest see a managed install as installed', { skip: process.p
     process.env.NOFLY_MANAGED_ROOT = box.image;
     process.chdir(box.repo);
     const { agentHookInstalled } = await import('../src/agents/hook-files.mjs');
-    assert.deepEqual(agentHookInstalled('claude'), [inImage(box, 'etc/claude-code/managed-settings.d/50-nofly.json')]);
+    assert.deepEqual(agentHookInstalled('claude'), [machineFile(box, 'claude')]);
     const { staticCheck } = await import('../src/selftest/static-checks.mjs');
     const row = staticCheck('claude');
     assert.equal(row.state, 'ok', row.statement);

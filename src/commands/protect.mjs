@@ -1,6 +1,7 @@
 import { AGENT_INSTALLERS, AGENT_LABELS, NO_HOOK_AGENTS, noHookNote } from '../agents/installers.mjs';
 import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { discoverAll } from '../inventory/discovery.mjs';
+import { printSendingNotice } from './install-hook.mjs';
 
 export function cmdProtect(flags) {
   const assets = discoverAll([process.cwd()], { extensions: false });
@@ -41,6 +42,7 @@ export function cmdProtect(flags) {
     console.log(red(`\n  ✗ ${failed} agent${failed > 1 ? 's were' : ' was'} NOT protected - fix the file named above and re-run.`));
   }
   console.log(`\n  ${wired ? green(`✓ ${wired} newly protected`) : green('✓ Already protected')}${already ? dim(` · ${already} already wired`) : ''}${dim(' - tool calls, results and prompts now screened on-machine.')}`);
+  printSendingNotice();
 
   if (global) {
     console.log(dim('\n  ⚠ Machine-wide only. A CLOUD session (Claude Code on the web) runs in a fresh'));
