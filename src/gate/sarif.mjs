@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { VERSION } from '../core/version.mjs';
+import { writeFileAtomic } from '../core/json-file.mjs';
 import { findingPath, locationBase, relativeToBase } from './locations.mjs';
 
 const SARIF_LEVEL = { CRITICAL: 'error', HIGH: 'error', MEDIUM: 'warning', LOW: 'note', INFO: 'note' };
@@ -41,4 +42,16 @@ export function toSarif(results, { base = locationBase() } = {}) {
       results: sarifResults,
     }],
   };
+}
+
+// writeSarifFile writes the SARIF document for results to file, returning
+// false (after reporting the failure) when the file cannot be written.
+export function writeSarifFile(file, results) {
+  try {
+    writeFileAtomic(file, JSON.stringify(toSarif(results), null, 2) + '\n');
+    return true;
+  } catch (error) {
+    console.error(`  ✗ could not write SARIF to ${file}: ${error.message}`);
+    return false;
+  }
 }

@@ -79,7 +79,13 @@ export function parseFlags(argv, { switches = [] } = {}) {
       continue;
     }
     if (BOOLEAN_FLAGS.has(body) || asSwitch.has(body)) {
-      flags[body] = true;
+      const next = argv[i + 1];
+      if (body === 'sarif' && next !== undefined && !next.startsWith('-') && next.toLowerCase().endsWith('.sarif')) {
+        flags.sarif = next;
+        i++;
+      } else {
+        flags[body] = true;
+      }
       continue;
     }
     const next = argv[i + 1];

@@ -12,7 +12,7 @@ import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { VERSION } from '../core/version.mjs';
 import { gateArtifactList, gateExitCode, strictOutageOf } from '../gate/batch.mjs';
 import { detectEnv } from '../gate/environment.mjs';
-import { toSarif } from '../gate/sarif.mjs';
+import { toSarif, writeSarifFile } from '../gate/sarif.mjs';
 import { findingFingerprint } from '../gate/suppressions.mjs';
 import { fixOneFile } from './fix.mjs';
 import { writeFileAtomic } from '../core/json-file.mjs';
@@ -40,6 +40,10 @@ async function artifactsInScope(root, single, flags) {
 }
 
 function printNothingToCheck(flags, root) {
+  if (typeof flags.sarif === 'string' && !writeSarifFile(flags.sarif, [])) {
+    process.exitCode = EXIT_USAGE;
+    return;
+  }
   if (flags.json) {
     console.log(JSON.stringify({ scanned: 0, blocked: 0, flagged: 0, results: [] }, null, 2));
     return;
@@ -49,7 +53,7 @@ function printNothingToCheck(flags, root) {
 }
 
 function printHeader({ flags, artifacts, env, apiKey }) {
-  if (flags.json || flags.sarif) return;
+  if (flags.json || flags.sarif === true) return;
 
   const scope = flags.rev !== undefined ? `commit ${flags.rev}` : flags.staged ? 'staged' : flags.changed ? 'changed' : env.environment;
   const provider = env.ciProvider ? ` · ${env.ciProvider}` : '';
@@ -160,7 +164,12 @@ export async function cmdCheck(flags, positional) {
   const { results, blocked, flagged, suppressed, backendDown, rejected } = outcome;
   const strictOutage = strictOutageOf(flags, outcome);
 
-  if (flags.sarif) {
+  if (typeof flags.sarif === 'string') {
+    if (!writeSarifFile(flags.sarif, results)) {
+      process.exitCode = EXIT_USAGE;
+      return;
+    }
+  } else if (flags.sarif) {
     console.log(JSON.stringify(toSarif(results), null, 2));
     if (strictOutage) console.error(`  ${red('✗ Failing closed (--strict): backend unreachable or the credential was refused, org policy unverified.')}`);
     process.exitCode = gateExitCode(flags, outcome);
