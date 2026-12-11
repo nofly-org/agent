@@ -53,7 +53,7 @@ function assertUsableArguments(name, server, tokens) {
 async function lookupSecurityIndex(flags, server, name) {
   if (flags['no-index']) return null;
   const { url } = resolveSettings(loadConfig());
-  if (!url) return { error: 'no backend configured - set NOFLY_URL or run nofly init --url' };
+  if (!url) return { error: 'no NoFly server configured - set NOFLY_URL or run nofly init --key nfy_live_…' };
   try {
     return await mcpLookup(url, mcpLookupId(server, name));
   } catch (error) {

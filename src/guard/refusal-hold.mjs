@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG_DIR } from '../core/config.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
-import { SHELL_TOOLS_RE, WRITE_TOOLS, guardTouchedPaths, shellWritePaths } from './classify.mjs';
+import { SHELL_TOOLS_RE, WRITE_TOOLS, guardTouchedPaths, shellRedirectPaths, shellWritePaths } from './classify.mjs';
 import { shellCommandOf } from './command-text.mjs';
 import { pruneSessions, sessionFile } from './session-record.mjs';
 
@@ -13,7 +13,7 @@ const MAX_TOKENS = 400;
 const READ_TOOL_RE = /^(?:read|read_file|view|open_file|cat|notebookread|read_many_files|grep)$/i;
 const MCP_CHANGE_LEAF = /(?:^|_)(?:write|create|edit|append|patch|put|save|upsert|move|copy|rename|delete|remove)(?:_|$)/i;
 const MCP_READ_LEAF = /(?:^|_)(?:read|get|view|open|cat|head|tail)(?:_|$)/i;
-const SHELL_CHANGE_RE = /(?:^|[\s;|&(])(?:sed\s+-[a-z]*i|perl\s+-[a-z]*i|rm|mv|cp|tee|truncate|chmod|chown|ln|dd|install|rsync|unlink|shred|Remove-Item|Set-Content|Add-Content|Out-File|Clear-Content|Move-Item|Copy-Item)(?=\s)|>>?/i;
+const SHELL_CHANGE_RE = /(?:^|[\s;|&(])(?:sed\s+-[a-z]*i|perl\s+-[a-z]*i|rm|mv|cp|tee|truncate|chmod|chown|ln|dd|install|rsync|unlink|shred|Remove-Item|Set-Content|Add-Content|Out-File|Clear-Content|Move-Item|Copy-Item)(?=\s)/i;
 const SHELL_READ_VERB_RE = /(?:^|[\s;|&(])(?:cat|head|tail|less|more|bat|type|xxd|od|strings|base64|Get-Content|gc)(?=\s)/i;
 const TOKEN_SPLIT = /[\s"'`()[\]{},;|&<>=]+/;
 
@@ -35,12 +35,33 @@ function keyOf(p, cwd) {
   return process.platform === 'win32' ? out.toLowerCase() : out;
 }
 
-function isFile(p, cwd) {
+function statOf(p) {
   try {
-    return fs.statSync(path.resolve(cwd || process.cwd(), native(String(p)))).isFile();
+    return fs.statSync(p);
   } catch {
-    return false;
+    return null;
   }
+}
+
+function resolved(p, cwd) {
+  try {
+    return path.resolve(cwd || process.cwd(), native(String(p)));
+  } catch {
+    return null;
+  }
+}
+
+function isFile(p, cwd) {
+  const abs = resolved(p, cwd);
+  return !!abs && statOf(abs)?.isFile() === true;
+}
+
+function fileTarget(p, cwd) {
+  const abs = resolved(p, cwd);
+  if (!abs) return false;
+  const st = statOf(abs);
+  if (st) return st.isFile();
+  return statOf(path.dirname(abs))?.isDirectory() === true;
 }
 
 export function callTouches(tool, input = {}, cwd, { record = false } = {}) {
@@ -54,8 +75,10 @@ export function callTouches(tool, input = {}, cwd, { record = false } = {}) {
   if (SHELL_TOOLS_RE.test(name)) {
     const cmd = shellCommandOf(input);
     if (!cmd) return [];
-    for (const p of shellWritePaths(cmd)) add(p, 'change');
-    const changes = SHELL_CHANGE_RE.test(cmd);
+    const redirects = shellRedirectPaths(cmd);
+    for (const p of redirects) add(p, 'change');
+    for (const p of shellWritePaths(cmd)) if (!record || fileTarget(p, cwd)) add(p, 'change');
+    const changes = redirects.length > 0 || SHELL_CHANGE_RE.test(cmd);
     if (record && !changes && !SHELL_READ_VERB_RE.test(cmd)) return [...out].map(([p, cls]) => ({ path: p, cls }));
     const named = changes ? 'change' : 'read';
     for (const tok of cmd.split(TOKEN_SPLIT).slice(0, MAX_TOKENS)) {

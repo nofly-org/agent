@@ -84,7 +84,7 @@ function originOf(url) {
 
 export async function api(url, key, route, body, opts = {}) {
 
-  if (!url) throw new Error('no backend configured - set NOFLY_URL or run `nofly init --url <your backend>`');
+  if (!url) throw new Error('no NoFly server configured - set NOFLY_URL or run `nofly init --key nfy_live_…`');
 
   const timeoutMs = opts.timeoutMs ?? clampInt(process.env.NOFLY_API_TIMEOUT_MS, 30000, 1000, 600000);
   const deadline = Date.now() + timeoutMs;
@@ -125,9 +125,10 @@ export async function api(url, key, route, body, opts = {}) {
         continue;
       }
     }
-    const err = new Error(`${res.status} ${errorText(json, res)}`);
+    const err = new Error(res.status === 402 ? `Plan limit: ${errorText(json, res)}` : `${res.status} ${errorText(json, res)}`);
 
     err.status = res.status;
+    err.plan = res.status === 402;
     err.auth = res.status === 401 || res.status === 403;
     err.rejected = res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429;
     throw err;

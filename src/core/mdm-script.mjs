@@ -1,4 +1,5 @@
 import { parseEvery } from './schedule-plan.mjs';
+import { DEFAULT_URL } from './config.mjs';
 
 export const MDM_OSES = ['macos', 'linux', 'windows'];
 export const PACKAGE_NAME = '@nofly/agent';
@@ -13,7 +14,7 @@ function bashScript({ os, key, url, hours, guard }) {
     : `NOFLY_API_KEY="\${NOFLY_API_KEY:-${jamf ? '${4:-}' : ''}}"`;
   const urlLine = url
     ? `NOFLY_URL="\${NOFLY_URL:-}"\n[ -n "$NOFLY_URL" ] || NOFLY_URL=${shQuote(url)}`
-    : `NOFLY_URL="\${NOFLY_URL:-${jamf ? '${5:-}' : ''}}"`;
+    : `NOFLY_URL="\${NOFLY_URL:-${jamf ? '${5:-}' : ''}}"\n[ -n "$NOFLY_URL" ] || NOFLY_URL=${shQuote(DEFAULT_URL)}`;
   return `#!/bin/bash
 # NoFly endpoint agent - MDM bootstrap (${os}). Run as root.${jamf ? '\n# Jamf: pass the API key as parameter 4 and the URL as parameter 5, or set NOFLY_API_KEY / NOFLY_URL.' : ''}
 set -euo pipefail
@@ -21,7 +22,6 @@ set -euo pipefail
 ${keyLine}
 ${urlLine}
 if [ -z "$NOFLY_API_KEY" ]; then echo "NOFLY_API_KEY is not set - supply it from your MDM's secret variables" >&2; exit 1; fi
-if [ -z "$NOFLY_URL" ]; then echo "NOFLY_URL is not set" >&2; exit 1; fi
 if [ "$(id -u)" -ne 0 ]; then echo "run this as root" >&2; exit 1; fi
 export NOFLY_API_KEY NOFLY_URL
 
@@ -100,8 +100,8 @@ $ErrorActionPreference = 'Stop'
 
 $ApiKey = $env:NOFLY_API_KEY
 ${key ? `if (-not $ApiKey) { $ApiKey = ${psQuote(key)} }\n` : ''}$Url = $env:NOFLY_URL
-${url ? `if (-not $Url) { $Url = ${psQuote(url)} }\n` : ''}if (-not $ApiKey) { Write-Error "NOFLY_API_KEY is not set - supply it from your MDM's secret variables"; exit 1 }
-if (-not $Url) { Write-Error 'NOFLY_URL is not set'; exit 1 }
+if (-not $Url) { $Url = ${psQuote(url || DEFAULT_URL)} }
+if (-not $ApiKey) { Write-Error "NOFLY_API_KEY is not set - supply it from your MDM's secret variables"; exit 1 }
 $env:NOFLY_API_KEY = $ApiKey
 $env:NOFLY_URL = $Url
 

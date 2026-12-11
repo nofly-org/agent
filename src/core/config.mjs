@@ -183,11 +183,14 @@ export function normalizeBackendUrl(raw) {
   return parsed.url ?? (String(raw ?? '').trim().replace(/\/+$/, '') || null);
 }
 
+export const DEFAULT_URL = 'https://api.nofly.ai';
+
 export function resolveSettings(cfg) {
   const pick = (...values) => values.find(isText)?.trim();
-  const raw = pick(process.env.NOFLY_URL, cfg?.url);
+  const apiKey = pick(process.env.NOFLY_API_KEY, cfg?.apiKey);
+  const raw = pick(process.env.NOFLY_URL, cfg?.url) ?? (apiKey ? DEFAULT_URL : null);
   return {
-    apiKey: pick(process.env.NOFLY_API_KEY, cfg?.apiKey),
+    apiKey,
     url: raw ? normalizeBackendUrl(raw) : null,
   };
 }

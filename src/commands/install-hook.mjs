@@ -110,7 +110,7 @@ export function printSendingNotice() {
     console.log(dim('    Stop sending with ') + bold('nofly init --off') + dim('; the hooks keep screening on this machine.'));
   } else {
     console.log(dim('\n  This machine is not enrolled, so these hooks screen on this machine only and send nothing.'));
-    console.log(dim('  ') + bold('nofly init --key nfy_… --url <backend>') + dim(' sends their decisions to your NoFly server.'));
+    console.log(dim('  ') + bold('nofly init --key nfy_…') + dim(' sends their decisions to your NoFly org.'));
   }
 }
 

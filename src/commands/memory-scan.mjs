@@ -5,7 +5,8 @@ import { MAX_ARTIFACT_BYTES, SKIP_DIRS } from '../artifacts/matchers.mjs';
 import { api, currentUsername } from '../core/api-client.mjs';
 import { guardTimeoutMs } from '../core/circuit-breaker.mjs';
 import { getMachineId, loadConfig, resolveSettings } from '../core/config.mjs';
-import { EXIT_USAGE, exitNotConfigured } from '../core/exit-codes.mjs';
+import { EXIT_USAGE } from '../core/exit-codes.mjs';
+import { localGate } from '../detect/guard-signals.mjs';
 import { SEV_COLOR, VERDICT_COLOR, bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { isInstructionPath } from '../detect/signals/instruction-paths.mjs';
 import { MACHINE_MEMORY_ROOTS, SERVER_SIDE_MEMORY, classifyMemoryPath, sniffMemoryJsonl } from '../detect/signals/memory-locations.mjs';
@@ -195,6 +196,18 @@ function summaryLine(worst) {
   return green('✓ No memory poisoning found.');
 }
 
+function localReport(file, content, unreadable) {
+  const name = path.basename(file.rel);
+  if (unreadable) {
+    return { store: { verdict: 'REVIEW', poisonScore: 0 }, analysis: { findings: [{ severity: 'LOW', title: `Memory store "${name}" was found but not read (${unreadable})` }] }, local: true };
+  }
+  const full = path.resolve(file.full).split(path.sep).join('/');
+  const r = localGate(content, { kind: isInstructionPath(full) ? 'rules' : 'memory', path: full });
+  const findings = (r.findings || []).filter((f) => f.severity !== 'INFO');
+  const verdict = r.verdict === 'BLOCK' ? 'FAIL' : findings.length ? 'REVIEW' : 'PASS';
+  return { store: { verdict, poisonScore: r.riskScore ?? 0 }, analysis: { findings }, local: true };
+}
+
 function writerFor(file, content, flags) {
   if (flags.writer) return { writer: String(flags.writer).toUpperCase(), source: 'nofly memory-scan' };
   if (outOfBandChange(file.full, content)) {
@@ -206,7 +219,7 @@ function writerFor(file, content, flags) {
 export async function cmdMemoryScan(flags, positional) {
   const cfg = loadConfig();
   const { apiKey, url } = resolveSettings(cfg);
-  if (!apiKey) exitNotConfigured();
+  const local = !apiKey || !url;
 
   const { target, files } = resolveMemoryTargets(positional, flags);
   if (!files.length) {
@@ -231,6 +244,8 @@ export async function cmdMemoryScan(flags, positional) {
   let worst = 'PASS';
   let unread = 0;
   let failed = 0;
+  let offline = 0;
+  let offlineReason = '';
   const stores = [];
   for (const file of files) {
     const { content, unreadable, format } = readStore(file);
@@ -240,7 +255,8 @@ export async function cmdMemoryScan(flags, positional) {
     const scope = ingestFields.scope ?? (file.rel.startsWith('~/') && !loc?.committed ? 'user' : undefined);
 
     let report;
-    try {
+    if (local) report = localReport(file, content, unreadable);
+    else try {
       report = await api(url, apiKey, '/memory/ingest', {
         ...ingestFields,
         ...(scope ? { scope } : {}),
@@ -253,9 +269,14 @@ export async function cmdMemoryScan(flags, positional) {
         ...(format ? { format } : {}),
       });
     } catch (error) {
-      failed++;
-      console.error(`  ${red('✗')} ${file.rel} ${red(`ingest error: ${error.message}`)}`);
-      continue;
+      if (error.status && !error.plan) {
+        failed++;
+        console.error(`  ${red('✗')} ${file.rel} ${red(`ingest error: ${error.message}`)}`);
+        continue;
+      }
+      offline++;
+      offlineReason = error.plan ? error.message : `backend unavailable (${error.message})`;
+      report = localReport(file, content, unreadable);
     }
     if (!unreadable) recordLedger(file.full, [sha256(content)]);
 
@@ -265,12 +286,16 @@ export async function cmdMemoryScan(flags, positional) {
   }
 
   if (flags.json) {
-    console.log(JSON.stringify({ scanned: stores.length, unread, failed, worst, stores, serverSide: SERVER_SIDE_MEMORY }, null, 2));
+    console.log(JSON.stringify({ mode: local ? 'local' : 'platform', scanned: stores.length, unread, failed, offline, worst, stores, serverSide: SERVER_SIDE_MEMORY }, null, 2));
   } else {
     if (unread) console.log(`\n  ${yellow('⚠')} ${unread} store${unread > 1 ? 's were' : ' was'} found but not read - reported as not looked inside, never as clean.`);
     if (failed) console.log(`\n  ${red('✗')} ${failed} of ${files.length} store${files.length > 1 ? 's' : ''} could not be sent for checking - ${failed === files.length ? 'nothing was checked' : 'the result below covers only the rest'}.`);
+    if (offline) console.log(`\n  ${yellow('⚠')} ${offlineReason} - ${offline} store${offline > 1 ? 's' : ''} graded on-machine, with no drift baseline or rollback.`);
     console.log(dim(`\n  Not scannable from this machine: ${SERVER_SIDE_MEMORY.map((s) => s.vendor).join(', ')} keep memory server-side.`));
-    if (stores.length) console.log(`\n  ${summaryLine(worst)}${dim(' Full timeline + rollback in the NoFly dashboard → Memory.\n')}`);
+    const tail = local
+      ? dim(' On-machine analysis. ') + bold('nofly init --key nfy_live_…') + dim(' adds drift tracking, rollback and the dashboard timeline.\n')
+      : dim(' Full timeline + rollback in the NoFly dashboard → Memory.\n');
+    if (stores.length) console.log(`\n  ${summaryLine(worst)}${tail}`);
     else console.log('');
   }
 

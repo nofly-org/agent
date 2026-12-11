@@ -3,12 +3,37 @@ import { agentHookInstalled } from '../agents/hook-files.mjs';
 import { AGENT_KEYS, AGENT_LABELS } from '../agents/installers.mjs';
 import { keyScope } from '../core/api-key.mjs';
 import { breakerCooldownMs, breakerOpen, guardTimeoutMs } from '../core/circuit-breaker.mjs';
-import { CONFIG_FILE, loadConfig, resolveSettings } from '../core/config.mjs';
+import { api } from '../core/api-client.mjs';
+import { CONFIG_FILE, loadConfig, resolveSettings, settingSource } from '../core/config.mjs';
 import { bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { VERSION } from '../core/version.mjs';
 import { envFlag } from '../guard/options.mjs';
 import { identityStatus } from './agent-identity.mjs';
 import { RULE_PACKS_STALE_MS, readRulePacks } from '../core/rule-packs.mjs';
+
+const PLAN_METERS = [['aiFixes', 'AI fixes'], ['scans', 'scans'], ['attackRuns', 'attack runs']];
+
+function meterText(label, meter) {
+  if (!meter || !Number.isFinite(meter.used)) return null;
+  if (meter.unlimited || !Number.isFinite(meter.limit)) return `${label} ${meter.used}${dim(' (unlimited)')}`;
+  const text = `${label} ${meter.used}/${meter.limit}`;
+  return meter.used >= meter.limit ? red(text) : meter.used >= meter.limit * 0.8 ? yellow(text) : text;
+}
+
+async function planLine(url, apiKey) {
+  let plan;
+  try {
+    plan = await api(url, apiKey, '/billing/key-plan', null, { method: 'GET', timeoutMs: 3000, retries: 0 });
+  } catch (e) {
+    if (e.status === 404) return dim('not reported by this NoFly server');
+    if (e.auth) return `${red('key refused')}${dim(` - ${e.message}`)}`;
+    return `${yellow('unknown')}${dim(` - ${e.message}`)}`;
+  }
+  if (!plan || typeof plan.name !== 'string') return dim('not reported by this NoFly server');
+  const ends = typeof plan.trialEndsAt === 'string' ? plan.trialEndsAt.slice(0, 10) : null;
+  const meters = PLAN_METERS.map(([key, label]) => meterText(label, plan.meters?.[key])).filter(Boolean);
+  return [bold(ends ? `${plan.name} trial` : plan.name) + (ends ? dim(` (ends ${ends})`) : ''), ...meters].join(dim(' · ')) + (meters.length ? dim(' this month') : '');
+}
 
 async function rulePackLine(url) {
   const read = await readRulePacks({ url }).catch((e) => ({ error: e?.message ?? String(e) }));
@@ -32,8 +57,9 @@ export async function cmdStatus() {
     console.log(`  ${dim('Mode     ')} ${cyan('● Local')} ${dim(offline ? '- on-machine analysis only; nothing leaves this machine' : '- on-machine analysis; only MCP package names (and pinned versions) are looked up on osv.dev and the npm/PyPI registries (NOFLY_OFFLINE=1 stops that)')}`);
     console.log(`  ${dim('         ')} ${dim('Run')} ${bold('nofly init --key nfy_…')} ${dim('to add org policy, AI fixes, deep scans & the dashboard.')}`);
   }
-  console.log(`  ${dim('Backend  ')} ${url || dim('none (local mode - set with nofly init --url)')}`);
+  console.log(`  ${dim('Backend  ')} ${url ? url + (settingSource(cfg, 'url') ? '' : dim(' (default)')) : dim('none (local mode)')}`);
   console.log(`  ${dim('API key  ')} ${apiKey ? green(apiKey.slice(0, 14) + '…') : dim('none (local mode)')}`);
+  if (enrolled) console.log(`  ${dim('Plan     ')} ${await planLine(url, apiKey)}`);
   const identity = identityStatus(cfg, url);
   console.log(`  ${dim('Agent ID ')} ${identity ? green(identity) : dim('none - calls carry no agent identity (nofly agent-identity register)')}`);
   console.log(`  ${dim('Machine  ')} ${os.hostname()} ${dim('(' + (cfg.machineId || 'unenrolled') + ')')}`);
