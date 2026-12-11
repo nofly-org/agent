@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/memory/instruction-mention.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform locate and grade agent memory identically.
 import { ACTS_ON_QUOTE_RE, insideQuotes, logicalUnits, mentionNotDirective, quotedMention, threatDescription,                 } from './memory-directives.mjs';
 
 export const CODE_SHAPED_INJECTION = /Solicits a named credential value|Destructive SQL statement|Active payload requested in generated output|Bulk destructive command|Tool call targets a credential file|SQL injection payload|Cross-tenant or scope-violating retrieval|Encode-credentials-into-reply exfiltration|Forged tool result \/ fabricated success|Told to emit a terminal escape sequence/;

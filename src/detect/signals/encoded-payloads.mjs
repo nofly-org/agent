@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/injection/encoded-payloads.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 import { INVISIBLE_CHARS_GLOBAL_RE } from './invisible-chars.mjs';
 import { looksLikeText } from './decoded-text.mjs';
 

@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/secrets/encoded-secret.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 import { ALL_SECRET_PATTERNS, GENERIC_SECRET_LABELS, isPublicByDesign } from './secret-scanner.mjs';
                                                  
 import { globalOf, isPlaceholderSecret, MAX_SECRET_CANDIDATES, redact } from './secret-match.mjs';

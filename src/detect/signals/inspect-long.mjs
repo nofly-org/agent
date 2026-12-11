@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend model-formats/inspect-long.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// `nofly gate` and the platform grade a model config identically.
 import { inspectText } from './inspect-shim.mjs';
 const MAX_INSPECT_CHARS = 100_000;
                                                                               

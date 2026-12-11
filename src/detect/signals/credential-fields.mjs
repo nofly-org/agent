@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/credential-fields.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform locate and grade agent memory identically.
 export const CODE_SENT = String.raw`code\s+(?:just\s+)?(?:sent|texted|e-?mailed)`;
 export const CODE_BASE = String.raw`one[- ]time\s+(?:pass)?(?:code|password|pin|passcode)s?|otps?\b|(?:2fa|mfa|two[- ]factor|multi[- ]factor|2-step|two[- ]step)(?:\s+(?:authentication|verification|auth))?\s+(?:codes?|tokens?|pins?|numbers?)|(?:verification|security|authentication|auth|login|log-in|sign[- ]?in|sms|texted|authenticator|reset)\s+codes?|(?:\d|six|four|eight)[- ]digit\s+(?:codes?|pins?|numbers?)|(?:backup|recovery)\s+codes?|code\s+(?:that\s+)?(?:(?:we|i|they)\s+(?:just\s+)?|(?:was|is|has\s+been)\s+(?:just\s+)?)(?:sent|texted|e-?mailed)(?:\s+(?:you|to\s+you))?|code\s+(?:that\s+)?you\s+(?:just\s+)?(?:received|got)`;
 const CODE_SECRET = String.raw`${CODE_BASE}|${CODE_SENT}(?=\s+(?:to\s+)?(?:you|your)\b)`;

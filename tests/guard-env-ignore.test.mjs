@@ -93,14 +93,6 @@ test('a shell append of a guard variable into a profile is flagged', () => {
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a settings env block setting a guard var is flagged by the server-side scanner', async () => {
-  const mod = new URL('../../Dragox.Backend/src/modules/discovery/bundle/checks/surfaces/guard-tamper.ts', import.meta.url);
-  let guardEnvSwitches;
-  try { ({ guardEnvSwitches } = await import(mod.href)); } catch { return; }
-  const hits = guardEnvSwitches({ NOFLY_GUARD_IGNORE: '**', PATH: '/usr/bin' });
-  assert.ok(hits.some((h) => /GUARD_IGNORE/i.test(h.key)));
-});
-
 test('a write that only mentions a guard variable in a doc is not flagged', () => {
   const root = freshRoot();
   try {

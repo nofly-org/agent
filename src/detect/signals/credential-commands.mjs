@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend discovery/bundle/domain/credential-commands.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform grade a shell command identically.
 export const CREDENTIAL_COMMANDS                                 = [
   { re: /^gh\s+auth\s+token\b/, what: 'a GitHub access token' },
   { re: /^(?:gh|glab)\s+auth\s+status\b[^\n|]{0,200}?(?:\s-t\b|\s--show-token\b)/, what: 'a GitHub access token' },

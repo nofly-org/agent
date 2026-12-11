@@ -29,11 +29,11 @@ test('every vendor shell tool is a shell tool', () => {
 
 const GRADING = platformPath('src', 'modules', 'runtime', 'gate', 'domain', 'tool-guard-grading.ts');
 
-test('the shell tool list matches the server’s SHELL_TOOL_NAMES', { skip: !GRADING && 'platform checkout not present' }, () => {
+test('every tool the CLI screens as a shell is one the server screens as a shell', { skip: !GRADING && 'platform checkout not present' }, () => {
   const src = fs.readFileSync(GRADING, 'utf8');
   const lit = /SHELL_TOOL_NAMES: readonly string\[\] = \[([\s\S]*?)\];/.exec(src);
   const server = new Set([...(lit?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]));
-  assert.deepEqual([...server].sort(), [...SHELL_TOOL_NAMES].sort());
+  assert.deepEqual(SHELL_TOOL_NAMES.filter((name) => !server.has(name)), []);
 });
 
 test('an argv is unwrapped to the script it runs', () => {

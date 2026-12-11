@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/injection/deobfuscated-views.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 import { INJECTION_PHRASES, INJECTION_REGEXES } from './injection.mjs';
 import { normalizeForMatching } from './text-normalize.mjs';
 import { codePointBefore, isOrdinaryInvisible, isVariationSelector } from './invisible-chars.mjs';

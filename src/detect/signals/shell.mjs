@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend discovery/bundle/domain/shell-signals.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform grade a shell command identically.
                                                          
 import { detectExecutionHijack, gitConfigFileExec, vscodeTaskAutorun } from './execution-hijack.mjs';
 import { detectCredentialHarvest } from './credential-harvest.mjs';

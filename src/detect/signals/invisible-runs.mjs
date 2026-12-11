@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend ../shared/kernel/text/invisible-runs.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 import { FLAG_SPEC_MAX, RGI_SUBDIVISION_FLAGS, flagSpecOf, isFlagSpecValue, isOrdinaryInvisible, isWellFormedFlagSpec } from './invisible-chars.mjs';
 
                                                                                               

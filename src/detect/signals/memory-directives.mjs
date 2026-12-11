@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/memory/memory-directives.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform locate and grade agent memory identically.
 import { citationGoverns, isDescriptiveLine as proseDescriptive, memoByLine, prohibitsAt } from './prose-context.mjs';
 import { PACKAGE_INTEL_STATE, POPULAR_PACKAGES, isKnownPackage } from './package-names.mjs';
 

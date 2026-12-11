@@ -13,6 +13,29 @@ function fixedArgvSpawn(args) {
   return !/\bshell\s*:\s*(?!false\b)/.test(args) && !/["'](?:-c|-e|--eval|-Command|\/c)["']/i.test(args);
 }
 
+const MEMBER_MODIFIERS_RE = /^[\t ]*(?:(?:export|declare|abstract|public|private|protected|static|override|async|get|set)[\t ]+)*\*?[\t ]*$/;
+const EXPRESSION_CONTINUES_RE = /[?:=(,+\-*/%&|!<>[]\s*$/;
+
+function previousCodeLine(ctx, unitText, at) {
+  const lines = ctx.lines ?? [];
+  let k = (ctx.unitStart ?? 1) - 2 + (unitText.slice(0, at).match(/\n/g)?.length ?? 0);
+  while (k >= 0 && !(lines[k] ?? '').trim()) k--;
+  return k < 0 ? '' : lines[k];
+}
+
+function declaresEval(m, unitText, ctx) {
+  if (!m[0].startsWith('eval')) return false;
+  const prefix = unitText.slice(unitText.lastIndexOf('\n', m.index - 1) + 1, m.index);
+  if (/\bfunction[\t ]*\*?[\t ]*$/.test(prefix)) return true;
+  const close = unitText.indexOf('(', m.index) + 1 + callArgText(unitText, m.index).length;
+  if (unitText[close] !== ')') return false;
+  const eol = unitText.indexOf('\n', close);
+  const after = unitText.slice(close + 1, eol < 0 ? unitText.length : eol).trim();
+  if (after.startsWith('{')) return !/\bextends[\t ]*$/.test(prefix);
+  if (!MEMBER_MODIFIERS_RE.test(prefix) || !/^:[^;{}=?]+[{;]$/.test(after)) return false;
+  return prefix.trim() !== '' || !EXPRESSION_CONTINUES_RE.test(previousCodeLine(ctx, unitText, m.index));
+}
+
 export const JS_RULES = [
   {
     id: 'js.code_exec',
@@ -21,6 +44,7 @@ export const JS_RULES = [
     category: 'code-exec',
     confidence: 0.85,
     re: /(?<![.\w$])eval\s*\(|\bnew\s+Function\s*\(|\bvm\.(runInContext|runInNewContext|runInThisContext|compileFunction)\s*\(|\bnew\s+vm\.Script\s*\(|\b(setTimeout|setInterval)\s*\(\s*['"`]/,
+    suppress: declaresEval,
     sink: (m) => m[0].replace(/\s*\($/, '').replace(/\s*\(\s*['"`]$/, '').trim(),
     source: 'tool input / model output',
     message: 'Runs a string as code via eval / new Function / vm / a string-valued setTimeout|setInterval. In an MCP server or agent tool this turns any attacker-influenced string into host code execution.',

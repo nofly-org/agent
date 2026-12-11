@@ -27,6 +27,9 @@ node nofly.mjs check --strict .                               # CI runs this on 
 - **Every detection change gets a test both ways:** a payload it must catch and benign input it must
   not flag. A rule that fires on ordinary code gets NoFly switched off.
 - **Never weaken a detection to make a test pass.** If a rule seems wrong, say so in the pull request.
+- **The rules here are this CLI's own.** Don't copy, port or regenerate rules from the NoFly server into
+  it; new server detection reaches a machine once it is enrolled. Fixing a false positive here is
+  always welcome.
 - **Leave the release alone.** CI bumps the version and publishes. Don't edit the `version` in
   `package.json`, the publishing workflows or `action.yml`'s inputs unless the issue asks for it.
 - **Secrets in tests are fake.** Use values that look real to the scanner but are not live keys.

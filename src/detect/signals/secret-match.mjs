@@ -1,6 +1,3 @@
-// GENERATED MIRROR of Dragox.Backend analysis/checks/text/secrets/secret-match.ts (types stripped, imports swapped).
-// Do not hand-edit the rules here - change the backend file and regenerate, so
-// the CLI and the platform read the same text identically.
 const PLACEHOLDER_SECRET_RE =
   /(example|xxx+|0000+|1234567890|your[-_ ]?(api[-_ ]?)?(key|token|secret)|your[-_ ](?:[a-z0-9]{1,20}[-_ ]){1,3}(?:key|token|secret|password)|placeholder|redact|<[^>\s]+>|\.\.\.|••+|\*\*\*+|token[-_ ]?here|change[-_ ]?me|replace[-_ ]?me|dummy|sample|test[-_ ]?(key|token)|(?<rep>[0-9A-Za-z])\k<rep>{15,})/i;
 
