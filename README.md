@@ -24,6 +24,8 @@ English · [简体中文](README.zh-CN.md)
 
 <img src=".github/assets/demo.svg" alt="nofly check finds a vulnerable MCP server, a poisoned CLAUDE.md and a curl | bash slash command in a repo, and blocks all three" width="100%">
 
+If NoFly stops one bad `curl | sh` for you, [a star on GitHub](https://github.com/nofly-org/agent) helps the next person find it.
+
 </div>
 
 ## Why
@@ -294,8 +296,7 @@ NoFly gets sharper with every attack pattern and every false positive people rep
   [AGENTS.md](AGENTS.md) is the short version for you and your coding agent. `node --test` runs the whole suite,
   with zero dependencies to install.
 
-Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). If NoFly stops one bad
-`curl | sh` for you, a star helps the next person find it.
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Contributors
 
