@@ -17,6 +17,8 @@ and stops `curl | sh`, reverse shells, leaked keys and poisoned MCP servers **be
 [![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](LICENSE)
 [![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235?style=flat-square)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
 
+English · [简体中文](README.zh-CN.md)
+
 [Quickstart](#quickstart) · [What it catches](#what-it-catches) · [How it works](#how-it-works) · [CI](#use-it-in-ci) · [Commands](#commands) · [Website](https://www.nofly.ai) · [Changelog](CHANGELOG.md)
 
 <img src=".github/assets/demo.svg" alt="nofly check finds a vulnerable MCP server, a poisoned CLAUDE.md and a curl | bash slash command in a repo, and blocks all three" width="100%">
@@ -81,6 +83,24 @@ Swap the command for `git status` and it prints nothing: the call runs.
 | Leaked keys in history | a token committed years ago | **Finds** it: `nofly secrets --history` |
 
 Every verdict in this table comes from the on-machine tier: no account, no network.
+
+### OWASP Top 10 for Agentic Applications
+
+Where NoFly stands against the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/),
+OWASP's list of the biggest risks in AI agents:
+
+| Risk | Covered | How |
+|---|---|---|
+| ASI01 Agent Goal Hijack | **Yes** | Blocks poisoned rules files at the gate, and flags instructions in tool results to the model as untrusted data |
+| ASI02 Tool Misuse & Exploitation | **Yes** | Screens every tool call before it runs: wiping the machine is blocked, data exfiltration asks you first |
+| ASI03 Identity & Privilege Abuse | Partly | With a NoFly org, each agent gets its own credential and a least-privilege policy |
+| ASI04 Agentic Supply Chain Vulnerabilities | **Yes** | Blocks known-vulnerable MCP servers, and `nofly add` vets an MCP server, skill, model or package before it lands |
+| ASI05 Unexpected Code Execution | **Yes** | Blocks pipe-to-shell installers and reverse shells before they run |
+| ASI06 Memory & Context Poisoning | **Yes** | `nofly memory-scan` checks agent memory and rules files for poisoning, and `nofly corpus` screens RAG documents before they are indexed |
+| ASI07 Insecure Inter-Agent Communication | Partly | Flags forged agent-to-agent messages that try to direct another agent |
+| ASI08 Cascading Failures | Not yet | |
+| ASI09 Human-Agent Trust Exploitation | Partly | When NoFly asks you about a call, it names what the call matched instead of relying on the agent's account of it |
+| ASI10 Rogue Agents | Partly | Asks you first when an agent tries to remove NoFly's hooks, and `install-hook --managed` puts them where a developer cannot |
 
 ## How it works
 
@@ -270,6 +290,12 @@ NoFly gets sharper with every attack pattern and every false positive people rep
 
 Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). If NoFly stops one bad
 `curl | sh` for you, a star helps the next person find it.
+
+### Contributors
+
+Thank you to everyone who has made NoFly better.
+
+<a href="https://github.com/nofly-org/agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=nofly-org/agent" alt="Avatars of NoFly's contributors"></a>
 
 ## License
 

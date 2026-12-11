@@ -148,7 +148,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The Dev Container Feature can now be published.** A new workflow
   (`.github/workflows/devcontainer-feature.yml`) pushes it to
   `ghcr.io/nofly-org/agent/nofly`, and the README uses that lowercase name
-  (OCI image names must be lowercase).
+  (OCI image names must be lowercase). Thanks @mehmetalikaner (#41).
 - **Nothing writes through a link out of the project.** A project install,
   `rules --write`, `new`, `pr --init`, `baseline`, `mcp add` and `fix --apply`
   refuse a target whose link leads outside the project (a cloned repo can no
@@ -292,6 +292,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   run. Five patterns that backtracked over runs of whitespace now read each
   character once, and they agree with the old ones on every input tested.
 - **The GitHub Action no longer pastes its inputs into a shell script.**
+- **The Action no longer makes a wasted npm request.** Each run asked npm about
+  a fallback package name that, since the rename, was the same package. Thanks
+  @haseemajaz (#40).
 
 ### Detection
 - **Scripts and reference docs bundled with a skill are graded**, as the backend

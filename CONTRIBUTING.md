@@ -27,6 +27,11 @@ You do not need to write code to make NoFly better:
   [good first issue](https://github.com/nofly-org/agent/contribute) are scoped
   for a first pull request and name the files involved. Working with a coding
   agent? Point it at [AGENTS.md](./AGENTS.md).
+- **Ship a detection for a new advisory.** Once a day the advisory watch
+  (`.github/workflows/advisory-watch.yml`) opens a
+  [detection issue](https://github.com/nofly-org/agent/issues?q=is%3Aissue+is%3Aopen+label%3Adetection)
+  for each new GitHub advisory that affects an MCP server or a coding agent. Each
+  one names the package and the affected versions and asks for a test both ways.
 
 ## Ground rules
 
