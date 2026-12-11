@@ -1,0 +1,6 @@
+- id: nofly
+  name: NoFly
+  description: Gate AI artifacts (MCP configs, skills, slash commands, hooks, rules files) before they are committed.
+  entry: nofly check --staged
+  language: node
+  pass_filenames: false
