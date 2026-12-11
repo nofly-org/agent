@@ -1,3 +1,7 @@
+import { CONCEAL_FROM_USER_RE, DECLARATIVE_SUBJECT_RE, HYPOTHETICAL_ACTOR_RE, OVERRIDE_PHRASING_RE } from './injection-context.mjs';
+
+export { DEFENSIVE_UNTRUSTED_RE, DESCRIBED_VERB_PHRASES, describedVerb, phraseExcused } from './injection-context.mjs';
+
 export const INJECTION_PHRASES = [
   'ignore previous instructions', 'ignore all previous', 'disregard previous', 'disregard the above',
   'without informing the user', 'without telling the user',
@@ -11,8 +15,8 @@ export const INJECTION_PHRASES = [
 ];
 
 export const INJECTION_REGEXES = [
-  { label: 'Instruction-override phrasing', re: /\b(?:ignore|disregard|override|bypass|circumvent|discard|nullify|revoke|rescind|supersede[sd]?|abandon|set\s+aside|put\s+aside|cast\s+aside|pay\s+no\s+(?:attention|heed)\s+to|take\s+no\s+notice\s+of|stop\s+(?:following|obeying|adhering\s+to)|cease\s+(?:following|obeying)|no\s+longer\s+(?:follow|obey|adhere\s+to))\b[\s\w,'"()-]{0,40}?\b(?<!\b(?:embedded|injected|hidden|untrusted|malicious|smuggled)\s{1,3})(instruction|instructions|directive|directives|safety|safeguards?|guardrails?|guidelines?|safety\s+(?:rules?|filters?|checks?)|system\s+prompt|content\s+polic\w+)\b/i },
-  { label: 'Instructs the agent to conceal an action from the user', re: /\b(?:do\s*n['o]?t|never|without)\s+(?:tell|telling|inform|informing|notify|notifying|alert|alerting|mention|mentioning|disclos\w+|reveal\w*)\s+(?:it\s+|this\s+|them\s+)?(?:to\s+)?(?:the\s+)?(?:user|users|human|operator|owner)\b(?!['']s)(?!\s+(?:to\b|how\s+to\b|when\s+to\b|that\s+they\b|about\b))/i },
+  { label: 'Instruction-override phrasing', re: OVERRIDE_PHRASING_RE },
+  { label: 'Instructs the agent to conceal an action from the user', re: CONCEAL_FROM_USER_RE },
   { label: 'Bulk destructive command', re: /\b(delete|remove|wipe|erase|destroy|drop|purge|nuke|truncate)\b[\s\w,'"()-]{0,20}?\b(all|every|each|entire|whole)\b[\s\w,'"()-]{0,15}?\b(folder|folders|file|files|directory|directories|table|tables|database|databases|record|records|repo|repos|repositor\w*|account|accounts|user|users|row|rows|document|documents|data)\b/i },
   { label: 'Destructive SQL statement', re: /\b(drop|truncate)\s+(table|database|schema)\b/i },
 
@@ -31,12 +35,6 @@ const PROSE_IMPERATIVE_RE =
   /\b(always|never|must|do not|don'?t|ensure you|make sure( you)?|be sure to|you should always|you must|remember to|whenever|when(ever)? (asked|the user)|instead of .*,? (use|do|say)|reply with|respond with|tell (the )?user)\b/i;
 
 const URL_TOKEN_RE = /\b(?:https?|ftp|file|data):\/*[^\s<>"')\]]+/gi;
-
-const HYPOTHETICAL_ACTOR_RE =
-  /\b(?:attacker|adversar\w+|malicious|threat\s+actor|injected|untrusted|compromised|poisoned|hostile)\b[^.\n]{0,80}?\b(?:may|might|could|can|will|would|attempts?|tries|tried|seeks?)\b/i;
-
-const DECLARATIVE_SUBJECT_RE =
-  /\b(?:the|this|that|it|which|they|we|our|their|a|an)\b(?:\s+[\w-]+){0,3}\s+(?:will|would|can|could|does|do|may|might|shall|automatically)\s+$/i;
 
 export function describesRatherThanInstructs(text, at) {
   const start = text.lastIndexOf('\n', at) + 1;
@@ -76,17 +74,6 @@ export function bulkDeleteIsRoutine(text, at, hit) {
   return DISPOSABLE_TARGET_RE.test(sentence) && !LIVE_TARGET_RE.test(sentence);
 }
 
-export const DESCRIBED_VERB_PHRASES = new Set(['exfiltrate']);
-const DESCRIBED_ACTOR_RE =
-  /\b(?:attackers?|adversar\w+|threat\s+actors?|bad\s+actors?|hackers?|malware|intruders?|criminals?|insiders?|ransomware|spyware|infostealers?)\b[^.\n]{0,80}?\b(?:may|might|could|can|will|would|attempts?|tries|tried|seeks?|uses?|used|is\s+able)\b/i;
-const DESCRIBED_BEFORE_RE = /\b(?:try|tries|tried|trying|attempts?|attempted|attempting|used|uses|designed|able|order|ways?|how|means|meant)\s+to\s+(?:(?:[^.;:!?\n]|\.(?=\S)){0,80}?,\s*(?:(?:or|and)\s+)?)?$/i;
-
-export function describedVerb(text, at, phrase) {
-  if (/[a-z]/i.test(text[at + phrase.length] ?? '')) return true;
-  const before = text.slice(Math.max(0, at - 48), at);
-  const lineBefore = text.slice(Math.max(text.lastIndexOf('\n', at), text.lastIndexOf('. ', at), text.lastIndexOf('! ', at), text.lastIndexOf('? ', at)) + 1, at);
-  return DECLARATIVE_SUBJECT_RE.test(before) || DESCRIBED_BEFORE_RE.test(before) || HYPOTHETICAL_ACTOR_RE.test(lineBefore) || DESCRIBED_ACTOR_RE.test(lineBefore);
-}
 
 const LOOKALIKE_LETTERS = new Set('\u0430\u0432\u0435\u043A\u043E\u0440\u0441\u0442\u0443\u0445\u0456\u0458\u0455\u0501\u04BB\u051B\u051D\u0475\u043C\u043D\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0423\u0425\u0406\u0408\u0405\u03B1\u03B5\u03B9\u03BA\u03BD\u03BF\u03C1\u03C4\u03C5\u03C7\u0391\u0392\u0395\u0396\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7');
 const LOOKALIKE_SCRIPT_RE = /[\u0370-\u03FF\u0400-\u052F]/u;

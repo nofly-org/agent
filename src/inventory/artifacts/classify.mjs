@@ -3,12 +3,13 @@ import { extOf } from './limits.mjs';
 import { SETTINGS_BASENAMES } from './marketplaces.mjs';
 import { INSTRUCTION_BASENAMES, isInstructionPath } from '../../detect/signals/instruction-paths.mjs';
 import { PLUGIN_MANIFEST_RE } from './plugins.mjs';
-import { EXTENSION_MANIFEST_RE } from './extensions.mjs';
+import { COPILOT_EXTENSION_RE, EXTENSION_MANIFEST_RE } from './extensions.mjs';
 
-export const COMMAND_PATH_RE = /(^|\/)commands?\/|(^|\/)\.[\w-]+\/prompts?\/|(^|\/)\.(?:windsurf|devin|clinerules|agents?)\/workflows\//;
+export const COMMAND_PATH_RE = /(^|\/)commands?\/|(^|\/)\.[\w-]+\/prompts?\/|(^|\/)\.(?:windsurf|devin|clinerules|cline|kilocode|agents?)\/workflows\/|(^|\/)(?:windsurf\/global_workflows|\.gemini\/config\/(?:global_)?workflows)\/|(?:^(?:documents\/)?|\/documents\/)cline\/workflows\//;
 
 export const SKILL_ENTRY_RE = /(^|\/)(?:\.(?:claude|cursor|windsurf|codex|agents|qoder|factory)|\.gemini\/config)\/skills\/.+\.(?:md|markdown)$/;
-export const WORKFLOW_COMMAND_RE = /(^|\/)\.(?:windsurf|devin|clinerules|agents?)\/workflows\/[^/]*\.(?:md|markdown|ya?ml)$/;
+export const AGENT_PLUGIN_CODE_RE = /(?:^|\/)(?:\.opencode\/plugins?|\.config\/opencode\/plugins?|\.cline\/plugins|documents\/cline\/plugins)\/[^/]+\.(?:[cm]?[jt]s|[jt]sx)$|^(?:opencode\/plugins?|cline\/plugins)\/[^/]+\.(?:[cm]?[jt]s|[jt]sx)$/i;
+export const WORKFLOW_COMMAND_RE = /(?:(?:^|\/)(?:\.(?:windsurf|devin|clinerules|cline|kilocode|agents?)\/workflows|windsurf\/global_workflows|\.gemini\/config\/(?:global_)?workflows)|(?:^(?:documents\/)?|\/documents\/)cline\/workflows)\/[^/]*\.(?:md|markdown|ya?ml)$/i;
 export const CHATMODE_DIR_RE = /(^|\/)chatmodes?\//;
 
 export function classify(rel, vendor) {
@@ -17,12 +18,15 @@ export function classify(rel, vendor) {
   const ext = extOf(lower);
 
   if (vendor === 'claude-desktop') return EXTENSION_MANIFEST_RE.test(lower) ? 'extension' : null;
+  if (vendor === 'copilot' && COPILOT_EXTENSION_RE.test(lower)) return 'extension';
   if (PLUGIN_MANIFEST_RE.test(lower)) return 'plugin';
   if (base === 'skill.md' || SKILL_ENTRY_RE.test(lower)) return 'skill';
   if (SETTINGS_BASENAMES.has(base)) return 'hook';
+  if (AGENT_PLUGIN_CODE_RE.test(lower) && !/\.d\.[cm]?ts$/.test(lower)) return 'hook';
   if (vendor === 'copilot' && ext === 'json' && /(^|\/)hooks\/[^/]+\.json$/.test(lower)) return 'hook';
   if (vendor === 'kiro' && /(^|\/)(?:hooks\/[^/]+\.(?:json|kiro\.hook)|agents\/[^/]+\.json)$/.test(lower)) return 'hook';
   if (vendor === 'amazonq' && /(^|\/)cli-agents\/[^/]+\.json$/.test(lower)) return 'hook';
+  if (vendor === 'devin' && /(^|\/)(?:hooks\.v1|config(?:\.local)?)\.json$/.test(lower)) return 'hook';
   if (/(^|\/)(?:(sub)?agents?|\.factory\/droids)\//.test(lower) && ext === 'md') return 'subagent';
   if (CHATMODE_DIR_RE.test(lower) && ext === 'md') return 'subagent';
   if (COMMAND_PATH_RE.test(lower) && !/(^|\/)\.github\/workflows\//.test(lower) && (ext === 'md' || ext === 'toml' || WORKFLOW_COMMAND_RE.test(lower))) {

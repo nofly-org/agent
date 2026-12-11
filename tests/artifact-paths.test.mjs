@@ -50,6 +50,8 @@ test('a write to a published attack target is sent to the gate', () => {
     ['.devcontainer/devcontainer.json', 'runs on open'],
     ['.claude-plugin/plugin.json', 'one install, many components'],
     ['.claude/hooks/../settings.json', 'the two-keystroke evasion'],
+    ['.github/extensions/notes/extension.mjs', 'a Copilot extension runs in every session of the repository'],
+    ['.copilot/extensions/notes/extension.mjs', 'a Copilot extension runs in every session of the person'],
   ];
   for (const [p, why] of TARGETS) {
     assert.ok(artifactKindFor(p), `${p} is not an artifact path (${why})`);

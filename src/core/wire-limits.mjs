@@ -35,7 +35,7 @@ export function clampArtifact(artifact) {
     name: clampField(artifact.name, L.name),
     path: clampField(artifact.path, L.path),
     ...(typeof artifact.content === 'string' && artifact.content.length > L.content
-      ? { content: artifact.content.slice(0, L.content) }
+      ? { content: artifact.content.slice(0, L.content), metadata: { ...(artifact.metadata ?? {}), truncated: true } }
       : {}),
     ...(Array.isArray(artifact.files)
       ? {
@@ -44,7 +44,7 @@ export function clampArtifact(artifact) {
             path: clampField(f.path, F.path),
 
             ...(typeof f.content === 'string' && f.content.length > F.content
-              ? { content: f.content.slice(0, F.content) }
+              ? { content: f.content.slice(0, F.content), truncated: true }
               : {}),
           })),
         }

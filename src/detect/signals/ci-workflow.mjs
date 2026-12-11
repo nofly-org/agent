@@ -101,7 +101,7 @@ export const UNPRIVILEGED_UNTRUSTED_TRIGGERS = new Set([
   'pull_request', 'pull_request_review', 'pull_request_review_comment', 'merge_request', 'pr', 'pull-requests',
 ]);
 
-export const CI_AI_HINT_RE = /\b(claude|anthropic|openai|copilot|codex|gemini|qwen|aider|cursor-agent|devin|openhands|opencode|kiro-cli|qodercli|qoderclicn|llm|ai[-_ ]agent|agentic|langchain|autogen|ai-inference|pr-agent)\b/i;
+export const CI_AI_HINT_RE = /\b(claude|anthropic|openai|copilot|codex|gemini|qwen|aider|cursor-agent|devin|openhands|opencode|kiro-cli|qodercli|qoderclicn|goose|amp|crush|droid|kimi|cline|llm|ai[-_ ]agent|agentic|langchain|autogen|ai-inference|pr-agent)\b|\bq\s+chat\b/i;
 
 const EXPRESSION_RE = /\$\{\{((?:[^}]|\}(?!\})){1,400})\}\}/g;
 const UNTRUSTED_BODY_RE =
@@ -110,10 +110,12 @@ const WRITER_BODY_RE = /\b(?:inputs|github\.event\.inputs)\.[\w-]+/;
 const CI_VARIABLE_RE =
   /\$\{?CI_(?:MERGE_REQUEST_(?:TITLE|DESCRIPTION|SOURCE_BRANCH_NAME)|COMMIT_(?:MESSAGE|TITLE|DESCRIPTION|REF_NAME|BRANCH))\b\}?|\$\((?:System\.PullRequest\.(?:SourceBranch|Title|Description)|Build\.SourceVersionMessage)\)/g;
 
-function expressions(src        , body        )           {
+const BASE_SIDE_RE = /\bgithub\.event\.pull_request\.base\.[\w.]+/gi;
+
+function expressions(src        , body        , trusted         )           {
   const out = new Set        ();
   for (const m of src.slice(0, 2_000_000).matchAll(EXPRESSION_RE)) {
-    if (body.test(m[1])) out.add(m[0]);
+    if (body.test(trusted ? m[1].replace(trusted, ' ') : m[1])) out.add(m[0]);
     if (out.size >= 20) break;
   }
   return [...out];
@@ -121,7 +123,7 @@ function expressions(src        , body        )           {
 
 export function untrustedRefs(src                           )           {
   if (!src) return [];
-  return [...new Set([...expressions(src, UNTRUSTED_BODY_RE), ...(src.slice(0, 2_000_000).match(CI_VARIABLE_RE) ?? [])])].slice(0, 20);
+  return [...new Set([...expressions(src, UNTRUSTED_BODY_RE, BASE_SIDE_RE), ...(src.slice(0, 2_000_000).match(CI_VARIABLE_RE) ?? [])])].slice(0, 20);
 }
 
 export function writerRefs(src                           )           {
@@ -312,7 +314,7 @@ function topTernary(expr        )         {
   return -1;
 }
 
-const cleanJs = (l        ) => l.replace(JS_STRING_RE, (s) => (s.includes('${{') ? s : "''")).replace(/(^|[^:\\])\/\/.*$/, '$1');
+const cleanJs = (l        ) => l.replace(JS_STRING_RE, (s) => (s.includes('${{') ? s : "''")).replace(/(^|[^:\\])\/\/(?<!(?:^|[^:\\])\/\/.*?\/\/).*$/, '$1');
 
 function untilClose(s        )                                   {
   let depth = 0;
@@ -617,6 +619,20 @@ export const UNTRUSTED_CHECKOUT_RUN_RE =
   /\bgh[ \t]{1,4}pr[ \t]{1,4}checkout\b|\bgit[ \t]{1,4}(?:fetch|checkout)\b[^\n]{0,300}(?:refs\/pull\/|\bpull\/|github\.event\.pull_request\.(?:head|merge_commit_sha))/i;
 const GIT_REF_LINE_RE = /\bgit[ \t]{1,4}(?:fetch|checkout|switch|pull|reset|worktree[ \t]{1,4}add)\b/;
 const GIT_MOVES_TREE_RE = /\bgit[ \t]{1,4}(?:checkout|switch|pull|reset|worktree[ \t]{1,4}add)\b/;
+const PR_FETCH_LINE_RE = /\bgit[ \t]{1,4}fetch\b[^\n]{0,300}(?:refs\/pull\/|\bpull\/|github\.event\.pull_request\.(?:head|merge_commit_sha))/i;
+const GIT_OPTS = String.raw`(?:[ \t]{1,4}(?:-C|-c|--git-dir|--work-tree)(?:[ \t]{1,4}|=)\S{1,300}|[ \t]{1,4}--?[\w-]{1,40}(?:=\S{0,300})?){0,6}`;
+const TREE_TAKES_RE = new RegExp(
+  String.raw`\bgit${GIT_OPTS}[ \t]{1,4}(?:checkout|switch|pull|reset|merge|rebase|cherry-pick|worktree[ \t]{1,4}add|read-tree|restore|am|apply|archive)(?=[\s;&|)]|$)` +
+    String.raw`|\bgit${GIT_OPTS}[ \t]{1,4}(?:show|cat-file)\b[^\n]{0,300}[|>]|\bgh[ \t]{1,4}pr[ \t]{1,4}checkout\b|\bpatch[ \t]{1,4}(?:-p\d|-i\b|--input\b|<)`,
+  'i',
+);
+
+function fetchedAsData(wf            , step        , run        )          {
+  const lines = run.slice(0, 200_000).split('\n').slice(0, 4000);
+  if (lines.some((l) => UNTRUSTED_CHECKOUT_RUN_RE.test(l) && !PR_FETCH_LINE_RE.test(l))) return false;
+  const later = (wf.jobs.find((j) => j.id === step.job)?.steps ?? []).filter((s) => s.index > step.index).map((s) => s.run ?? '');
+  return ![run, ...later].some((t) => TREE_TAKES_RE.test(t.slice(0, 200_000)));
+}
 
 export function prCheckout(wf            , step        )                                       {
   if (step.uses && /^actions\/checkout@/i.test(step.uses)) {
@@ -626,7 +642,7 @@ export function prCheckout(wf            , step        )                        
     return pointed ? { pointed } : null;
   }
   if (!step.run) return null;
-  if (UNTRUSTED_CHECKOUT_RUN_RE.test(step.run)) return { pointed: null };
+  if (UNTRUSTED_CHECKOUT_RUN_RE.test(step.run)) return fetchedAsData(wf, step, step.run) ? null : { pointed: null };
   if (!GIT_MOVES_TREE_RE.test(step.run)) return null;
   const vars = Object.entries(step.scopeEnv).filter(([k, v]) => /^[A-Za-z_]\w{0,60}$/.test(k) && (CODE_REF_RE.test(v) || pointedRefs(wf, step, v).length > 0)).map(([k]) => k);
   const varRe = vars.length ? new RegExp(String.raw`\$\{?(?:${vars.join('|')})\b`) : null;
@@ -672,8 +688,108 @@ export function commenterSignal(cond                           )                
   return cond ? COMMENTER_SIGNAL_RE.exec(positiveGate(cond))?.[0] ?? null : null;
 }
 
+function exprClose(s        , open        )         {
+  let depth = 0;
+  let quote = '';
+  for (let i = open; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === "'" || c === '"') quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+export function unwrapExpr(cond        )         {
+  let s = cond.trim();
+  if (s.startsWith('${{') && s.endsWith('}}')) s = s.slice(3, -2).trim();
+  for (let guard = 0; guard < 20 && s.startsWith('(') && exprClose(s, 0) === s.length - 1; guard++) s = s.slice(1, -1).trim();
+  return s;
+}
+
+export function exprParts(s        , op             )           {
+  const parts           = [];
+  let level = 0;
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === "'" || c === '"') quote = c;
+    else if (c === '(') level++;
+    else if (c === ')') level--;
+    else if (level === 0 && c === op[0] && s[i + 1] === op[1]) {
+      parts.push(s.slice(start, i));
+      start = i + 2;
+      i++;
+    }
+  }
+  parts.push(s.slice(start));
+  return parts;
+}
+
+function comparisonOf(s        )                                       {
+  let level = 0;
+  let quote = '';
+  for (let i = 0; i < s.length - 1; i++) {
+    const c = s[i];
+    if (quote) {
+      if (c === quote) quote = '';
+    } else if (c === "'" || c === '"') quote = c;
+    else if (c === '(') level++;
+    else if (c === ')') level--;
+    else if (level === 0 && (c === '=' || c === '!') && s[i + 1] === '=') return [s.slice(0, i).trim(), c === '=' ? '==' : '!=', s.slice(i + 2).trim()];
+  }
+  return null;
+}
+
+const WRITER_EVENTS = new Set(['push', 'workflow_dispatch', 'schedule', 'release', 'repository_dispatch', 'workflow_call', 'create', 'delete']);
+const EVENT_FIELD_RE = /^github\.(?:event_name|event\.workflow_run\.event)$/i;
+const HEAD_REPO_FIELD_RE = /^github\.event\.workflow_run\.head_repository\.full_name$/i;
+const OWN_REPO_FIELD_RE = /^github\.repository$/i;
+const QUOTED_RE = /^'([^']{0,200})'$|^"([^"]{0,200})"$/;
+const SLUG_RE = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
+
+function outsiderAtom(left        , op             , right        )          {
+  for (const [field, value] of [[left, right], [right, left]]) {
+    const q = QUOTED_RE.exec(value);
+    const literal = q ? (q[1] ?? q[2]).toLowerCase() : null;
+    const pinned = EVENT_FIELD_RE.test(field)
+      ? literal !== null && WRITER_EVENTS.has(literal)
+      : HEAD_REPO_FIELD_RE.test(field) && (OWN_REPO_FIELD_RE.test(value) || (literal !== null && SLUG_RE.test(literal)));
+    if (pinned) return op === '==' ? 'never' : 'always';
+  }
+  return 'maybe';
+}
+
+function outsiderRun(cond        , depth = 0)          {
+  if (depth > 12) return 'maybe';
+  const s = unwrapExpr(cond);
+  if (!s || s.includes('${{')) return 'maybe';
+  for (const op of ['||', '&&']         ) {
+    const parts = exprParts(s, op);
+    if (parts.length < 2) continue;
+    const seen = parts.slice(0, 40).map((p) => outsiderRun(p, depth + 1));
+    const decides          = op === '||' ? 'always' : 'never';
+    const passes          = op === '||' ? 'never' : 'always';
+    if (seen.includes(decides)) return decides;
+    return parts.length <= 40 && seen.every((x) => x === passes) ? passes : 'maybe';
+  }
+  const cmp = comparisonOf(s);
+  if (cmp) return outsiderAtom(...cmp);
+  if (s.startsWith('!')) {
+    const inner = outsiderRun(s.slice(1), depth + 1);
+    return inner === 'never' ? 'always' : inner === 'always' ? 'never' : 'maybe';
+  }
+  return 'maybe';
+}
+
 export function gateScope(cond                           )                   {
   if (!cond) return null;
+  if (cond.length <= 4000 && outsiderRun(cond) === 'never') return 'all';
   const s = positiveGate(cond);
   if (!ACTOR_GATE_RE.test(s)) return null;
   if (AUTHOR_GATE_RE.test(s)) return 'all';
@@ -688,5 +804,6 @@ export function checkScope(step        )            {
   return !!step.uses && PERMISSION_CHECK_ACTION_RE.test(step.uses) && !named ? 'commenter' : 'all';
 }
 
+export const BUILT_IN_TOKEN_RE = /^\s*\$\{\{\s*(?:secrets\.GITHUB_TOKEN|github\.token)\s*\}\}\s*$/i;
 export const MODEL_SECRET_RE = /^(?:ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN|OPENAI_API_KEY|OPENAI_KEY|GEMINI_API_KEY|GOOGLE_API_KEY|GOOGLE_GENERATIVE_AI_API_KEY|AZURE_OPENAI_(?:API_)?KEY|MISTRAL_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY|GITHUB_TOKEN|DEEPSEEK_API_KEY|XAI_API_KEY|DASHSCOPE_API_KEY)$/i;
 

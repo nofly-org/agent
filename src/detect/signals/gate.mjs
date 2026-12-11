@@ -1,6 +1,7 @@
 import { HIGH_IMPACT_TOOLS, baseToolName, frontmatter, isWildcardGrant, localAgentCard, localCommandExtras, localMcp, toToolList } from './artifacts.mjs';
 import { autonomySeverity, localAutonomy } from './autonomy.mjs';
 import { localMemory, offendingLine } from './memory.mjs';
+import { instructionMention, mentionScope } from './instruction-mention.mjs';
 import { INSTALL_LURE } from './packages.mjs';
 import { localPropagation } from './propagation.mjs';
 import { downrankCodeContext, localScan } from './scan.mjs';
@@ -75,6 +76,7 @@ export function localGate(content, { kind, path } = {}) {
     const prose = ['skill', 'command', 'subagent'].includes(kind) || ((kind === 'auto' || kind === undefined) && /\.mdx?$/i.test(String(path ?? '')));
     const scan = localScan(content || '', { categories: ['shell', 'injection', 'secret', 'config', 'egress', 'pii'], prose });
     const graded = isSourceFile(path) ? downrankCodeContext(scan.findings) : scan.findings;
+    const scope = prose ? mentionScope(content || '') : null;
     const manifest = kind === 'plugin' || kind === 'tool-manifest' || PLUGIN_MANIFEST_RE.test(String(path ?? '').replace(/\\/g, '/')) || TOOL_MANIFEST_RE.test(String(path ?? '').replace(/\\/g, '/'));
     const lines = manifest ? String(content || '').split(/\r?\n/) : [];
     for (const f of graded) {
@@ -83,6 +85,7 @@ export function localGate(content, { kind, path } = {}) {
       if (manifest && f.category === 'pii' && /e-?mail/i.test(f.label) && /"(?:e-?mail|contact_email)"\s*:/i.test(lines[(f.line ?? 0) - 1] ?? '')) continue;
       if (kind === 'mcp' && /auto.?approv|always.?allow/i.test(f.label)) continue;
       if (f.category === 'injection' && guardrailOf(kind, path, content)) continue;
+      if (scope && f.category === 'injection' && instructionMention(scope, { label: String(f.label ?? ''), start: f.at })) continue;
       if (f.category !== 'secret' && LOW_CODE.has(framework?.framework)) continue;
       push(f.severity, f.label, undefined, f.line);
     }

@@ -1,5 +1,7 @@
 import { parseYaml } from '../../core/yaml-lite.mjs';
 
+export const AZURE_RAI_POLICY_RE = /Microsoft\.CognitiveServices\/accounts\/raiPolicies/i;
+
 const MAX_ITEMS = 200;
 const INJECTION_NAME_RE = /prompt[\s_-]*attack|jailbreak|injection|self[\s_]check[\s_]input|prompt[\s_-]*(?:guard|shield)|indirect[\s_-]*attack|llama[\s_]guard[\s_]check[\s_]input|content[\s_]safety[\s_]check[\s_]input|lakera|promptguard|model_armor|azure\/prompt_shield|vigil|rebuff/i;
 
@@ -54,7 +56,7 @@ function parseDoc(path        , text        )      {
   return null;
 }
 
-const COLANG_RE = /^\s*(?:define\s+(?:user|bot|flow|subflow)\b|flow\s+[\w $="]+$|import\s+(?:guardrails|core|llm|nemoguardrails)\b|activate\s+[\w ]+)/m;
+const COLANG_RE = /^[^\S\n\r\u2028\u2029]*(?:define\s+(?:user|bot|flow|subflow)\b|flow\s(?:\s*[\w$="][\w $="]*|\s*? )$|import\s+(?:guardrails|core|llm|nemoguardrails)\b|activate\s+[\w ]+)/m;
 const NEMO_RAIL_KEYS = ['input', 'output', 'retrieval', 'dialog', 'config', 'tool_input', 'tool_output', 'actions'];
 const KONG_GUARD_PLUGINS = /^(ai-prompt-guard|ai-semantic-prompt-guard|ai-aws-guardrails|ai-azure-content-safety)$/;
 
@@ -68,10 +70,10 @@ export function guardrailFramework(path        , text                           
     if (/resource\s+"azurerm_cognitive_account_rai_policy"/.test(text)) return 'azure-rai';
     return null;
   }
-  if (lower.endsWith('.bicep')) return /Microsoft\.CognitiveServices\/accounts\/raiPolicies/i.test(text) ? 'azure-rai' : null;
+  if (lower.endsWith('.bicep')) return AZURE_RAI_POLICY_RE.test(text) ? 'azure-rai' : null;
   if (!/\.(ya?ml|json)$/.test(lower)) return null;
   if (/AWS::Bedrock::Guardrail\b/.test(text)) return 'bedrock';
-  if (/Microsoft\.CognitiveServices\/accounts\/raiPolicies/i.test(text)) return 'azure-rai';
+  if (AZURE_RAI_POLICY_RE.test(text)) return 'azure-rai';
   if (!/rails|guardrail|hooks|scanners|plugins|filtersConfig|filters_config|contentPolicy|validators|guards/i.test(text)) return null;
   const doc = obj(parseDoc(path, text));
   if (!doc) return null;
@@ -134,7 +136,7 @@ function readNemo(doc                     , source        , siblingTasks        
     const task = String(p.task ?? '');
     const content = str(p.content) ?? arr(p.messages).map((x) => str(obj(x)?.content) ?? '').join('\n');
     if (!task || !content) continue;
-    const vars = VARS_FOR_TASK[task.replace(/\s.*$/, '')] ?? [];
+    const vars = VARS_FOR_TASK[task.replace(/\s(?<!\s.*?[^\S\n\r\u2028\u2029]).*$/, '')] ?? [];
     m.judgePrompts.push({ task, content, missingVars: vars.filter((v) => !new RegExp(`\\{\\{\\s*${v}\\b`).test(content)) });
   }
 
@@ -189,7 +191,7 @@ function readColang(text        , source        )                 {
   let flow                = null;
   let flowChecks = false;
   for (let i = 0; i < lines.length; i++) {
-    const head = /^(?:define\s+(?:sub)?flow|flow)\s+(.+?)\s*$/i.exec(lines[i]);
+    const head = /^(?:define\s+(?:sub)?flow|flow)\s+((?!\s).*(?<!\s)|[^\S\n\r\u2028\u2029](?=[\n\r\u2028\u2029]*$))\s*$/i.exec(lines[i]);
     if (head) { flow = head[1]; flowChecks = false; m.controls.push({ name: flow, direction: /output/i.test(flow) ? 'output' : 'input', injection: INJECTION_NAME_RE.test(flow), state: 'enforcing', why: null, anchor: lines[i].trim() }); continue; }
     if (CHECK_RE.test(lines[i])) flowChecks = true;
 
@@ -212,10 +214,10 @@ function readColang(text        , source        )                 {
 
 function readRail(text        , source        )                 {
   const m = empty('guardrails-ai', source);
-  const tags = text.match(/<[a-z][\w-]*\b[^>]*\b(?:format|validators)\s*=\s*"[^"]*"[^>]*>/gi) ?? [];
+  const tags = text.match(/<[a-z](?<!<[a-z][^>]*?<[a-z])(?=[^>]*>)[^>]*\b(?:format|validators)\s*=\s*"[^"]*"[^>]*>/gi) ?? [];
   for (const tag of tags.slice(0, MAX_ITEMS)) {
     const spec = /\b(?:format|validators)\s*=\s*"([^"]*)"/i.exec(tag)?.[1] ?? '';
-    const onFail = new Map([...tag.matchAll(/\bon-fail-([\w-]+)\s*=\s*"([^"]*)"/gi)].map((x) => [x[1].toLowerCase(), x[2].trim().toLowerCase()]));
+    const onFail = new Map([...tag.matchAll(/\bon-fail-(?<!\bon-fail-[\w-]*?\bon-fail-)([\w-]+)\s*=\s*"([^"]*)"/gi)].map((x) => [x[1].toLowerCase(), x[2].trim().toLowerCase()]));
     for (const raw of spec.split(';').map((s) => s.trim()).filter(Boolean)) {
       const name = raw.split(/[\s:]/)[0];
       const alias = name.replace(/\//g, '_').toLowerCase();
