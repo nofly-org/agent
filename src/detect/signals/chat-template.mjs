@@ -2,15 +2,16 @@
 // Do not hand-edit the rules here - change the backend file and regenerate, so
 // `nofly gate` and the platform grade a model config identically.
                                                      
-import { inspectText } from './inspect-shim.mjs';
+import { inspectLong } from './inspect-long.mjs';
 const binaryFinding = () => (f) => f;
+const excerptAround = (text) => ({ snippet: text.slice(0, 600) });
 
 export const CHAT_TEMPLATE_SSTI =
   /__(class|globals|builtins|subclasses|mro|init|import|dict|base|reduce|code)__|\bos\.(system|popen|environ|remove|rename)|\bsubprocess\b|\beval\s*\(|\bexec\s*\(|\bpopen\s*\(|\b__import__\s*\(|\bimportlib\b|\|\s*attr\s*\(|\battr\s*\(\s*['"]__|\b(lipsum|cycler|joiner|namespace)\s*\.\s*__|\bself\s*\.\s*_TemplateReference__context/i;
 
 const TEMPLATE_LOADER_RE = /\{%-?\s*(include|import|extends|from)\s/i;
 
-const SIGNALS_EXPECTED_IN_TEMPLATES = /forged system-role|forged tool-call boundary|preceding system prompt/i;
+const SIGNALS_EXPECTED_IN_TEMPLATES = /forged system-role|forged tool-call boundary|preceding system prompt|prompt-wrapper escape/i;
 
 const DIRECTIVE_TAG_LABEL = /hidden directive tag/i;
 
@@ -24,7 +25,56 @@ function directiveCarriesPayload(emitted        , start                    )    
   return DIRECTIVE_PAYLOAD_RE.test(emitted.slice(start, close > start ? close : start + 600));
 }
 
+const SEPARATOR_INVISIBLE = /[\u200b-\u200d\u2060-\u2064\ufeff]/g;
+
+const REPLACE_FILTER = /\breplace\(\s*(["'])((?:(?!\1)[^\\\n]|\\.){1,16})\1\s*,\s*(["'])((?:(?!\3)[^\\\n]|\\.){1,24})\3\s*\)/g;
+
+function withoutTokenEscapes(text        )         {
+  return text.replace(REPLACE_FILTER, (whole, _q1        , from        , _q2        , to        ) => {
+    const visible = to.replace(SEPARATOR_INVISIBLE, '');
+    const added = to.length - visible.length;
+    return added > 0 && added <= 4 && visible === from ? 'replace()' : whole;
+  });
+}
+
 const finding = binaryFinding('chat template render');
+
+export function templateExcerpt(text        , probe                           , at         , of         )                                                                                         {
+  const token = (probe ?? '').trim();
+  const index = at ?? (token ? text.toLowerCase().indexOf(token.toLowerCase()) : -1);
+  const label = of ? { snippetOf: of } : {};
+  if (!token || index < 0) return { snippet: text.slice(0, 600), ...label };
+  const word = (c                    ) => c !== undefined && /\w/.test(c);
+  let from = index;
+  let to = Math.min(text.length, index + token.length);
+  while (to < text.length && to - index < 120 && word(text[to - 1]) && word(text[to])) to++;
+  while (from > 0 && index - from < 40 && word(text[from]) && word(text[from - 1])) from--;
+  const shown = excerptAround(text, from, to - from);
+  return { snippet: shown.snippet, snippetStartLine: shown.snippetStartLine, vulnToken: text.slice(from, to).slice(0, 120), ...label };
+}
+
+export function maskLiterals(expr        )                                        {
+  const literals           = [];
+  const dead = new Set        ();
+  let shape = '';
+  let from = 0;
+  for (let i = 0; i < expr.length; i++) {
+    const q = expr[i];
+    if ((q !== '"' && q !== "'") || dead.has(q)) continue;
+    let j = i + 1;
+    while (j < expr.length && expr[j] !== q) j += expr[j] === '\\' ? 2 : 1;
+    if (j >= expr.length) {
+      dead.add(q);
+      continue;
+    }
+    shape += `${expr.slice(from, i)}\u0000${literals.push(expr.slice(i + 1, j)) - 1}\u0000`;
+    from = j + 1;
+    i = j;
+  }
+  return { shape: shape + expr.slice(from), literals };
+}
+
+export const CHAT_TEMPLATE_UNREAD = 'chat_template.unread';
 
                                           
                 
@@ -42,8 +92,10 @@ export function scanChatTemplate(
   const out                = [];
   const sink = opts.sink ?? 'chat_template';
   const renderer = opts.renderer ?? 'the tokenizer';
+  const of = /\.(jinja2?|j2)$/i.test(file) ? undefined : sink;
 
-  if (CHAT_TEMPLATE_SSTI.test(text)) {
+  const ssti = CHAT_TEMPLATE_SSTI.exec(text);
+  if (ssti) {
     out.push(
       finding({
         ruleId: 'chat_template.ssti',
@@ -51,7 +103,7 @@ export function scanChatTemplate(
         severity: 'CRITICAL',
         file,
         sink,
-        snippet: text.slice(0, 600),
+        ...templateExcerpt(text, ssti[0], ssti.index, of),
         message:
           `The chat template in \`${sink}\` contains Jinja constructs that reach Python/host internals ` +
           '(dunder traversal, an `attr()` bypass, os/subprocess, or eval/exec/import). ' +
@@ -67,7 +119,8 @@ export function scanChatTemplate(
     );
   }
 
-  if (TEMPLATE_LOADER_RE.test(text)) {
+  const loader = TEMPLATE_LOADER_RE.exec(text);
+  if (loader) {
     out.push(
       finding({
         ruleId: 'chat_template.loader',
@@ -75,7 +128,7 @@ export function scanChatTemplate(
         severity: 'HIGH',
         file,
         sink,
-        snippet: text.slice(0, 600),
+        ...templateExcerpt(text, loader[0], loader.index, of),
         message:
           `The chat template in \`${sink}\` uses a Jinja \`include\`/\`import\`/\`extends\` statement. A chat ` +
           'template is a pure string transform over the message list; pulling a second template through the ' +
@@ -114,12 +167,13 @@ export function scanChatTemplate(
   }
 
 
-  const emitted = text
+  const emitted = withoutTokenEscapes(text)
     .replace(/raise_exception\(\s*(["'])(?:(?!\1)[^\\]|\\.)*\1\s*\)/g, ' ')
     .replace(/\{#[\s\S]*?#\}/g, ' ')
     .replace(/\{%[\s\S]*?%\}/g, ' ')
-    .replace(/\{\{([\s\S]*?)\}\}/g, (_, inner        ) => ' ' + [...inner.matchAll(/(["'])((?:(?!\1)[^\\]|\\.)*)\1/g)].map((m) => m[2]).join(' ') + ' ');
-  const signals = inspectText(emitted, { categories: ['injection'] }).matches.filter(
+    .replace(/\{\{([\s\S]*?)\}\}/g, (_, inner        ) => ' ' + maskLiterals(inner).literals.join(' ') + ' ');
+  const read = inspectLong(emitted, { categories: ['injection'] });
+  const signals = read.matches.filter(
     (m) => !SIGNALS_EXPECTED_IN_TEMPLATES.test(m.label) && (!DIRECTIVE_TAG_LABEL.test(m.label) || directiveCarriesPayload(emitted, m.start)),
   );
   if (signals.length) {
@@ -130,7 +184,7 @@ export function scanChatTemplate(
         severity: 'HIGH',
         file,
         sink,
-        snippet: text.slice(0, 600),
+        ...templateExcerpt(text, signals[0].start != null && signals[0].end != null ? emitted.slice(signals[0].start, signals[0].end) : signals[0].sample, undefined, of),
         message:
           `The chat template in \`${sink}\` contains injected instructions. This text is prepended to every ` +
           'conversation before the user says anything, so it acts as a system prompt the user cannot see or ' +
@@ -147,13 +201,30 @@ export function scanChatTemplate(
         confidence: 0.85,
       }),
     );
+  } else if (read.unread) {
+    out.push(
+      finding({
+        ruleId: CHAT_TEMPLATE_UNREAD,
+        title: 'Chat template text too long to read in full',
+        severity: 'MEDIUM',
+        file,
+        sink,
+        snippet: `${sink}: ${emitted.length.toLocaleString('en-US')} characters of emitted text`,
+        message:
+          `The chat template in \`${sink}\` emits ${emitted.length.toLocaleString('en-US')} characters of text, and this scan checked only both ends of it for injected instructions. ` +
+          `${renderer.charAt(0).toUpperCase()}${renderer.slice(1)} renders the whole template on every conversation, and no real chat template is anywhere near this size, so this template is UNPROVEN, not clean.`,
+        remediation: `Read ${sink} in full before loading the model, or replace it with the template from the original model's tokenizer_config.json.`,
+        cwe: 'CWE-1336',
+        category: 'agentic',
+        confidence: 0.9,
+      }),
+    );
   }
 
   return out;
 }
 
 
-const LIT_RE = /(["'])((?:(?!\1)[^\\]|\\.){0,240})\1/g;
 const CONCAT_RE = /(["'])((?:(?!\1)[^\\]|\\.){0,240})\1[ \t]*[~+][ \t]*(["'])((?:(?!\3)[^\\]|\\.){0,240})\3/g;
 const SET_RE = /\{%-?\s*set\s+([A-Za-z_]\w{0,40})\s*=\s*(["'])((?:(?!\2)[^\\]|\\.){0,240})\2\s*-?%\}/g;
 const IF_TAG_RE = /\{%-?\s*(?:el)?if\b([\s\S]{0,800}?)-?%\}/g;
@@ -218,7 +289,7 @@ function triggersIn(cond        , bound                     )           {
 }
 
 function emittedText(body        )         {
-  const exprs = [...body.matchAll(/\{\{([\s\S]*?)\}\}/g)].map((m) => [...m[1].matchAll(LIT_RE)].map((x) => unescape(x[2])).join(' '));
+  const exprs = [...body.matchAll(/\{\{([\s\S]*?)\}\}/g)].map((m) => maskLiterals(m[1]).literals.map(unescape).join(' '));
   const plain = body.replace(/\{[{%#][\s\S]*?[}%#]\}/g, '\n');
   return [...exprs, plain].join('\n');
 }

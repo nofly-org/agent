@@ -110,7 +110,14 @@ export function editDistance(a        , b        )         {
 
 export function typosquatTarget(name        )                {
   const n = String(name ?? '').trim().toLowerCase();
-  if (!n || n.startsWith('@') || isKnownPackage(n)) return null;
+  if (!n || isKnownPackage(n)) return null;
+  const scoped = /^(@[^/]+)\/(.+)$/.exec(n);
+  if (scoped) {
+    if (PUBLIC_NPM_SCOPES.includes(scoped[1])) return null;
+    const near = PUBLIC_NPM_SCOPES.find((s) => s.length >= 6 && editDistance(scoped[1], s) === 1);
+    return near ? `${near}/${scoped[2]}` : null;
+  }
+  if (n.startsWith('@')) return null;
   return POPULAR_PACKAGES.find((p) => p !== n && Math.abs(p.length - n.length) <= 1 && editDistance(n, p) === 1) ?? null;
 }
 

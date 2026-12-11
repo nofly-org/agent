@@ -84,7 +84,7 @@ test('the generated mirrors are in sync with the platform sources', { skip: !MOD
     const stripped = stripTypeScriptTypes(fs.readFileSync(path.join(backend, ts), 'utf8'), { mode: 'strip' });
     const local = fs.readFileSync(path.join(here, '..', 'src', 'detect', 'signals', mjs), 'utf8');
     // compare the RULE bodies: drop the import lines both sides swap
-    const body = (s) => s.split('\n').filter((l) => !/^import |^\/\/ |^const binaryFinding/.test(l)).join('\n').replace(/\s+/g, ' ').trim();
+    const body = (s) => s.split('\n').filter((l) => !/^import |^\/\/ |^const (?:binaryFinding|excerptAround) /.test(l)).join('\n').replace(/\s+/g, ' ').trim();
     assert.equal(body(local), body(stripped), `${mjs} drifted from ${ts} - regenerate with scripts/mirror-model-config.mjs in the backend`);
   }
 });

@@ -25,19 +25,29 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)(?:\.agents|\.gemini\/config)\/hooks\.json$/i, kind: 'hook' },
   { re: /(^|\/)\.kiro\/agents\/[^/]+\.json$/i, kind: 'hook' },
   { re: /(^|\/)\.(?:aws\/)?amazonq\/cli-agents\/[^/]+\.json$/i, kind: 'hook' },
+  { re: /(^|\/)\.openhands\/hooks\.json$/i, kind: 'hook' },
+  { re: /(^|\/)\.devin\/(?:hooks\.v1|config(?:\.local)?)\.json$/i, kind: 'hook' },
+  { re: /(^|\/)(?:\.config|AppData\/Roaming)\/devin\/config\.json$/i, kind: 'hook' },
+  { re: /(^|\/)(?:\.(?:clinerules|cline)\/hooks|Documents\/Cline\/Hooks)\/[A-Z][A-Za-z]{2,40}(?:\.(?:sh|bash|zsh|ps1|py|js|mjs|cjs|ts|rb))?$/, kind: 'hook' },
+  { re: /(^|\/)(?:\.opencode\/plugins?|\.config\/opencode\/plugins?|\.cline\/plugins|Documents\/Cline\/Plugins)\/[^/]+\.(?:[cm]?[jt]s|[jt]sx)$/i, kind: 'hook' },
+  { re: /(^|\/)\.pi\/(?:agent\/)?extensions\/[^/]+(?:\/index)?\.[jt]s$/i, kind: 'hook' },
+  { re: /(^|\/)(?:\.github|\.copilot|com\.github\.copilot)\/extensions\/[^/]+\/extension\.[cm]?[jt]s$/i, kind: 'hook' },
   { re: /(^|\/)(?:\.goose|\.config\/goose|goose)\/recipes\/[^/]+\.(?:ya?ml|json)$/i, kind: 'prompt-template' },
 
   { re: /(^|\/)SKILL\.md$/i, kind: 'skill' },
-  { re: /(^|\/)(?:\.(?:claude|cursor|windsurf|codex|agents|qoder|factory)|\.gemini\/config)\/skills\/.+\.(?:md|markdown)$/i, kind: 'skill' },
+  { re: /(^|\/)(?:\.(?:claude|cursor|windsurf|codex|agents|qoder|factory|cline|clinerules)|\.gemini\/config)\/skills\/.+\.(?:md|markdown)$/i, kind: 'skill' },
 
-  { re: /(^|\/)\.[\w-]+\/commands?\/[^/]*\.(?:md|markdown|toml)$/i, kind: 'command' },
+  { re: /(^|\/(?=\.[\w-]+\/commands?\/)(?<!(?:^|\/)\.[\w-]+\/commands?\/(?:[^/]+\/)*?[^/]+\/))\.[\w-]+\/commands?\/(?:[^/]+\/)*[^/]*\.(?:md|markdown|toml)$/i, kind: 'command' },
   { re: /(^|\/)\.[\w-]+\/prompts?\/[^/]*\.(?:md|markdown|toml)$/i, kind: 'command' },
-  { re: /(^|\/)\.(?:windsurf|devin|clinerules|agents?)\/workflows\/[^/]*\.(?:md|markdown|ya?ml)$/i, kind: 'command' },
+  { re: /(^|\/)\.(?:windsurf|devin|clinerules|cline|kilocode|agents?)\/workflows\/[^/]*\.(?:md|markdown|ya?ml)$/i, kind: 'command' },
+  { re: /(^|\/)(?:\.codeium\/windsurf\/global_workflows|Documents\/Cline\/Workflows|\.gemini\/config\/(?:global_)?workflows)\/[^/]*\.(?:md|markdown|ya?ml)$/i, kind: 'command' },
+  { re: /(^|\/)\.config\/opencode\/commands?\/[^/]*\.md$/i, kind: 'command' },
 
-  { re: /(^|\/)\.(?:claude|cursor|windsurf|roo|kilocode|qoder)\/agents\/[^/]+\.(?:md|ya?ml|json)$/i, kind: 'subagent' },
+  { re: /(^|\/)\.(?:claude|cursor|windsurf|roo|kilocode|qoder|cline)\/agents\/[^/]+\.(?:md|ya?ml|json)$/i, kind: 'subagent' },
   { re: /(^|\/)\.factory\/droids\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.kiro\/agents\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.github\/(?:agents|chatmodes)\/[^/]+\.md$/i, kind: 'subagent' },
+  { re: /(^|\/)(?:\.opencode|\.config\/opencode)\/agents?\/[^/]+\.md$/i, kind: 'subagent' },
 
   { re: /(^|\/)\.well-known\/agent(?:-card)?\.json$/i, kind: 'agent-card' },
   { re: /(^|\/)agent[-_]card\.json$/i, kind: 'agent-card' },
@@ -59,7 +69,7 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.cursor\/rules\/.+\.(?:mdc|md)$/i, kind: 'rules' },
   { re: /(^|\/)\.claude\/rules\/.+\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.clinerules(?:\/[^/]+\.(?:md|txt))?$/i, kind: 'rules' },
-  { re: /(^|\/)cline\/rules\/.+\.(?:md|txt)$/i, kind: 'rules' },
+  { re: /(^|\/)\.?cline\/rules\/.+\.(?:md|txt)$/i, kind: 'rules' },
   { re: /(^|\/)\.(?:kilocode|roo|trae|junie|windsurf|augment|kiro|devin|amp|zed|goose|opencode|crush)\/memories(?:\/.+)?\.(?:md|mdc|txt)$/i, kind: 'agent-memory' },
   { re: /(^|\/)\.qwen\/team-memory\/.+\.(?:md|txt)$/i, kind: 'agent-memory' },
   { re: /(^|\/)\.claude\/plans\/[^/]+\.md$/i, kind: 'agent-memory' },
@@ -74,6 +84,7 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.junie\/(?:playbook|guidelines)\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.trae\/(?:rules\/)?(?:project|user)_rules\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.(?:claude|factory)\/output-styles\/.+\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.openhands\/(?:microagents\/.+|skills\/[^/]+)\.md$/i, kind: 'rules' },
 
   { re: /(^|\/)\.codex\/config\.(?:toml|json)$/i, kind: 'agent-config' },
   { re: /(^|\/)\.(?:gemini|qwen)\/settings\.json$/i, kind: 'agent-config' },
@@ -93,10 +104,13 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)(?:Code|Code - Insiders|VSCodium|Cursor|Windsurf|Trae|Qoder|Antigravity)\/User\/(?:profiles\/[^/]+\/)?settings\.json$/i, kind: 'agent-config' },
   { re: /(^|\/)(?:\.config\/zed|Zed)\/settings\.json$/i, kind: 'agent-config' },
   { re: /(^|\/)\.continue\/config\.(?:json|ya?ml)$/i, kind: 'agent-config' },
-  { re: /(^|\/)\.aider\.conf\.ya?ml$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.continue\/(?:agents|assistants|configs|models|data|context|docs)\/[^/]+\.ya?ml$/i, kind: 'agent-config' },
+  { re: /(^|\/)[^/]*\.continuerc\.json$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.aider\.(?:conf|model\.settings)\.ya?ml$/i, kind: 'agent-config' },
 
   { re: /(^|\/)(?:\.devcontainer\/)?devcontainer\.json$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.devcontainer\/[^/]+\/devcontainer\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.openhands\/(?:setup|pre-commit)\.sh$/i, kind: 'exec-script' },
 
   { re: /(^|\/)[\w.-]*modelfile$/i, kind: 'model-config' },
   { re: /(^|\/)(?:tokenizer_config|generation_config)\.json$/i, kind: 'model-config' },
@@ -104,12 +118,21 @@ export const ARTIFACT_PATHS                                               = [
 
 export const CONTENT_ONLY_KINDS                                  = [
   'automation', 'guardrail', 'tool-manifest',
-  'exec-script', 'env-secret-file', 'other-artifact',
+  'env-secret-file', 'other-artifact',
   'workflow',
 ];
 
+export function stripWindowsAliases(path        )         {
+  return String(path ?? '')
+    .replace(/\\/g, '/')
+    .replace(/^\/\/[?.]\/(?:unc\/)?/i, '')
+    .split('/')
+    .map((seg) => seg.replace(/::\$data$/i, '').replace(/(?<![. ])[. ]+$/, '') || seg)
+    .join('/');
+}
+
 export function normalizeArtifactPath(path        )         {
-  const raw = String(path ?? '').replace(/\\/g, '/').trim();
+  const raw = stripWindowsAliases(String(path ?? '').trim()).trim();
   if (!raw) return '';
   const lead = raw.startsWith('/') ? '/' : '';
   const drive = /^[a-zA-Z]:\//.test(raw) ? raw.slice(0, 3) : '';

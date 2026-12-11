@@ -27,6 +27,9 @@ export function rulesRoots(home) {
     { vendor: 'kimi', scope: 'user', dir: path.join(HOME, '.kimi-code') },
     { vendor: 'trae', scope: 'user', dir: path.join(HOME, '.trae') },
     { vendor: 'continue', scope: 'user', dir: path.join(HOME, '.continue') },
+    { vendor: 'devin', scope: 'user', dir: path.join(XDG, 'devin') },
+    { vendor: 'devin', scope: 'user', dir: path.join(HOME, '.devin') },
+    { vendor: 'openhands', scope: 'user', dir: path.join(HOME, '.openhands') },
   ];
 }
 
@@ -37,6 +40,7 @@ export function projectVendorRoots(cwd = process.cwd()) {
     { vendor: 'kiro', scope: 'project', dir: path.join(cwd, '.kiro') },
     { vendor: 'amazonq', scope: 'project', dir: path.join(cwd, '.amazonq') },
     { vendor: 'cline', scope: 'project', dir: path.join(cwd, '.clinerules') },
+    { vendor: 'cline', scope: 'project', dir: path.join(cwd, '.cline') },
     { vendor: 'continue', scope: 'project', dir: path.join(cwd, '.continue') },
     { vendor: 'agents-md', scope: 'project', dir: path.join(cwd, '.agents') },
     { vendor: 'antigravity', scope: 'project', dir: path.join(cwd, '.agent') },
@@ -44,6 +48,8 @@ export function projectVendorRoots(cwd = process.cwd()) {
     { vendor: 'factory', scope: 'project', dir: path.join(cwd, '.factory') },
     { vendor: 'kimi', scope: 'project', dir: path.join(cwd, '.kimi-code') },
     { vendor: 'trae', scope: 'project', dir: path.join(cwd, '.trae') },
+    { vendor: 'devin', scope: 'project', dir: path.join(cwd, '.devin') },
+    { vendor: 'openhands', scope: 'project', dir: path.join(cwd, '.openhands') },
   ];
 }
 

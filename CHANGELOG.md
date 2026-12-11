@@ -314,6 +314,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   graded: an instruction or payload is HIGH, a secret CRITICAL, and invisible
   characters inside a link are flagged as ASCII smuggling. An instruction whose
   letters are interleaved with invisible marks is read with them removed.
+- **The offline screen runs the server's own rules.** The shell rules, the
+  hijack, credential-harvest, encoded-secret and forged-authority checks and the
+  other shared rule modules are generated from the backend instead of kept by
+  hand, so `nofly gate` grades them as the platform does. A credential written
+  in base64, hex, percent-encoding, reversed or spelled out is found offline.
+- **Chat templates, tokenizers and npm scopes are graded as on the server.** A
+  chat template longer than 100 KB is read past that cut, a template that
+  escapes its own special tokens with a zero-width character is not read as
+  hiding text, and a finding points at the line that matched. A tokenizer whose
+  normalizer or decoder rewrites text into words is flagged, and every shard of
+  a sharded model is read. A scope one letter from a public one
+  (`@modelcontextprotcol/server-filesystem`) is a typosquat.
+- **More agent folders are read.** Devin, Factory and OpenHands hook files,
+  OpenCode and Cline plugin code and GitHub Copilot extensions travel as hooks,
+  and a write to a pi extension (`.pi/extensions/`) is screened as an agent
+  artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
 - **`secrets`** exits 1 on a find in every mode, refuses a missing path, scans a

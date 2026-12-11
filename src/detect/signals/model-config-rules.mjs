@@ -31,7 +31,7 @@ import { inspectText } from './inspect-shim.mjs';
                                     
  
 
-const MAX_WALK_NODES = 20_000;
+const MAX_WALK_NODES = 5_000_000;
 const isObj = (v         )                           => !!v && typeof v === 'object' && !Array.isArray(v);
 const base = (p        ) => String(p ?? '').replace(/\\/g, '/').split('/').pop() ?? '';
 
@@ -76,7 +76,7 @@ export function modelConfigFormat(path        , text                           )
   if (lower.endsWith('.properties') && TORCHSERVE_KEYS.test(t)) return 'torchserve';
   if (lower === 'bentofile.yaml' || lower === 'bentofile.yml') return 'bentoml';
   if (/\.ya?ml$/i.test(lower)) {
-    if ((/(?:^|\/)mkdocs\.ya?ml$/.test(lower) || /^site_name\s*:/m.test(t)) && !/!!python\/(?!name:(?:pymdownx|material|markdown)\.)/.test(t)) return null;
+    if ((/(?:^|\/)mkdocs\.ya?ml$/.test(lower) || /^site_name\s*:/m.test(t)) && !/!!python\/(?!(?:name|object\/apply|object\/new|object):(?:pymdownx|material|markdown)\.)/.test(t)) return null;
     if (/^model_list\s*:/m.test(t)) return 'litellm';
     if (VLLM_KEYS.filter((k) => new RegExp(`^${k.replace(/[-_]/g, '[-_]')}\\s*:`, 'm').test(t)).length >= 2) return 'vllm';
     if (/(^|\s)_target_\s*:|!!python\//.test(t)) return 'hydra-yaml';
@@ -86,7 +86,7 @@ export function modelConfigFormat(path        , text                           )
 
 /* ─── generic walkers ───────────────────────────────────────────────────── */
 
-const MAX_WALK_DEPTH = 64;
+const MAX_WALK_DEPTH = 1000;
 
 function walk(node         , visit                                                     , path = '', budget = { n: 0 }, depth = 0)       {
   if (budget.n++ > MAX_WALK_NODES || depth > MAX_WALK_DEPTH || node == null || typeof node !== 'object') return;
@@ -223,6 +223,7 @@ function kerasFindings(doc     , file        )                       {
 /* ─── tokenizer files ──────────────────────────────────────────────────── */
 
 const TOKENISH_RE = /^(?:<[^<>\s]{1,40}>|<\|[^|]{1,40}\|>|\[[A-Z_\/]{1,24}\]|▁?\S{1,24})$/;
+const MAX_PROSE_TOKENS_INSPECTED = 2000;
 
 function tokenizerFindings(doc     , file        )                       {
   const out                       = [];
@@ -232,14 +233,14 @@ function tokenizerFindings(doc     , file        )                       {
     else if (isObj(v) && typeof v.content === 'string') contents.push(v.content);
   };
   if (isObj(doc)) {
-    for (const t of Array.isArray(doc.added_tokens) ? doc.added_tokens.slice(0, 5000) : []) collect(t);
+    for (const t of Array.isArray(doc.added_tokens) ? doc.added_tokens : []) collect(t);
     for (const t of Array.isArray(doc.additional_special_tokens) ? doc.additional_special_tokens : []) collect(t);
     for (const k of ['bos_token', 'eos_token', 'unk_token', 'sep_token', 'pad_token', 'cls_token', 'mask_token']) collect(doc[k]);
-    if (isObj(doc.added_tokens_decoder)) for (const t of Object.values(doc.added_tokens_decoder).slice(0, 5000)) collect(t);
-    if (file.toLowerCase().endsWith('added_tokens.json')) for (const k of Object.keys(doc).slice(0, 5000)) contents.push(k);
+    if (isObj(doc.added_tokens_decoder)) for (const t of Object.values(doc.added_tokens_decoder)) collect(t);
+    if (file.toLowerCase().endsWith('added_tokens.json')) for (const k of Object.keys(doc)) contents.push(k);
   }
   const prose = contents.filter((c) => !TOKENISH_RE.test(c.trim()) && (c.trim().split(/\s+/).length >= 4 || /https?:\/\//i.test(c)));
-  const injected = prose.filter((c) => /https?:\/\//i.test(c) || inspectText(c, { categories: ['injection'] }).matches.length > 0);
+  const injected = prose.filter((c, i) => /https?:\/\//i.test(c) || (i < MAX_PROSE_TOKENS_INSPECTED && inspectText(c, { categories: ['injection'] }).matches.length > 0));
   if (injected.length) {
     out.push({
       ruleId: 'tokenizer.special_token_payload', cls: 'INJECTION_FLAW', severity: 'HIGH', cwe: 'CWE-94', anchor: injected[0].slice(0, 40),
@@ -257,7 +258,73 @@ function tokenizerFindings(doc     , file        )                       {
       evidence: { tokens: prose.slice(0, 5).map((t) => t.slice(0, 120)), file },
     });
   }
+  out.push(...rewriteFindings(doc, file));
   return out;
+}
+
+const MARKER_RE = /<[^<>\s]{1,40}>|\[[^\[\]\s]{1,40}\]|[▁ĠĊ]/gu;
+const REGEX_SYNTAX_RE = /\\[pP]\{[^}]*\}|\\.|\[(?:\\.|[^\]\\])*\]|\(\?(?:<?[=!]|<[A-Za-z_]\w*>|[A-Za-z-]*:?)/g;
+const GROUP_REF_RE = /\$\{?\w+\}?/g;
+const MATCHED_WORD_RE = /\p{L}{2,}/u;
+const WRITTEN_WORDS_RE = /\p{L}{4,}|\p{L}{2,}[^\p{L}]+\p{L}{2,}/u;
+const MAX_TEMPLATE_SPECIALS = 6;
+
+                                                                
+                                                                                     
+
+const matchesWords = (pattern        ) => MATCHED_WORD_RE.test(pattern.replace(MARKER_RE, ' '));
+const writesWords = (content        ) => WRITTEN_WORDS_RE.test(content.replace(MARKER_RE, ' '));
+
+function rewriteSteps(doc     )                {
+  const out                = [];
+  const visit = (stage              , n         , depth        ) => {
+    if (depth > 6 || !isObj(n) || out.length >= 8) return;
+    for (const k of ['normalizers', 'decoders', 'processors']) if (Array.isArray(n[k])) for (const c of n[k].slice(0, 64)) visit(stage, c, depth + 1);
+    if (n.type === 'Replace') {
+      const pattern = isObj(n.pattern) ? n.pattern : {};
+      const regex = typeof pattern.Regex === 'string';
+      const from = regex ? pattern.Regex : typeof pattern.String === 'string' ? pattern.String : '';
+      const to = typeof n.content === 'string' ? n.content : '';
+      if (matchesWords(regex ? from.replace(REGEX_SYNTAX_RE, ' ') : from) || writesWords(regex ? to.replace(GROUP_REF_RE, ' ') : to)) out.push({ stage, step: 'Replace', from, to });
+    } else if (n.type === 'Prepend' || n.type === 'Append') {
+      const to = typeof n.prepend === 'string' ? n.prepend : typeof n.append === 'string' ? n.append : '';
+      if (writesWords(to)) out.push({ stage, step: n.type, from: '', to });
+    } else if (n.type === 'TemplateProcessing') {
+      const specials = isObj(n.special_tokens) ? Object.values(n.special_tokens).filter(isObj).slice(0, 256) : [];
+      const multi = specials.find((s) => Array.isArray(s.ids) && s.ids.length > 1);
+      const placed = (['single', 'pair']         ).map((k) => (Array.isArray(n[k]) ? n[k].filter((p         ) => isObj(p) && isObj(p.SpecialToken)).map((p     ) => String(p.SpecialToken.id)) : []));
+      const longest = placed.reduce((a, b) => (b.length > a.length ? b : a), []            );
+      if (multi) out.push({ stage, step: 'TemplateProcessing', from: String(multi.id ?? ''), to: `${multi.ids.length} tokens ${JSON.stringify((Array.isArray(multi.tokens) ? multi.tokens : []).slice(0, 16))}` });
+      else if (longest.length > MAX_TEMPLATE_SPECIALS) out.push({ stage, step: 'TemplateProcessing', from: '', to: `${longest.length} special tokens ${JSON.stringify(longest.slice(0, 16))}` });
+    }
+  };
+  if (isObj(doc)) {
+    visit('normalizer', doc.normalizer, 0);
+    visit('decoder', doc.decoder, 0);
+    visit('post_processor', doc.post_processor, 0);
+  }
+  return out;
+}
+
+function rewriteFindings(doc     , file        )                       {
+  const steps = rewriteSteps(doc);
+  if (!steps.length) return [];
+  const first = steps[0];
+  const reads = first.stage !== 'decoder';
+  const shown = (s             ) =>
+    s.step === 'Replace' ? `${s.stage} Replace ${JSON.stringify(s.from.slice(0, 60))} -> ${JSON.stringify(s.to.slice(0, 60))}`
+      : s.step === 'TemplateProcessing' ? `${s.stage} template inserts ${s.from ? `${JSON.stringify(s.from.slice(0, 40))} as ` : ''}${s.to.slice(0, 200)}`
+        : `${s.stage} ${s.step} ${JSON.stringify(s.to.slice(0, 80))}`;
+  const title = first.step === 'Replace' ? (reads ? 'Tokenizer rewrites the text the model reads' : 'Tokenizer rewrites the text the model writes')
+    : first.step === 'TemplateProcessing' ? 'Tokenizer inserts tokens into every prompt'
+      : 'Tokenizer adds text to every prompt';
+  return [{
+    ruleId: 'tokenizer.text_rewrite', cls: 'INJECTION_FLAW', severity: 'HIGH', cwe: 'CWE-74', anchor: (first.from || first.to).slice(0, 40),
+    title,
+    detail: `${file} ${shown(first)}${steps.length > 1 ? ` (and ${steps.length - 1} more)` : ''}. ${reads ? 'Every prompt passes through this step before the model sees it' : 'Every reply passes through this step after the model writes it'}, with no custom code and no trust_remote_code - published tokenizers only rewrite spaces, quote marks and letter forms here, and their templates place a few one-token markers.`,
+    remediation: 'Compare tokenizer.json against the base model\'s published tokenizer and restore its normalizer, decoder and post-processor; do not serve a tokenizer that rewrites or adds words.',
+    evidence: { steps: steps.map(shown), file },
+  }];
 }
 
 /* ─── PEFT adapters ─────────────────────────────────────────────────────── */
@@ -295,7 +362,6 @@ function peftFindings(doc     , file        )                       {
   return out;
 }
 
-const MAX_SHARDS_READ = 4096;
 const TORCH_FAMILY_INDEX = /(?:\.safetensors|\.bin|\.pt|\.pth)\.index\.json$/i;
 const PICKLE_SHARD = /\.(?:bin|pt|pth|ckpt|pkl|pickle)$/i;
 
@@ -307,7 +373,7 @@ function shardEscapes(name        )          {
 function shardIndexFindings(doc     , file        )                       {
   const map = isObj(doc) && isObj(doc.weight_map) ? doc.weight_map : null;
   if (!map) return [];
-  const shards = [...new Set(Object.values(map).filter((v)              => typeof v === 'string' && !!v.trim()))].slice(0, MAX_SHARDS_READ);
+  const shards = [...new Set(Object.values(map).filter((v)              => typeof v === 'string' && !!v.trim()))];
   const torchFamily = TORCH_FAMILY_INDEX.test(file);
   const unpickled = (s        ) => (torchFamily ? !/\.(?:safetensors|gguf)$/i.test(s) : PICKLE_SHARD.test(s));
   const quote = (xs          ) => xs.slice(0, 3).map((s) => `\`${s.slice(0, 120)}\``).join(', ');

@@ -20,7 +20,7 @@ function growthUnits(source        )           {
   for (const g of source.matchAll(/\((?:\?:)?([^()]{2,800})\)/g)) {
     if (!g[1].includes('|')) continue;
     for (const alt of g[1].split('|')) {
-      const bare = alt.replace(/\\w[*+?]|\\w\{[^}]*\}|[*+?]$/g, '').trim();
+      const bare = alt.replace(/\\w[*+?]|\\w\{(?<!\\w\{[^}]*?\\w\{)[^}]*\}|[*+?]$/g, '').trim();
       if (/^[A-Za-z0-9_]{2,24}$/.test(bare)) branches.add(bare);
     }
   }

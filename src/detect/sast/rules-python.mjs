@@ -245,7 +245,7 @@ export const PY_RULES = [
     severity: 'HIGH',
     category: 'obfuscation',
     confidence: 0.7,
-    re: /\bimportlib\.import_module\s*\(\s*['"](os|subprocess|socket|base64|marshal|ctypes|pty|commands|pickle)\b|\b__import__\s*\(\s*['"]?\s*(os|subprocess|socket|base64|marshal|ctypes)|\bexec\s*\(\s*(base64|bytes|marshal|codecs)/,
+    re: /\bimportlib\.import_module\s*\(\s*['"](os|subprocess|socket|base64|marshal|ctypes|pty|commands|pickle)\b|\b__import__\s*\(\s*['"]?(?:(?<!\s)\s*)?(os|subprocess|socket|base64|marshal|ctypes)|\bexec\s*\(\s*(base64|bytes|marshal|codecs)/,
     sink: (m) => m[0].trim(),
     message: 'Imports or executes a module chosen at runtime, often to hide os/subprocess/socket usage from a quick read.',
     remediation: 'Resolve what is imported and why. Obfuscated dynamic imports in model code are a strong malware tell.',

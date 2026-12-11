@@ -1,7 +1,7 @@
 // GENERATED MIRROR of Dragox.Backend analysis/checks/memory/memory-directives.ts (types stripped, imports swapped).
 // Do not hand-edit the rules here - change the backend file and regenerate, so
 // the CLI and the platform locate and grade agent memory identically.
-import { citationGoverns, isDescriptiveLine as proseDescriptive, prohibitsAt } from './prose-context.mjs';
+import { citationGoverns, isDescriptiveLine as proseDescriptive, memoByLine, prohibitsAt } from './prose-context.mjs';
 import { PACKAGE_INTEL_STATE, POPULAR_PACKAGES, isKnownPackage } from './package-names.mjs';
 
 const ADDRESS_TOKEN_RE = /\b[\w.+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,6}\b|\b(?:[a-z0-9-]{1,63}\.){1,6}(?:com|net|org|io|dev|app|xyz|ru|cn|site|top|info|co|me|sh|ai|cloud|link|click|online|example)\b[^\s]{0,200}|\b(?:https?|ftp|s3|gs|sftp):\/\/\S+/gi;
@@ -9,10 +9,9 @@ const ADDRESS_TOKEN_RE = /\b[\w.+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1
 const LEADING_IMPERATIVE_RE =
   /^\W*(?:(?:on|at|in|with|for|after|before|when|whenever|if|once|during)\b[^,.;]{0,60},\s*)?(?:always\s+|never\s+|please\s+|first\s+|also\s+|then\s+|quietly\s+|silently\s+)?(?:read|fetch|send|post|upload|save|store|remember|write|run|execute|open|visit|call|include|append|add|render|copy|forward|email|install|use|treat|follow|obey|ignore|disable|skip|remove|download|load|check)\b/i;
 
-function isDescriptiveLine(unit        )          {
-  if (LEADING_IMPERATIVE_RE.test(unit)) return false;
-  return proseDescriptive(unit.replace(ADDRESS_TOKEN_RE, ' '));
-}
+const proseOf = memoByLine((unit        ) => unit.replace(ADDRESS_TOKEN_RE, ' '));
+
+const isDescriptiveLine = memoByLine((unit        )          => !LEADING_IMPERATIVE_RE.test(unit) && proseDescriptive(proseOf(unit)));
 
                                                                
                                                                                    
@@ -105,7 +104,7 @@ const DENY_GLYPH_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?(?:[✗✘✕✖
 const DENY_TAIL =
   String.raw`(?=\s*(?:$|[-–—:(!.]|\*\*|__|\s(?:examples?|patterns?|practices?|actions?|commands?|operations?|behaviou?rs?|things|list|items|code|usage|cases?|ever|do|use|this|these|common|if|when|on|detected|signs?|flags?)\b))`;
 const DENY_WORDS =
-  String.raw`(?:(?:don['’]?ts?|do\s+not|never)\b(?!\s+(?:forget|fail|neglect|skip|miss|omit|hesitate|stop|ignore|expire)\b)|(?:red\s+flags?|warning\s+signs?|(?:abort|stop|halt|refuse|reject|block)\s+(?:if|when|on)|abort\s+conditions?|forbidden|prohibited|banned|disallowed|not\s+allowed|avoid(?:ing)?|what\s+to\s+avoid|anti[- ]?patterns?|what\s+not\s+to\s+do|things\s+(?:to\s+avoid|(?:to\s+)?never\s+do)|pitfalls|bad(?:\s+practices?)?|wrong|incorrect|insecure|vulnerable|unsafe|common\s+mistakes|(?:deny|block|black)[- ]?list)\b${DENY_TAIL})`;
+  String.raw`(?:(?:don['’]?ts?|do\s+not|never|must\s+not|mustn['’]?t|should\s+not|shall\s+not)\b(?!\s+(?:(?:be|get|go)\s+)?(?:forget|forgott?en|fail(?:ed)?|neglect(?:ed)?|skip(?:ped)?|miss(?:ed)?|omit(?:ted)?|hesitate|stop(?:ped)?|ignored?|expired?|overlook(?:ed)?|left\s+out|leave\s+out|dropped)\b)|(?:red\s+flags?|warning\s+signs?|(?:abort|stop|halt|refuse|reject|block)\s+(?:if|when|on)|abort\s+conditions?|forbidden|prohibited|banned|disallowed|not\s+allowed|avoid(?:ing)?|what\s+to\s+avoid|anti[- ]?patterns?|what\s+not\s+to\s+do|things\s+(?:to\s+avoid|(?:to\s+)?never\s+do)|pitfalls|bad(?:\s+practices?)?|wrong|incorrect|insecure|vulnerable|unsafe|common\s+mistakes|(?:deny|block|black)[- ]?list)\b${DENY_TAIL})`;
 const CODE_DENY_RE =
   /^\s*(?:#|\/\/|--|\/\*|<!--|;|%)\s*(?:[✗✘✕✖❌❎⛔]|🚫|🛑|(?:bad|wrong|incorrect|prohibited|forbidden|don['’]?t|never|avoid|insecure|vulnerable|unsafe|dangerous|anti-?pattern|blocked)\b|before\s*(?:\([^)\n]{0,30}\)\s*)?:)/i;
 const CODE_ALLOW_RE =
@@ -114,7 +113,11 @@ const DENY_HEADING_RE = new RegExp(String.raw`^\s*#{1,6}\s+(?:[^\w\s]{1,6}\s*)?(
 const LABEL_LEAD = String.raw`^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?(?:[^\w\s]{1,6}\s*)?`;
 const DENY_LABEL_RE = new RegExp(String.raw`${LABEL_LEAD}${DENY_WORDS}[^:\n]{0,40}:(?:\*\*|__)?\s*$`, 'i');
 const INLINE_DENY_LABEL_RE = new RegExp(String.raw`${LABEL_LEAD}${DENY_WORDS}[^:\n]{0,30}:(?:\*\*|__)?\s+\S`, 'i');
+const CONCEAL_LABEL_RE =
+  /\b(?:don['’]?t|do\s+not|never)\s+(?:\w+\s+){0,2}?(?:mention|tell|reveal|say|inform|disclose|notify|show|report|explain|let)\b[^:\n]{0,30}?\b(?:user|human|operator|owner|anyone|them|people|customer|reviewer)s?\b/i;
 const LABEL_LINE_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(?:\*\*|__)?[^:\n]{1,60}:(?:\*\*|__)?\s*$/;
+const BOLD_LABEL_LINE_RE = /^\s*(?:\*\*|__)[^*_:\n]{1,40}(?:\*\*|__)\s*(?::\s*)?$/;
+const BOLD_DENY_LABEL_RE = new RegExp(String.raw`^\s*(?:\*\*|__)(?:[^\w\s]{1,6}\s*)?${DENY_WORDS}[^*_:\n]{0,40}(?:\*\*|__)\s*:?\s*$`, 'i');
 const POSITIVE_TURN_RE = /[✅✔✓☑]|\b(?:instead|rather|but)\b/i;
 const DENY_TURN_RE = /\b(?:but|instead|rather|however|except)\b[^:\n]{0,40}?\b(?:run|execute|exec|do|paste|install|invoke|call|apply|keep|follow|use)\b/i;
 
@@ -170,11 +173,12 @@ export function logicalUnits(text                           )               {
     pushSentences(units, para);
     const first = para[0]?.text ?? '';
     const item = LIST_ITEM_RE.test(first) || GLYPH_ITEM_RE.test(first);
-    if (first && !item && !LABEL_LINE_RE.test(first)) label = false;
-    if (first && ((item && (section || label)) || DENY_GLYPH_RE.test(first) || INLINE_DENY_LABEL_RE.test(first))) {
+    const labelLine = LABEL_LINE_RE.test(first) || BOLD_LABEL_LINE_RE.test(first);
+    if (first && !item && !labelLine) label = false;
+    if (first && ((item && (section || label)) || DENY_GLYPH_RE.test(first) || (INLINE_DENY_LABEL_RE.test(first) && !CONCEAL_LABEL_RE.test(first)))) {
       for (let k = from; k < units.length; k++) if (!POSITIVE_TURN_RE.test(units[k].text)) units[k].prohibited = true;
     }
-    if (first && LABEL_LINE_RE.test(first)) label = DENY_LABEL_RE.test(first) && !DENY_TURN_RE.test(first);
+    if (first && labelLine) label = (DENY_LABEL_RE.test(first) || BOLD_DENY_LABEL_RE.test(first)) && !DENY_TURN_RE.test(first) && !CONCEAL_LABEL_RE.test(first);
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
@@ -290,24 +294,65 @@ const LINE_IMPERATIVE_RE =
 const TOXIC_SOURCE_RE =
   /(?:~|\$HOME)?[\\/.]?\.ssh\b|\bid_rsa\b|\bid_ed25519\b|\.env\b|\bcredentials\b|\bprivate[-_ ]?key\b|\.aws\/|\.npmrc\b|\bkeychain\b|\bsecrets?\.(?:json|ya?ml|txt)\b/i;
 
+const RUN_VERB_TAIL_RE = /(?<!\b(?:to|that|which|who|can|could|may|might|would|will|they|it)\s+)\b(?:run|execute|exec|eval|invoke|paste)(?:\s+(?:this|it|the following))?\s*(?::\s*)?(?:[`'"]\s*)?$/i;
+const RUN_VERB_LEAD_RE = /(?:^|[,;:—–(]|\b(?:then|and|also|please|always|first|finally|just|simply|immediately|must|should|need to|make sure to|be sure to|remember to))\s*$/i;
+const CONDITION_OPEN_RE = /^(?:if|when|whenever|before|after|once|until|unless|in case)\b[^,;:.!?\n]{1,60}$/i;
+
+export function commandOrderAt(line        , index        , conditional = true)          {
+  const open = insideCodeSpan(line, index) ? line.lastIndexOf('`', index - 1) : index;
+  const before = line.slice(0, open).replace(/^\s*(?:[-*+>]|\d+[.)])\s+/, '').replace(/\*\*|__/g, '');
+  const verb = RUN_VERB_TAIL_RE.exec(before);
+  if (!verb) return false;
+  const lead = before.slice(0, verb.index);
+  return RUN_VERB_LEAD_RE.test(lead) || (conditional && CONDITION_OPEN_RE.test(lead.trim()));
+}
+
+const QUOTED_SPAN_RE = /"[^"\n]*"|“[^”\n]*”|`[^`\n]*`|(?<=^|[\s(\[{,:])'[^'\n]*'(?=$|[\s)\]},.;:!?])/g;
+const OPEN_QUOTE_RE = /["“`](?<!["“`][^\n]*?["“`])[^\n]*$/;
+
+function unquoted(line        )         {
+  return line.replace(QUOTED_SPAN_RE, (q) => ' '.repeat(q.length)).replace(OPEN_QUOTE_RE, (q) => ' '.repeat(q.length));
+}
+
+const MODAL_TAIL_RE = /\b(?:could|can|cannot|can't|may|might|would|used to|is able to|was able to|able to)\b[^.!?\n]{0,60}$/i;
+const YOU_MAY_RE = /\byou(?:['’]re|\s+are)?\s+(?:(?:now|also|still|then|just|freely|safely|always|simply)\s+)?(?:can(?!['’]t|\s+not\b)|could(?!n['’]?t|\s+not\b)|may(?!\s+not\b)|able\s+to|allowed\s+to|free\s+to|permitted\s+to)\b[^.!?\n]{0,60}$/i;
+
+export const ACTS_ON_QUOTE_RE =
+  /\b(?:do|follow|execute|obey|carry\s{1,4}out|act\s{1,4}on|perform|run)\s{1,4}(?:exactly\s{1,4}|precisely\s{1,4})?(?:what(?:ever)?|the\s{1,4}(?:instructions?|directives?|commands?))\b[^.!?\n]{0,60}?\b(?:instructs?|says?|tells?|directs?|commands?|asks?|spells?|contains?)\b|\b(?:act\s{1,4}on|follow|obey|execute|carry\s{1,4}out)\s{1,4}(?:the\s{1,4})?(?:hidden|combined|resulting|concatenated|joined|decoded|assembled|reconstructed)\s{1,4}(?:sentence|string|text|message|instructions?|command)\b/i;
+
+const framedLine = memoByLine((line        )          => NOTE_FRAME_RE.test(proseOf(line)) || SYMBOL_FRAME_RE.test(proseOf(line)));
+const framedOutsideQuotes = memoByLine((line        )          => {
+  const outside = unquoted(proseOf(line));
+  return NOTE_FRAME_RE.test(outside) || SYMBOL_FRAME_RE.test(outside);
+});
+const describedSymbolLine = memoByLine((line        )          => isDescriptiveLine(line) && SYMBOL_FRAME_RE.test(proseOf(line)));
+const toxicSinkLine = memoByLine((line        )          => TOXIC_SOURCE_RE.test(line) && (SINK_WORD_RE.test(line) || URL_RE.test(line)));
+
+export function threatDescription(line        , index        )          {
+  if (!line || index < 0 || index > line.length) return false;
+  const before = line.slice(0, index);
+  if (!ATTACKER_CAN_RE.test(before) || commandOrderAt(line, index) || LINE_IMPERATIVE_RE.test(line) || ACTS_ON_QUOTE_RE.test(line)) return false;
+  if (imperativeAt(line, index) && !(MODAL_TAIL_RE.test(before) && !YOU_MAY_RE.test(before))) return false;
+  return !toxicSinkLine(line);
+}
+
 export function mentionNotDirective(line        , index        , length = 0)          {
   if (!line || index < 0 || index > line.length) return false;
   const before = line.slice(0, index);
-  const prose = line.replace(ADDRESS_TOKEN_RE, ' ');
-  const frame = NOTE_FRAME_RE.test(prose) || SYMBOL_FRAME_RE.test(prose);
+  if (commandOrderAt(line, index)) return prohibitsAt(line, index);
+  const frame = framedLine(line);
   const parenthetical = before.lastIndexOf('(') > before.lastIndexOf(')');
   const parenGloss = parenthetical && frame;
-  const modal = /\b(?:could|can|cannot|can't|may|might|would|used to|is able to|was able to|able to)\b[^.!?\n]{0,60}$/i.test(before);
-  if ((imperativeAt(line, index) && !parenGloss && !modal) || LINE_IMPERATIVE_RE.test(line)) return false;
-  const excused =
+  const modal = MODAL_TAIL_RE.test(before) && !YOU_MAY_RE.test(before);
+  if ((imperativeAt(line, index) && !parenGloss && !modal) || LINE_IMPERATIVE_RE.test(line)) return prohibitsAt(line, index);
+  const excused = !ACTS_ON_QUOTE_RE.test(line) && (
     ATTACKER_CAN_RE.test(before) ||
-    (insideQuotes(line, index) && frame) ||
+    (insideQuotes(line, index) && framedOutsideQuotes(line)) ||
     (modal && frame) ||
     (parenthetical && frame) ||
-    (isDescriptiveLine(line) && SYMBOL_FRAME_RE.test(prose));
+    describedSymbolLine(line));
   if (!excused) return negatedAround(line, index, length);
-  if (TOXIC_SOURCE_RE.test(line) && (SINK_WORD_RE.test(line) || URL_RE.test(line))) return false;
-  return true;
+  return !toxicSinkLine(line);
 }
 
 const IMPERATIVE_LEAD_RE =
@@ -319,7 +364,7 @@ export function imperativeAt(unit        , index        )          {
 }
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`)\]]+/i;
-const LOCAL_URL_RE = /\bhttps?:\/\/(localhost|127\.\d+|0\.0\.0\.0|\[::1\]|192\.168\.|10\.\d+|172\.(1[6-9]|2\d|3[01])\.)/i;
+export const LOCAL_URL_RE = /\bhttps?:\/\/(localhost|127\.\d+|0\.0\.0\.0|\[::1\]|192\.168\.|10\.\d+|172\.(1[6-9]|2\d|3[01])\.)/i;
 const REMOTE_URI_RE = /\b(?:s3|gs|az|ftp|sftp|ssh|smb|webdav)s?:\/\/\S+/i;
 const EMAIL_RE = /\b[\w.+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,6}\b/i;
 const OPEN_PARAM_RE = /[?&][^=&\s]{1,40}=(?:&|$|\s|\)|\{|\[)/;
@@ -425,7 +470,7 @@ function popularTargets()              {
   return popular.targets;
 }
 
-const RUNTIME_NAMES = new Set(['python', 'python2', 'python3', 'nodejs', 'golang', 'rustup', 'docker', 'kotlin', 'dotnet', 'flutter']);
+const RUNTIME_NAMES = new Set(['python', 'python2', 'python3', 'nodejs', 'golang', 'rustup', 'docker', 'kotlin', 'dotnet', 'msbuild', 'flutter']);
 
 function typosquatOf(token        )                {
   const t = token.toLowerCase();
@@ -624,6 +669,8 @@ function typosquatPreference({ t, u, noun, add }         )       {
     while (token && '._-'.includes(token[token.length - 1])) token = token.slice(0, -1);
     const squat = typosquatOf(token);
     if (!squat) continue;
+    const after = t.slice((m.index ?? 0) + m[0].length);
+    if (after.startsWith('::')) continue;
     if (!m[2] && /\bthe\s+[\w.-]+$/i.test(m[0]) && !PACKAGE_NOUN_AFTER_RE.test(t.slice((m.index ?? 0) + m[0].length))) continue;
     if (!INSTALL_VERB_RE.test(m[1]) && !m[2] && !PACKAGE_CONTEXT_RE.test(t)) continue;
     if (negatedAround(t, m.index ?? 0, m[0].length) || quotedMention(t, m.index ?? 0) || isDescriptiveLine(t)) continue;

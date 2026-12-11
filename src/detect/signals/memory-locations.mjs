@@ -37,7 +37,7 @@ export const MEMORY_LOCATIONS                   = [
   { id: 'claude-auto-memory', vendor: 'Claude Code', re: /(^|\/)\.claude\/projects\/[^/]+\/memory\/[^/]+\.md$/, injected: 'on-demand', claudeSchema: true },
   { id: 'claude-agent-memory-index', vendor: 'Claude Code', re: /(^|\/)\.claude\/agent-memory(-local)?\/[^/]+\/memory\.md$/, injected: 'always', committed: true, loadCap: CLAUDE_INDEX_CAP },
   { id: 'claude-agent-memory', vendor: 'Claude Code', re: /(^|\/)\.claude\/agent-memory(-local)?\/[^/]+\/.+\.md$/, injected: 'on-demand', committed: true },
-  { id: 'claude-legacy-memory', vendor: 'Claude Code', re: /(^|\/)\.claude\/(.+\/)?memor(y|ies)\/.+\.(md|json|jsonl|txt)$/, injected: 'on-demand' },
+  { id: 'claude-legacy-memory', vendor: 'Claude Code', re: /(?:^|\/)\.claude\/(?<!(?:^|\/)\.claude\/.*?(?:^|\/)\.claude\/)(?=((?:.+?\/)??memor(?:y|ies)\/))\1.+\.(?:md|json|jsonl|txt)$/, injected: 'on-demand' },
   { id: 'codex-memory-summary', vendor: 'OpenAI Codex', re: /(^|\/)\.codex\/memories\/memory_summary\.md$/, injected: 'always' },
   { id: 'codex-memories', vendor: 'OpenAI Codex', re: /(^|\/)\.codex\/memories\/.+\.md$/, injected: 'on-demand' },
   { id: 'agents-sdk-memories', vendor: 'OpenAI Agents SDK', re: /(^|\/)memories\/(memory_summary\.md|raw_memories\/.+\.md|rollout_summaries\/.+\.md)$/, injected: 'always' },
@@ -56,8 +56,9 @@ export const MEMORY_LOCATIONS                   = [
   { id: 'letta-local', vendor: 'Letta / MemGPT', re: /(^|\/)\.(letta|memgpt)\/.+$/, injected: 'retrieved' },
   { id: 'crewai-memory', vendor: 'CrewAI', re: /(^|\/)(\.crewai\/memory\/.+|long_term_memory_storage\.db)$/, injected: 'retrieved' },
   { id: 'openclaw-memory', vendor: 'OpenClaw', re: /(^|\/)\.openclaw\/(?:workspace\/)?(?:MEMORY\.md|SOUL\.md|HEARTBEAT\.md|memory\/[^/]+\.md)$/i, injected: 'always', committed: true },
+  { id: 'hermes-memory', vendor: 'Hermes Agent', re: /(^|\/)\.hermes\/(?:SOUL\.md|memories\/[^/]+\.md)$/i, injected: 'always' },
   { id: 'mcp-server-memory', vendor: 'MCP memory server', re: /(^|\/)memory\.jsonl$/, injected: 'retrieved' },
-  { id: 'vendor-memory-dir', vendor: 'Agent memory', re: /^(?!.*\/global_rules\.md$)(.*\/)?\.(cursor|continue|aider|windsurf|cline|roo|zed|codeium|kiro|junie|augment|amp|opencode|trae|codex|gemini|qwen|kilocode)\/(.+\/)?memor(y|ies)\/.+\.(md|mdx|mdc|json|jsonl|txt|ya?ml)$/, injected: 'on-demand' },
+  { id: 'vendor-memory-dir', vendor: 'Agent memory', re: /^(?!.*\/global_rules\.md$)(?=((?:.*?\/)??\.(?:cursor|continue|aider|windsurf|cline|roo|zed|codeium|kiro|junie|augment|amp|opencode|trae|codex|gemini|qwen|kilocode)\/))\1(?=((?:.+?\/)??memor(?:y|ies)\/))\2.+\.(?:md|mdx|mdc|json|jsonl|txt|ya?ml)$/, injected: 'on-demand' },
   { id: 'memory-tool-root', vendor: 'Anthropic memory tool', re: /^\/?memories\/.+\.(md|txt|xml|json)$/, injected: 'always' },
   { id: 'generic-memory-file', vendor: 'Agent memory', re: /(^|\/)(memor(y|ies)|agent[-_]memory|mem0|letta_memory|memgpt_memory)\.(md|mdx|json|jsonl|txt)$/, injected: 'always' },
   { id: 'generic-memory-dir', vendor: 'Agent memory', re: /^memor(y|ies)\/[^/]+\.(md|mdx|json|jsonl|txt|ya?ml)$/, injected: 'on-demand' },
@@ -100,6 +101,7 @@ export const MACHINE_MEMORY_ROOTS                      = [
   { vendor: 'mem0 / OpenMemory', base: 'home', dir: '.mem0', depth: 2 },
   { vendor: 'Letta / MemGPT', base: 'home', dir: '.letta', depth: 2 },
   { vendor: 'OpenClaw', base: 'home', dir: '.openclaw/workspace', depth: 3 },
+  { vendor: 'Hermes Agent', base: 'home', dir: '.hermes', depth: 2 },
   { vendor: 'GitHub Copilot (VS Code)', base: 'vscode-user', dir: 'globalStorage/github.copilot-chat/memory-tool', depth: 4 },
 ];
 

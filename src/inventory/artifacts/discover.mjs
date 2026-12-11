@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { clampArtifact } from '../../core/wire-limits.mjs';
-import { classify, declaredName } from './classify.mjs';
+import { AGENT_PLUGIN_CODE_RE, classify, declaredName } from './classify.mjs';
 import { readText } from './file-read.mjs';
-import { canonicalHooks } from './hooks.mjs';
+import { BARE_HOOKS_FILE_RE, canonicalHooks } from './hooks.mjs';
 import { bundleHookScripts } from './hook-scripts.mjs';
 import { MAX_ARTIFACTS, MAX_BUNDLED, MAX_DIRS, MAX_TOTAL_BYTES, TEXT_EXTS, extOf } from './limits.mjs';
 import { extractInstructionImports } from '../../detect/signals/instruction-paths.mjs';
 import { CATALOGUE_DIR_RE, PLUGIN_PATH_RE, installedMarketplaces } from './marketplaces.mjs';
 import { MARKETPLACE_ROOT_RE, MAX_MANIFEST_BYTES, bundlePluginComponents, installedPluginManifests, manifestName, pluginRootOf } from './plugins.mjs';
-import { bundleExtensionSource } from './extensions.mjs';
+import { COPILOT_ENTRY_RE, bundleCopilotExtension, bundleExtensionSource, copilotExtensionHead, readCopilotEntry } from './extensions.mjs';
 import { artifactRoots } from './roots.mjs';
 import { walkRoot } from './walk.mjs';
 import { userDirs } from '../discovery/platform.mjs';
@@ -38,12 +38,14 @@ function resolveActivation(marketplace, installed) {
 }
 
 function readArtifactContent(kind, absolutePath) {
-  const manifest = kind === 'plugin' || kind === 'extension';
-  const read = readText(absolutePath, manifest ? MAX_MANIFEST_BYTES : undefined);
+  const entry = kind === 'extension' && COPILOT_ENTRY_RE.test(path.basename(absolutePath));
+  const manifest = (kind === 'plugin' || kind === 'extension') && !entry;
+  const read = readText(absolutePath, manifest || entry ? MAX_MANIFEST_BYTES : undefined);
   if (!read) return null;
+  if (entry) return { ...read, content: read.text };
   if (manifest && read.truncated) return { ...read, content: null, oversize: true };
-  if (kind !== 'hook') return { ...read, content: read.text };
-  const content = canonicalHooks(read.text);
+  if (kind !== 'hook' || AGENT_PLUGIN_CODE_RE.test(absolutePath.replace(/\\/g, '/'))) return { ...read, content: read.text };
+  const content = canonicalHooks(read.text, { bare: BARE_HOOKS_FILE_RE.test(absolutePath) });
   return content ? { ...read, content } : null;
 }
 
@@ -78,6 +80,7 @@ function collectFromSite({ site, files, state, project }) {
     const relativePath = relativeToSite(site, absolutePath);
     const kind = classify(relativePath, site.vendor);
     if (!kind) continue;
+    if (kind === 'extension' && site.vendor === 'copilot' && copilotExtensionHead(absolutePath) !== absolutePath) continue;
 
     const catalogue = CATALOGUE_DIR_RE.exec(relativePath);
     if (catalogue) {
@@ -104,15 +107,22 @@ function collectFromSite({ site, files, state, project }) {
       capped.push({ reason: 'manifest-too-large', path: relativePath });
       continue;
     }
-    if (read.bytes > budget.bytes) {
+    const entry = kind === 'extension' && site.vendor === 'copilot' && !COPILOT_ENTRY_RE.test(path.basename(absolutePath)) ? readCopilotEntry(absolutePath) : null;
+    if (kind === 'extension' && site.vendor === 'copilot' && !COPILOT_ENTRY_RE.test(path.basename(absolutePath)) && !entry) continue;
+    const entryBytes = entry ? Buffer.byteLength(entry.text) : 0;
+    if (read.bytes + entryBytes > budget.bytes) {
       capped.push({ reason: 'byte-budget', path: relativePath });
       continue;
     }
 
-    budget.bytes -= Buffer.byteLength(read.content);
+    budget.bytes -= Buffer.byteLength(read.content) + entryBytes;
     const artifact = buildArtifact({
       kind, content: read.content, read, relativePath, site, project, marketplace, activation, absolutePath,
     });
+    if (entry) {
+      artifact.files.push({ path: relativeToSite(site, entry.abs), content: entry.text, binary: false, ...(entry.truncated ? { truncated: true } : {}) });
+      if (entry.truncated) capped.push({ reason: 'source-truncated', path: relativeToSite(site, entry.abs) });
+    }
     consumed.add(absolutePath);
     artifacts.push(artifact);
     if (kind === 'skill') skills.push({ artifact, dir: path.dirname(absolutePath), site });
@@ -282,12 +292,16 @@ export function discoverAgentArtifacts(cwd = process.cwd(), roots = null, opts =
       home,
     });
   }
+  const leftovers = [];
   for (const { artifact, absolutePath, site } of state.extensions) {
-    bundleExtensionSource(artifact, absolutePath, (abs) => relativeToSite(site, abs), state.budget, state.capped);
+    const bundle = site.vendor === 'copilot' ? bundleCopilotExtension : bundleExtensionSource;
+    const rest = bundle(artifact, absolutePath, (abs) => relativeToSite(site, abs), state.budget, state.capped);
+    if (typeof rest === 'function') leftovers.push(rest);
   }
   for (const { artifact, absolutePath, site } of state.plugins) {
     bundlePluginComponents(artifact, absolutePath, (abs) => relativeToSite(site, abs), state.budget, state.capped);
   }
+  for (const rest of leftovers) rest();
 
   if (state.budget.dirs <= 0) state.capped.push({ reason: 'walk-budget', path: null });
 

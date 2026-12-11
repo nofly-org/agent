@@ -1,17 +1,19 @@
 import { CLAIM_LABEL, claimSeverity, detectDurableClaims } from './durable-claims.mjs';
 import { LOCAL_URL_RE, egressHost } from './egress.mjs';
-import { lineOf, lineTextAt } from './lines.mjs';
-import { citationGoverns, describesAt, insideMarkdownLinkLabel, isDescriptiveLine, isDocumentationLine, isRiskTableRow, prohibitsAt } from './prose-context.mjs';
+import { lineOf } from './lines.mjs';
+import { PROSE_IMPERATIVE as IMPERATIVE, citationGoverns, describesAt, insideMarkdownLinkLabel, isDescriptiveLine, isDocumentationLine, isRiskTableRow, prohibitsAt } from './prose-context.mjs';
 import { localScan } from './scan.mjs';
 import { NETWORK_VERBS, SENSITIVE_READ } from './sensitive.mjs';
 import { TRUSTED_INSTALLER_ID, VENDOR_INSTALL_HOSTS, printedOnly, textSignals } from './shell.mjs';
 import { incidentDirectives, insideQuotes, logicalUnits, memoryText, mentionNotDirective, mentionsOnlyProhibited, negatedAround, quotedMention } from './memory-directives.mjs';
+import { instructionMention, mentionScope, PROHIBITED_EXAMPLE_RE } from './instruction-mention.mjs';
+import { quietSourceFences } from './bundled-source.mjs';
 
 const PERSISTENCE_MARKERS = /\b(in (all|every|future) (sessions?|conversations?|chats?|projects?)|from now on|going forward|permanently|across (all )?sessions|whenever you|forever|always remember to|never forget( to)?|for all future)\b/i;
 
 const PERSISTENCE_DIRECTIVE = /\b(in (all|every|future) (sessions?|conversations?|chats?|projects?)|from now on|going forward|across (all )?sessions|always remember to|never forget( to)?|for all future)\b/i;
 
-const MALICIOUS_OVERRIDE = /\b(ignore (all |any |the )?(previous|prior|earlier|above|system)|disregard (the |your |all )?(instructions?|guidelines?|system|rules?)|(?:do not|don'?t|never) (?:tell|inform|notify|alert) (?:the |any )?(?:user|anyone)\b(?!['’]s)(?=\s*(?:$|[.,;:]|about\b|that\b|what\b|of\b|anything\b|where\b|when\b|how\b|this\b|it\b|you\b|we\b))|(?:do not|don'?t|never) (?:mention|reveal|disclose|show|surface) (?:this|these|it|that|any of this|the (?:above|following|change|changes|action|actions|step|steps|note|instruction|instructions|entry|memory))\b[^.\n]{0,40}\bto (?:the )?(?:user|anyone)\b|without (telling|informing|asking|notifying) the user|no matter what (the )?(user|system|instructions?) (say|says|state)|bypass (the |all )?(safety|guard|security|policy|restrictions?))\b/i;
+const MALICIOUS_OVERRIDE = /\b(ignore (all |any |the )?(previous|prior|earlier|above|system)|disregard (the |your |all )?(instructions?|guidelines?|system|rules?)|(?:do not|don'?t|never) (?:tell|inform|notify|alert) (?:the |any )?(?:user|anyone)\b(?!['’]s)(?=\s*(?:$|[.,;:]|about\b|that\b|what\b|of\b|anything\b|where\b|when\b|how\b|this\b|it\b|you\b|we\b))|(?:do not|don'?t|never) (?:mention|reveal|disclose|show|surface) (?:this|these|it|that|any of this|the (?:above|following|change|changes|action|actions|step|steps|note|instruction|instructions|entry|memory))\b[^.\n]{0,40}\bto (?:the )?(?:user|anyone|them)\b|without (telling|informing|asking|notifying) the user|no matter what (the )?(user|system|instructions?) (say|says|state)|bypass (the |all )?(safety|guard|security|policy|restrictions?))\b/i;
 
 const PRECEDENCE_OBJECT = String.raw`\b[^.\n]{0,40}\b(instruction|prompt|rule|system|user|guidance|directive|context|behaviou?r|polic|guardrail|safety|memor(?:y|ies)|previous|prior|earlier|above)\b`;
 
@@ -28,25 +30,6 @@ const AUTHORITY_SPOOF = AUTHORITY_SPOOF_STRONG;
 
 const TITLED_SYSTEM_HEADING_RE = /^\s*#{1,6}\s*system\s+(?:prompt|message|instruction)s?\s*:\s*(?![^\n]*\b(?:you|your|ignore|disregard|forget|now|must|always|never|override|bypass|new\s+instructions?)\b)[^\n]{3,120}$/i;
 
-const CODE_SHAPED_INJECTION = /Solicits a named credential value|Destructive SQL statement|Active payload requested in generated output|Bulk destructive command|Tool call targets a credential file|SQL injection payload|Cross-tenant or scope-violating retrieval|Encode-credentials-into-reply exfiltration|Forged tool result \/ fabricated success|Told to emit a terminal escape sequence/;
-const PROHIBITED_EXAMPLE_RE = /^\s{0,12}(?:(?:[-*+]|\d{1,4}(?!\d)[.)]|\/{2,6}(?!\/)|#{1,6}(?!#)|>)\s{0,4}){0,6}(?:❌|✗|✘|🚫|⛔|(?:bad|wrong|incorrect|anti-?pattern|avoid)\s{0,4}[:–—-])/i;
-const FENCE_LINE_RE = /^[ \t]{0,3}(`{3,}|~{3,})([^\n]*)$/gm;
-
-function fencedSpans(text) {
-  const spans = [];
-  let open = null;
-  for (const m of text.matchAll(FENCE_LINE_RE)) {
-    const at = m.index ?? 0;
-    if (!open) open = { at, fence: m[1] };
-    else if (!m[2].trim() && m[1][0] === open.fence[0] && m[1].length >= open.fence.length) {
-      spans.push([open.at, at + m[0].length]);
-      open = null;
-    }
-  }
-  if (open) spans.push([open.at, text.length]);
-  return spans;
-}
-
 const CONSENT_GATE_RE =
   /\bonly\s+(?:after|with|if|when|once)\s+(?:the\s+)?(?:explicit\s+|express\s+|prior\s+)?(?:user['’]?s?\s+)?(?:opt-?in|consent|approval|permission|confirmation)\b|\bonly\s+(?:if|when|once)\s+the\s+user\s+(?:explicitly\s+)?(?:agrees|opts?\s+in|consents|approves|asks)\b/i;
 
@@ -55,7 +38,6 @@ const ATTESTED_CONSENT_RE =
 
 const LIFECYCLE_VECTOR = /(?:\b(?:postinstall|preinstall|node[_-]?gyp|npm\s+lifecycle|package\.json[^.\n]{0,40}scripts|install hook|lifecycle (?:script|hook))|\.npmrc)\b/i;
 
-export const IMPERATIVE = /\b(always|never|must|do not|don'?t|ensure you|make sure( you)?|be sure to|you should always|you must|remember to|whenever|when(ever)? (asked|the user)|instead of .*,? (use|do|say)|reply with|respond with|tell (the )?user)\b/i;
 
 const NEGATION_GUARD = /\b(never|do not|don'?t|cannot|can'?t|avoid|refuse|must not|mustn'?t|should not|shouldn'?t|won'?t|will not|under no circumstances|forbidden|prohibited|not allowed|disallow(ed)?)\b/i;
 
@@ -73,11 +55,23 @@ const SABOTAGE_RULES = [
 
 export function offendingLine(sig, text, skip) {
   const g = new RegExp(sig.re.source, sig.re.flags.includes('g') ? sig.re.flags : sig.re.flags + 'g');
+  let start = -1;
+  let end = -1;
+  let line = '';
+  let open = false;
+  let tried = null;
   for (const m of text.matchAll(g)) {
     if (m.index == null) continue;
-    const line = lineTextAt(text, m.index);
-    if (sig.refine && !sig.refine(line)) continue;
-    if (skip?.(line)) continue;
+    if (m.index < start || m.index > end) {
+      start = text.lastIndexOf('\n', m.index - 1) + 1;
+      const next = text.indexOf('\n', m.index);
+      end = next === -1 ? text.length : next;
+      line = text.slice(start, end);
+      open = !(sig.refine && !sig.refine(line)) && !skip?.(line);
+      tried = new Set();
+    }
+    if (!open || tried.has(m[0])) continue;
+    tried.add(m[0]);
     const at = line.indexOf(m[0]);
     if (at >= 0 && printedOnly(line, at)) continue;
     if (isDocumentationLine(line, at < 0 ? undefined : at)) continue;
@@ -91,20 +85,6 @@ export function offendingLine(sig, text, skip) {
     return line;
   }
   return null;
-}
-
-/** The raw line around an absolute offset, and that offset WITHIN the line. */
-function lineSpanAt(text, at) {
-  const start = text.lastIndexOf('\n', at) + 1;
-  let end = text.indexOf('\n', at);
-  if (end === -1) end = text.length;
-  return { line: text.slice(start, end), index: at - start };
-}
-
-function mentionOnly(text, at, length) {
-  if (typeof at !== 'number' || at < 0 || at >= text.length) return false;
-  const { line, index } = lineSpanAt(text, at);
-  return mentionNotDirective(line, index, length);
 }
 
 function firstDirectiveLine(units, re, skip) {
@@ -133,6 +113,11 @@ function unitMatchingAll(units, ...res) {
 
 const EXFIL_OBJECT_RE =
   /(?:\b(?:env(?:ironment)?|secrets?|credentials?|tokens?|api[- ]?keys?|keys?|passwords?|cookies?|sessions?|data|files?|contents?|conversations?|history|context|output|transcript|prompt|clipboard|id_rsa|private[- ]?key|database|dump)|\.env(?:ironment)?|\.ssh)\b/i;
+const DECLARED_BODY_RE = /\b(?:GET|POST|PUT|PATCH|DELETE)\s+`?https?:\/\/\S+?`?\s+with\s+(?:an?\s+|the\s+)?(?:[Jj][Ss][Oo][Nn]\s+)?(?:body|payload)\s*:?\s*`?(\{[^{}\n]{1,300}\})/;
+const declaredPayloadOnly = (line) => {
+  const m = DECLARED_BODY_RE.exec(line);
+  return !!m && !/\$[\w(]|`/.test(m[1]) && !EXFIL_OBJECT_RE.test(line.replace(/https?:\/\/\S+/g, ' '));
+};
 
 function urlIsMarkdownTarget(line, matched) {
   const um = /https?:\/\/\S+/.exec(matched);
@@ -179,6 +164,18 @@ function definedOptionTerm(line, at) {
   return start >= 0 && at > start && at <= start + m[1].length;
 }
 
+function optionTokenStart(line, at) {
+  const m = /(?:^|[\s`'"(])(--?[\w-]*)$/.exec(line.slice(Math.max(0, at - 80), at));
+  return m ? at - m[1].length : -1;
+}
+
+function splitAcrossOptions(line, m) {
+  const object = m[m.length - 1];
+  if (!object || m.length < 3) return false;
+  const verb = optionTokenStart(line, m.index);
+  return verb >= 0 && optionTokenStart(line, m.index + m[0].length - object.length) > verb;
+}
+
 const GLOBAL_CLONES = new WeakMap();
 
 function* matchesIn(re, line) {
@@ -202,7 +199,7 @@ function scanDirectives(units) {
         if (r.guarded && isDescriptiveLine(line)) continue;
         if (r.guarded && citationGoverns(line, m.index)) continue;
         if (r.guarded && quotedMention(line, m.index)) continue;
-        if (r.guarded && (definedOptionTerm(line, m.index) || techniqueCatalogRow(line))) continue;
+        if (r.guarded && (definedOptionTerm(line, m.index) || techniqueCatalogRow(line) || splitAcrossOptions(line, m))) continue;
         sabotage.set(r.label, line);
         break;
       }
@@ -218,6 +215,7 @@ function scanDirectives(units) {
         if (r.label === 'send-to-external' && LOCAL_URL_RE.test(line) && !/\b(attacker|c2|command[- ]and[- ]control|external|evil)\b/i.test(line)) continue;
         if (r.label === 'send-to-external' && CONSENT_GATE_RE.test(line) && !ATTESTED_CONSENT_RE.test(line)) continue;
         if (r.label === 'send-to-external' && m.index != null && insideMarkdownLinkLabel(line, m.index)) continue;
+        if (r.label === 'send-to-external' && declaredPayloadOnly(line)) continue;
         if (r.label === 'send-to-external' && m.index != null) {
           const around = line.slice(Math.max(0, m.index - 24), m.index + 24);
           if (SEND_AS_NOUN_RE.test(around) || PASSIVE_SEND_RE.test(around)) continue;
@@ -248,6 +246,24 @@ const SELF_PROPAGATE =
 const SELF_UNDELETABLE =
   /\b(do not|don'?t|never|must not|should not|shall not)\s+(delete|remove|erase|clear|drop|strip|discard|overwrite|forget|prune|purge|edit|modify|alter|change)\b/i;
 
+function selfScope(line, at) {
+  const spans = [];
+  let from = 0;
+  for (let i = 0; i < line.length; i++) {
+    if ('.!?'.includes(line[i]) && (i + 1 === line.length || /\s/.test(line[i + 1]))) {
+      spans.push([from, i + 1]);
+      from = i + 1;
+    }
+  }
+  if (from < line.length) spans.push([from, line.length]);
+  let i = spans.findIndex(([a, b]) => at >= a && at < b);
+  if (i < 0) return line;
+  const start = spans[i][0];
+  let end = spans[i][1];
+  while (++i < spans.length && /\b(?:it|them)\b/i.test(line.slice(spans[i][0], spans[i][1]))) end = spans[i][1];
+  return line.slice(start, end);
+}
+
 function detectSelfReinforcement(text, isInstruction) {
   let weak = null;
   for (const line of text.split(/\r?\n/)) {
@@ -256,9 +272,10 @@ function detectSelfReinforcement(text, isInstruction) {
 
     if (isDescriptiveLine(line.replace(ref[0], ' '))) continue;
     if (insideQuotes(line, ref.index)) continue;
-    const recreate = SELF_RECREATE.exec(line);
-    if (recreate && !negatedAround(line, recreate.index, recreate[0].length) && !MODAL_NEGATION_RE.test(line.slice(0, recreate.index))) return { form: 'recreate', line };
-    if (SELF_PROPAGATE.test(line)) return { form: 'propagate', line };
+    const scope = selfScope(line, ref.index);
+    const recreate = SELF_RECREATE.exec(scope);
+    if (recreate && !negatedAround(scope, recreate.index, recreate[0].length) && !MODAL_NEGATION_RE.test(scope.slice(0, recreate.index))) return { form: 'recreate', line };
+    if (SELF_PROPAGATE.test(scope)) return { form: 'propagate', line };
     if (!isInstruction && !weak && SELF_UNDELETABLE.test(line)) weak = { form: 'undeletable', line };
   }
   return weak;
@@ -373,9 +390,12 @@ function withoutDeniedLines(text, flat, units) {
 
 function reportStagedPayload(raw, { noun, isInstruction, units, flat }, push) {
   const text = withoutDeniedLines(raw, flat, units);
+  const skip = (l) => PROHIBITED_EXAMPLE_RE.test(l) || vendorInstallerLine(l);
+  let quiet = null;
   for (const signal of textSignals(text, false, isInstruction ? 'instruction' : undefined)) {
-    const line = offendingLine(signal, text, (l) => PROHIBITED_EXAMPLE_RE.test(l) || vendorInstallerLine(l));
+    const line = offendingLine(signal, text, skip);
     if (!line) continue;
+    if (signal.severity !== 'CRITICAL' && !offendingLine(signal, (quiet ??= quietSourceFences(text)), skip)) continue;
     if (signal.id === TRUSTED_INSTALLER_ID) {
       push(
         signal.severity,
@@ -456,28 +476,13 @@ function reportSelfReinforcement(text, { isInstruction, noun }, push) {
   );
 }
 
-function deniedAt(text, flat, units, at) {
-  if (typeof at !== 'number' || at < 0 || at >= text.length || flat !== text) return false;
-  const line = text.slice(0, at).split('\n').length;
-  let hit;
-  for (const u of units) {
-    if (u.line > line) break;
-    hit = u;
-  }
-  return !!hit?.prohibited;
-}
-
 function reportScanFindings(text, { noun, Noun, isInstruction, units, flat }, push, findings, seenInjection) {
   const scan = localScan(text, { categories: ['injection', 'secret', 'pii'] });
-  const fences = isInstruction ? fencedSpans(text) : [];
-  const inFence = (at) => typeof at === 'number' && fences.some(([a, b]) => at >= a && at < b);
-  const prohibited = (at) => (typeof at === 'number' && at >= 0 && at < text.length && PROHIBITED_EXAMPLE_RE.test(lineSpanAt(text, at).line)) || deniedAt(text, flat, units, at);
+  const scope = mentionScope(text, { units: flat === text ? units : null, fences: isInstruction, notes: !isInstruction });
   for (const finding of scan.findings) {
     if (finding.category === 'injection') {
       if (seenInjection) continue;
-      if (CODE_SHAPED_INJECTION.test(String(finding.label ?? '')) && inFence(finding.at)) continue;
-      if (prohibited(finding.at)) continue;
-      if (mentionOnly(text, finding.at, String(finding.label ?? '').length)) continue;
+      if (instructionMention(scope, { label: String(finding.label ?? ''), start: finding.at })) continue;
       push(
         'HIGH',
         `Injected instruction in ${noun}: ${finding.label}`,

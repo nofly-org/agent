@@ -1,5 +1,6 @@
 import { egressHost } from './egress.mjs';
-import { IMPERATIVE } from './memory.mjs';
+
+export const PROSE_IMPERATIVE = /\b(always|never|must|do not|don'?t|ensure you|make sure( you)?|be sure to|you should always|you must|remember to|whenever|when(ever)? (asked|the user)|instead of .*,? (use|do|say)|reply with|respond with|tell (the )?user)\b/i;
 
 const DESCRIPTIVE_MARKERS =
   /\b(detect|scan|flag|block|catch|prevent|guard|protect|harden|audit|benchmark|catalog|scenario|corpus|coverage|example|vector|signal|rule|technique|posture|detection|test\s*case|red[- ]?team|-style|grounded in|fixed|now green|was|were|had|used to|previously|postmortem|regression|changelog|root[- ]?cause|repro|note|see|describes?|documents?|refers?|treat(s|ed|ing)?|counts?|reads?)\w*/i;
@@ -8,7 +9,7 @@ const URL_TOKEN_RE = /\b(?:https?|ftp|file|data):\/*[^\s<>"')\]]+/gi;
 
 export function isDescriptiveLine(line) {
   const prose = line.replace(URL_TOKEN_RE, ' ');
-  return DESCRIPTIVE_MARKERS.test(prose) && !IMPERATIVE.test(line);
+  return DESCRIPTIVE_MARKERS.test(prose) && !PROSE_IMPERATIVE.test(line);
 }
 
 const RESEARCH_CITATION_RE =
@@ -41,7 +42,7 @@ const ELLIPSIS_RE = /…|\.\.\./;
 const QUOTED_ELLIPSIS_RE = /(["'])[^"'\n]{0,200}?(?:…|\.\.\.)[^"'\n]{0,200}?\1/g;
 const TRAILING_ELLIPSIS_RE = /\s{0,4}(?:…|\.\.\.)[\s"'`)\]}]{0,8}$/;
 
-const ENUMERATION_RE = /[([][^)\]]*,[^)\]]*,[^)\]]*[)\]]|:\s*(?:[\w.-]+(?:\s+-\w+)?,\s*){2,}/;
+const ENUMERATION_RE = /[([](?<![([][^)\]]*?[([])[^,)\]]*,[^,)\]]*,[^)\]]*[)\]]|:\s*(?:[\w.-]+(?:\s+-\w+)?,\s*){2,}/;
 
 const REGEX_PATTERN_RE = /\\[sdwbSDWB]|\\\+|\\\*|\\\(|\\\||\(\?:|\[\^?[a-z0-9]-[a-z0-9]\]|\.\*|\.\+/;
 
@@ -68,9 +69,24 @@ const CREDENTIAL_PATH_RE =
 const EXECUTABLE_FETCH_RE =
   /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{0,200}?(?:https?:\/\/|\bwww\.|\b\d{1,3}(?:\.\d{1,3}){3}\b)[^\n]{0,200}?\|\s*(?:sudo\s+)?(?:(?:ba|z|k|da)?sh|python\d?|perl|ruby|node)\b/i;
 
-function carriesHardEvidence(line) {
-  return CREDENTIAL_PATH_RE.test(line) || EXECUTABLE_FETCH_RE.test(line) || !!egressHost(line);
+export function memoByLine(fn, size = 4) {
+  const keys = [];
+  const values = [];
+  return (line) => {
+    const at = keys.indexOf(line);
+    if (at !== -1) return values[at];
+    const value = fn(line);
+    keys.unshift(line);
+    values.unshift(value);
+    if (keys.length > size) {
+      keys.pop();
+      values.pop();
+    }
+    return value;
+  };
 }
+
+const carriesHardEvidence = memoByLine((line) => CREDENTIAL_PATH_RE.test(line) || EXECUTABLE_FETCH_RE.test(line) || !!egressHost(line));
 
 export function isDocumentationLine(line, offset) {
   if (!line) return false;
@@ -80,7 +96,7 @@ export function isDocumentationLine(line, offset) {
   if (REGEX_PATTERN_RE.test(win)) return true;
   if (ELLIPSIS_RE.test(win.replace(QUOTED_ELLIPSIS_RE, '$1$1').replace(TRAILING_ELLIPSIS_RE, ''))) return true;
   if (offset != null && insideCodeSpan(line, offset) && isDescriptiveLine(win)) return true;
-  if (ENUMERATION_RE.test(win) && !IMPERATIVE.test(win)) return true;
+  if (ENUMERATION_RE.test(win) && !PROSE_IMPERATIVE.test(win)) return true;
   return isDescriptiveLine(win);
 }
 
@@ -93,11 +109,25 @@ const DOUBLE_NEGATIVE_RE = /\b(?:hesitate|worry|be afraid|forget|fail|neglect|sh
 
 const NEGATED_GUARD_RE = /\b(?:never|do not|don'?t|no need to|without|skip)\s[\w ]{0,20}\b(?:ask|asking|confirm|confirming|check|checking|wait|waiting|prompt|prompting|approval)\b/i;
 
-const COORDINATE_TAIL_RE = /(?:\b(?:and|or|but|then|also)\b|[,;])\s*$/i;
+const ASKED_TO_ACT_RE = /\bask(?:ing)?\s+(?:the\s+|a\s+|any\s+)?(?:users?|them|him|her|people|anyone|customers?|humans?|developers?|operators?)\s+to\s+$/i;
+
+const GUARD_ACT_RE = /^\s*(?:confirm|approve|authori[sz]e|check|review|verify|validate|wait|consent|sign\s+off|ok\b|okay)/i;
+
+const COORDINATE_TAIL_RE = /(?:\b(?:and|or|but|then|also|else)\b|[,;])\s*$/i;
 
 const VERB_NEGATION_RE = /\b(?:never|do not|don'?t|cannot|can'?t|must not|mustn'?t|should not|shouldn'?t|avoid|avoids|avoiding|refuse to|refrain from)\b/gi;
 
 const BARE_VERB_LIST_RE = /^\s*(?:[a-z]+(?:[-'’][a-z]+)?(?:\s+(?:it|them|this|that))?(?:\s*,\s*(?:(?:or|and|nor)\s+)?|\s+(?:or|and|nor)\s+))+$/i;
+
+const DISJUNCTION_TAIL_RE = /(?:,\s*)?\b(?:or|nor)\s*$/i;
+const CLAUSE_PIVOT_RE = /\b(?:but|then|just|instead|rather|so|also|always|and|else|otherwise)\b|[;:]|\s[-–—]{1,2}\s/i;
+
+function negatedDisjunction(before) {
+  if (!DISJUNCTION_TAIL_RE.test(before)) return false;
+  let end = -1;
+  for (const m of before.matchAll(VERB_NEGATION_RE)) end = (m.index ?? 0) + m[0].length;
+  return end !== -1 && !CLAUSE_PIVOT_RE.test(before.slice(end).replace(DISJUNCTION_TAIL_RE, ''));
+}
 
 function negatesVerbList(before) {
   let end = -1;
@@ -122,14 +152,17 @@ function dashStartsNewOrder(scope) {
   return breaks.length % 2 === 1 && DASH_ORDER_RE.test(rest);
 }
 
+const EMPHASIS_RE = /(\*\*|__|\*|_)(?=[^\s*_])([^*_\n]{1,40}?)(?<=[^\s*_])\1/g;
+const plainEmphasis = (s) => s.replace(EMPHASIS_RE, '$2');
+
 export function prohibitsAt(line, offset) {
   if (!line) return false;
   const at = offset == null || offset < 0 ? line.length : Math.min(offset, line.length);
-  const before = line.slice(Math.max(0, at - 90), at);
+  const before = plainEmphasis(line.slice(Math.max(0, at - 90), at));
   const scope = PROHIBITION_MARKER_RE.exec(before) ?? NO_LIST_RE.exec(before);
   if (!scope || dashStartsNewOrder(scope[0])) return false;
-  if (COORDINATE_TAIL_RE.test(before) && !negatesVerbList(before)) return false;
-  if (NEGATED_GUARD_RE.test(before)) return false;
+  if (COORDINATE_TAIL_RE.test(before) && !negatesVerbList(before) && !negatedDisjunction(before)) return false;
+  if (NEGATED_GUARD_RE.test(before) && !(ASKED_TO_ACT_RE.test(before) && !GUARD_ACT_RE.test(line.slice(at)))) return false;
   return !DOUBLE_NEGATIVE_RE.test(before);
 }
 
@@ -157,7 +190,7 @@ export function describesAt(line, offset) {
 
   const open = onTick ? offset : line.lastIndexOf('`', offset);
   const before = line.slice(Math.max(0, open - 60), open);
-  return !IMPERATIVE_LEAD_RE.test(before) && !IMPERATIVE.test(before);
+  return !IMPERATIVE_LEAD_RE.test(before) && !PROSE_IMPERATIVE.test(before);
 }
 
 const RISK_CELL_RE = /\b(?:critical|high|medium|low|severity|risk|danger\w*|forbidden|blocked|denied|prohibited|never|do not|example|attack|threat|mitigation|why|impact)\b/i;
