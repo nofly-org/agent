@@ -217,6 +217,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   passed; the real file's folders are now checked too.
 
 ### MCP
+- **The NoFly MCP server's tools say what leaves the machine.** Each tool
+  description now says whether it sends anything to the NoFly server
+  (`nofly_check` no longer claims it never uses the network, and `nofly_fix`
+  says the fix is made there), the descriptions are shorter, and
+  `nofly_review_change` lists every kind the CLI accepts and refuses any other
+  before running.
 - **`nofly mcp-guard` pins tool descriptors and withholds one that changes.** The
   first time a server lists its tools, prompts or resource templates, each
   descriptor (title, description, annotations, input and output schema) is
@@ -355,6 +361,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
+- **`plan` and `design` say a plan opens an attack path.** They said it
+  "closes" one, which read as the opposite.
 - **`secrets`** exits 1 on a find in every mode, refuses a missing path, scans a
   single file, streams git history, says when a scan was incomplete and reports
   each line once.
