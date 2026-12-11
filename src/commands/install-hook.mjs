@@ -1,5 +1,6 @@
 import { AGENT_INSTALLERS, AGENT_KEYS, AGENT_LABELS, AGENT_UNINSTALLERS, noHookNote } from '../agents/installers.mjs';
 import { MANAGED_AGENTS, installManaged, uninstallManaged, userWritableLauncher } from '../agents/managed.mjs';
+import { SENT_WHEN_ENROLLED, loadConfig, resolveSettings, settingSource } from '../core/config.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { bold, dim, green, red, yellow } from '../core/terminal.mjs';
 import { isPrivileged } from '../core/user-homes.mjs';
@@ -99,6 +100,20 @@ function managedHooks(flags) {
   }
 }
 
+export function printSendingNotice() {
+  const cfg = loadConfig();
+  const settings = resolveSettings(cfg);
+  if (settings.url && settings.apiKey) {
+    const source = settingSource(cfg, 'url');
+    console.log(yellow('\n  !') + ` This machine is enrolled with ${bold(settings.url)}${source ? dim(` (set in ${source})`) : ''}, so these hooks send`);
+    console.log(dim(`    ${SENT_WHEN_ENROLLED} there for screening.`));
+    console.log(dim('    Stop sending with ') + bold('nofly init --off') + dim('; the hooks keep screening on this machine.'));
+  } else {
+    console.log(dim('\n  This machine is not enrolled, so these hooks screen on this machine only and send nothing.'));
+    console.log(dim('  ') + bold('nofly init --key nfy_… --url <backend>') + dim(' sends their decisions to your NoFly server.'));
+  }
+}
+
 export function cmdInstallHook(flags) {
   if (flags.managed) return managedHooks(flags);
   if (flags.uninstall) return uninstallHooks(flags);
@@ -146,9 +161,10 @@ export function cmdInstallHook(flags) {
     console.log(dim('               credential is refused; pasted injection text is flagged to the model as'));
     console.log(dim('               untrusted data. (NOFLY_PROMPT_GUARD_OFF=1 to disable just this one.)'));
   }
-  console.log(dim('  Blocked calls/results are refused with a reason; every decision lands in NoFly → Gate Activity.'));
+  console.log(dim('  Blocked calls/results are refused with a reason.'));
   console.log(dim('  Dangerous calls (curl|sh, reverse shells, secrets, injection) are blocked ON-MACHINE with'));
   console.log(dim('  no network; only policy-relevant calls escalate to the backend, so a slow/down backend'));
   console.log(dim('  never freezes the agent. Tip: ') + 'NOFLY_GUARD_STRICT=1' + dim(' also fails-closed on the server tier.'));
+  printSendingNotice();
   console.log(dim('  Remove it again with ') + bold(`nofly install-hook --uninstall${global ? ' --global' : ''}`) + dim('.'));
 }

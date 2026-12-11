@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig, resolveSettings } from '../core/config.mjs';
+import { enrolledNotice, loadConfig, resolveSettings, settingSource, unreachableNotice } from '../core/config.mjs';
 import { stateDir } from '../core/state-dir.mjs';
 import { detectEnv, remoteRunner } from '../gate/environment.mjs';
 import { directMcpServers } from './gateway-entry.mjs';
@@ -99,6 +99,38 @@ export function directNoticeDue(names, { dir = stateDir(), now = Date.now() } = 
   return true;
 }
 
+const SERVER_NOTICE_FILE = 'server-notice.json';
+const DOWN_NOTICE_EVERY_MS = 24 * 60 * 60 * 1000;
+
+export function serverNoticeDue(url, up, { dir = stateDir(), now = Date.now() } = {}) {
+  if (!url) return null;
+  const file = path.join(dir, SERVER_NOTICE_FILE);
+  let prior = null;
+  try {
+    prior = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    prior = null;
+  }
+  const same = prior && prior.url === url;
+  let due = null;
+  if (up === false) {
+    if (!same || typeof prior.downAt !== 'number' || now - prior.downAt >= DOWN_NOTICE_EVERY_MS) due = 'down';
+  } else if (up && !(same && typeof prior.toldAt === 'number')) {
+    due = 'enrolled';
+  }
+  if (!due) return null;
+  const next = { url, ...(same && typeof prior.toldAt === 'number' ? { toldAt: prior.toldAt } : {}), ...(same && typeof prior.downAt === 'number' ? { downAt: prior.downAt } : {}) };
+  if (due === 'down') next.downAt = now;
+  else next.toldAt = now;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(next));
+  } catch {
+    return null;
+  }
+  return due;
+}
+
 export async function cmdSessionGuard(flags) {
   const agent = resolveAgentFlag(flags);
   if (envFlag('NOFLY_SESSION_GUARD_OFF')) return process.exit(0);
@@ -113,7 +145,8 @@ export async function cmdSessionGuard(flags) {
       if (warnings.length) warning = contextWarningNote(warnings);
     }
     const env = detectEnv();
-    const settings = resolveSettings(loadConfig());
+    const cfg = loadConfig();
+    const settings = resolveSettings(cfg);
     if (agent === 'claude' && !envFlag('NOFLY_MCP_NOTICE_OFF')) {
       const direct = directMcpServers({ url: settings.url, cwd });
       if (direct && directNoticeDue(direct)) notice = directMcpNotice(direct);
@@ -121,6 +154,12 @@ export async function cmdSessionGuard(flags) {
     const up = settings.apiKey ? await reachable(settings.url) : null;
     const posture = sessionPosture(env, settings, up);
     if (posture.message) process.stderr.write(`[nofly] ${posture.message}\n`);
+    const server = settings.apiKey && settings.url && !envFlag('NOFLY_SERVER_NOTICE_OFF') ? serverNoticeDue(settings.url, up) : null;
+    if (server) {
+      const source = settingSource(cfg, 'url');
+      const told = server === 'down' ? unreachableNotice(settings.url, source) : enrolledNotice(settings.url, source);
+      notice = notice ? `${notice}\n${told}` : told;
+    }
 
     if (up) await refreshRulePacksIfStale({ url: settings.url, apiKey: settings.apiKey, waitMs: PACKS_WAIT_MS });
 

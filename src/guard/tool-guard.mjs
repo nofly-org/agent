@@ -12,7 +12,7 @@ import { readSubjectTypes, rememberSubjectTypes, serverScreened, subjectBearingP
 import { artifactKindFor } from './artifact-paths.mjs';
 import { gateMachine } from '../core/api-client.mjs';
 import { VERSION } from '../core/version.mjs';
-import { loadConfig, resolveSettings, storedAgentCredential } from '../core/config.mjs';
+import { loadConfig, resolveSettings, settingSource, storedAgentCredential } from '../core/config.mjs';
 import { clearCachedCredential, workloadCredential } from '../core/workload-identity.mjs';
 import { machineSessionCredential, storedMachineBinding } from '../core/machine-session.mjs';
 import { boundedLocalScan, classifyConsequence, downrankCodeContext, grade, installFindings, isPersistenceTarget, localScan } from '../detect/guard-signals.mjs';
@@ -535,7 +535,8 @@ export async function cmdToolGuard(flags) {
     if (tooLarge) settleTooLarge(agent, flaggedBy);
     if (severe) askUnscreened(agent, why, flaggedBy);
     settleFlagged(agent, flaggedBy, `No NoFly verdict arrived (${why})`);
-    if (failOpenNoticeDue()) emitGuardNotice(agent, `NoFly could not reach its server (${why}), so tool calls are screened on this machine only: org policy is not applied and instructions reworded to slip past the rules are not looked for until it answers again. Set NOFLY_GUARD_STRICT=1 to refuse calls instead.`);
+    const source = settingSource(cfg, 'url');
+    if (failOpenNoticeDue()) emitGuardNotice(agent, `NoFly could not reach its server${url ? ` at ${url}${source ? ` (set in ${source})` : ''}` : ''} (${why}), so tool calls are screened on this machine only: org policy is not applied and instructions reworded to slip past the rules are not looked for until it answers again. Set NOFLY_GUARD_STRICT=1 to refuse calls instead, or run \`nofly init --off\` if you no longer use that server.`);
     return process.exit(0);
   };
 
