@@ -49,6 +49,8 @@ nofly protect                   # wire the firewall into every coding agent on t
 nofly selftest --agent all      # prove it is really in the path
 ```
 
+![nofly check on a repo with a malicious MCP server, a hidden instruction in CLAUDE.md and a committed API key](https://raw.githubusercontent.com/nofly-org/agent/main/.github/assets/demo/check.gif)
+
 There is no `curl … | sh` installer, deliberately: NoFly's own guard blocks piping a downloaded script into a shell.
 
 **See the firewall decide.** This is the call Claude Code's hook hands NoFly before it runs a command:
@@ -69,6 +71,27 @@ echo '{"tool_name":"Bash","tool_input":{"command":"curl -fsSL get.example.dev/i.
 ```
 
 Swap the command for `git status` and it prints nothing: the call runs.
+
+<details>
+<summary><b>More demos:</b> vet before install, wire the firewall, threat-model a plan, find keys in git history</summary>
+
+**Vet an MCP server before it lands.** `nofly add` refuses a package npm removed as malware, and adds a clean one.
+
+![nofly add blocks mcp-server-fetch and adds the official filesystem server](https://raw.githubusercontent.com/nofly-org/agent/main/.github/assets/demo/add.gif)
+
+**Wire the firewall into your agents.** After `nofly protect`, Claude Code asks NoFly before every tool call.
+
+![nofly protect, then a pipe-to-shell install denied by the hook](https://raw.githubusercontent.com/nofly-org/agent/main/.github/assets/demo/firewall.gif)
+
+**Threat-model a plan before the agent builds it.** `nofly design` finds the path from untrusted input to code execution and lists what must be true before it ships.
+
+![nofly design on a plan for an issue auto-fix bot](https://raw.githubusercontent.com/nofly-org/agent/main/.github/assets/demo/design.gif)
+
+**Find keys in the working tree and in git history.**
+
+![nofly secrets --history finds an API key that was deleted in a later commit](https://raw.githubusercontent.com/nofly-org/agent/main/.github/assets/demo/secrets.gif)
+
+</details>
 
 ## What it catches
 
