@@ -16,7 +16,7 @@ const VALUE_FLAGS = new Set([
   'fail-on',
   'subject', 'title', 'note', 'actor',
   'input',
-  'screen',
+  'screen', 'pin', 'tool',
   'every', 'os',
   'owner', 'purpose', 'workload', 'audience', 'for', 'role',
 ]);

@@ -67,6 +67,7 @@ function extractResultText(value) {
 }
 
 function isUnmaskedThreat(finding) {
+  if (finding.category === 'injection' && (finding.severity === 'HIGH' || finding.severity === 'CRITICAL')) return true;
   return !finding.codeContext && (finding.severity === 'CRITICAL' || finding.category === 'injection');
 }
 
@@ -80,7 +81,7 @@ export function screenResult(result) {
   const ranked = downrankCodeContext(scan.findings);
   const worst = ranked.find((f) => f.severity === 'CRITICAL' && !f.codeContext)
     ?? ranked.find((f) => f.category === 'injection' && !f.codeContext)
-    ?? ranked[0];
+    ?? scan.findings.find(isUnmaskedThreat);
   return { blocked: true, label: worst?.label || 'malicious content' };
 }
 

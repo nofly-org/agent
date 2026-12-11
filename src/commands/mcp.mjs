@@ -164,6 +164,7 @@ async function cmdMcpGuardInstall(flags) {
 export async function cmdMcp(flags, positional) {
   const sub = String(positional[0] || '').toLowerCase();
   if (sub === 'guard') return cmdMcpGuardInstall(flags);
+  if (sub === 'pin') return (await import('./mcp-pin.mjs')).cmdMcpPin(flags, positional.slice(1));
   if (sub === 'serve') return runMcpServer(flags);
   if (sub === 'install') return cmdMcpInstall(flags);
 

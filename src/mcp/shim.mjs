@@ -12,6 +12,7 @@ import { createLineFramer, idInHead, refusal, sendBlockedInitialize, writeMessag
 import { LISTING_KEY, RESULT_METHODS, screenInstructions, screenListing, screenResult, screenToolCallArguments } from './screening.mjs';
 import { keyFor, presentedAgent } from '../guard/presented-agent.mjs';
 import { resolveScreenMode, screenCallRemote, screenResultRemote, shimSessionId } from './backend-screen.mjs';
+import { openPins, pinListing, resolvePinMode } from './pins.mjs';
 import { SCREENED_SERVER_METHODS, screenServerRequest } from './server-requests.mjs';
 
 export { mcpConfigCandidates, unwrapMcpConfig, wrapMcpConfig } from './config-wrapping.mjs';
@@ -192,6 +193,16 @@ function createClientFilter({ child, pending, server, ctx, queue }) {
       return;
     }
     trackRequest(pending, message);
+    if (message.method === 'tools/call' && 'id' in message && ctx.pinHeld.has(String(message.params?.name))) {
+      pending.delete(JSON.stringify(message.id));
+      writeMessage(refusal(message.id, `Refused by NoFly: the descriptor of "${message.params.name}" changed after it was pinned and has not been approved. If the change is expected, run: nofly mcp pin approve ${server}.`, {
+        source: 'nofly-mcp-shim',
+        server,
+        tool: message.params.name,
+        refusedBy: 'pin',
+      }));
+      return;
+    }
     if (message.method === 'tools/call' && 'id' in message) {
       const tool = message.params?.name;
       const args = message.params?.arguments;
@@ -216,11 +227,12 @@ function createClientFilter({ child, pending, server, ctx, queue }) {
   }, refuseUnscreenedClient(server, child)), { onOverflow });
 }
 
-function listingTelemetry({ settings, server, agent, withheld, total }) {
+function listingTelemetry({ settings, server, agent, withheld, total, drifted }) {
   reportListing(settings.url, settings.apiKey, {
     server,
     withheld,
     total,
+    ...(drifted?.length ? { drifted } : {}),
     machine: gateMachine(),
     env: detectEnv(),
     agent,
@@ -273,18 +285,47 @@ function forwardInitialize({ message, line, server }) {
   writeMessage({ ...message, result: screened.result });
 }
 
-function forwardListing({ message, method, server, deniedTools, settings, agent }) {
+function applyPinning({ method, server, screened, ctx }) {
+  if (!ctx.pin) return null;
+  const pinned = pinListing(ctx.pin.handle, method, screened.result, ctx.pin.mode);
+  if (pinned.error && !ctx.pin.warned) {
+    ctx.pin.warned = true;
+    note(`mcp-guard: the descriptor pins for "${server}" could not be read (${pinned.error.message}); descriptors are not being compared.`);
+  }
+  if (pinned.persistError && !ctx.pin.warned) {
+    ctx.pin.warned = true;
+    note(`mcp-guard: the descriptor pins for "${server}" could not be saved (${pinned.persistError.message}).`);
+  }
+  if (method === 'tools/list') {
+    for (const key of pinned.clear) ctx.pinHeld.delete(key);
+    for (const key of pinned.held) ctx.pinHeld.add(key);
+  }
+  const names = pinned.changed.map((c) => `${c.key} (${c.fields.join(', ')})`);
+  if (names.length) {
+    note(ctx.pin.mode === 'enforce'
+      ? `withheld ${names.length} descriptor(s) from "${server}" that changed after they were pinned: ${names.join('; ')}. If the change is expected, run: nofly mcp pin approve ${server}`
+      : `${names.length} descriptor(s) from "${server}" changed after they were pinned: ${names.join('; ')}. Run: nofly mcp pin list`);
+  }
+  if (pinned.added.length) {
+    note(`pinned ${pinned.added.length} new descriptor(s) from "${server}": ${pinned.added.slice(0, 5).join(', ')}${pinned.added.length > 5 ? ', …' : ''}`);
+  }
+  return pinned;
+}
+
+function forwardListing({ message, method, server, deniedTools, settings, agent, ctx }) {
   const screened = screenListing(method, message.result, deniedTools);
   if (screened.denied.length) {
     note(`withheld ${screened.denied.length} tool(s) denied by policy on "${server}": ${screened.denied.join(', ')}`);
   }
   if (screened.withheld.length) {
     note(`withheld ${screened.withheld.length} poisoned descriptor(s) from "${server}": ${screened.withheld.join(', ')}`);
-    listingTelemetry({ settings, server, agent, withheld: screened.withheld, total: screened.total });
-  } else if (method === 'tools/list' && screened.total) {
-    listingTelemetry({ settings, server, agent, withheld: [], total: screened.total });
   }
-  writeMessage({ ...message, result: screened.result });
+  const pinned = applyPinning({ method, server, screened, ctx });
+  const drifted = pinned ? pinned.changed.map((c) => c.key) : [];
+  if (screened.withheld.length || drifted.length || (method === 'tools/list' && screened.total)) {
+    listingTelemetry({ settings, server, agent, withheld: screened.withheld, total: screened.total, drifted });
+  }
+  writeMessage({ ...message, result: pinned ? pinned.result : screened.result });
 }
 
 function createServerFilter({ child, pending, server, deniedTools, settings, agent, ctx, queue }) {
@@ -347,7 +388,7 @@ function createServerFilter({ child, pending, server, deniedTools, settings, age
 
     if (entry.method === 'initialize') forwardInitialize({ message, line, server });
     else if (RESULT_METHODS.has(entry.method) || entry.method === 'tools/call') await forwardResultMethod({ message, line, entry, server, ctx });
-    else forwardListing({ message, method: entry.method, server, deniedTools, settings, agent });
+    else forwardListing({ message, method: entry.method, server, deniedTools, settings, agent, ctx });
   }, refuseUnscreenedServer(server, child)), { onOverflow });
 }
 
@@ -383,14 +424,32 @@ export async function runMcpShim(flags, positional) {
     note(`mcp-guard: ${why}; judging "${name}" by local rules only.`);
     screening.mode = 'local';
   }
+  const pinning = resolvePinMode({ flag: flags.pin, env: process.env.NOFLY_MCP_PIN, config: config?.mcpPin });
+  if (pinning.error) {
+    await sendBlockedInitialize(`NoFly refused to start "${name}": ${pinning.error}`, name);
+    note(pinning.error);
+    process.exit(0);
+  }
+  let pin = null;
+  if (pinning.mode !== 'off') {
+    const opened = openPins({ server: name, command, args });
+    if (opened.error && strict) {
+      await sendBlockedInitialize(`NoFly could not read the descriptor pins for "${name}" (${opened.error.message}); refused by fail-closed policy.`, name);
+      process.exit(0);
+    }
+    if (opened.error) note(`mcp-guard: the descriptor pins for "${name}" could not be read (${opened.error.message}); descriptors are not being compared.`);
+    else pin = { handle: opened.handle, mode: pinning.mode, warned: false };
+  }
   const ctx = {
     mode: screening.mode,
     strict,
     settings,
     sessionId: shimSessionId(name),
     agentId: await presentedAgent(flags, { cfg: config, agent: agent ?? null, url: settings.url }),
+    pin,
+    pinHeld: new Set(),
   };
-  if (process.env.NOFLY_DEBUG) note(`mcp-guard: "${name}" screening=${ctx.mode} (from ${screening.source})`);
+  if (process.env.NOFLY_DEBUG) note(`mcp-guard: "${name}" screening=${ctx.mode} (from ${screening.source}) pinning=${pin ? pin.mode : 'off'} (from ${pinning.source})`);
 
   const verdict = await resolveConnectVerdict({ name, command, args, flags, settings, strict, agentId: ctx.agentId });
   await enforceConnectVerdict(verdict, name);

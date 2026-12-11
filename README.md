@@ -208,6 +208,8 @@ nofly selftest --agent all            # prove the firewall is really in path on 
 nofly rules --write                   # teach the agent what gets blocked, so it never writes it
 nofly mcp install                     # let the agent gate its own content BEFORE writing it
 nofly mcp guard                       # route local MCP servers through NoFly
+nofly mcp pin list                    # tool descriptors that changed since the server was first seen
+nofly mcp pin approve <server>        # accept a change you expected (reset <server> forgets it)
 
 # CI and repo hygiene
 nofly install-precommit               # block risky staged AI artifacts on git commit

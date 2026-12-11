@@ -208,6 +208,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   passed; the real file's folders are now checked too.
 
 ### MCP
+- **`nofly mcp-guard` pins tool descriptors and withholds one that changes.** The
+  first time a server lists its tools, prompts or resource templates, each
+  descriptor (title, description, annotations, input and output schema) is
+  fingerprinted into `~/.nofly/mcp-pins/`. A later listing that differs is
+  withheld from the model, and a call to that tool is refused, until you run
+  `nofly mcp pin approve <server>`. Tools added later are pinned on first sight.
+  `nofly mcp pin list` shows what changed, field by field; `reset <server>`
+  forgets a server. Set `NOFLY_MCP_PIN=warn` to report without withholding, or
+  `off` to disable (also `--pin` on the guard line and `mcpPin` in
+  `~/.nofly/config.json`). A server is pinned per launch line, so changing its
+  command or arguments starts a fresh pin.
 - **The shim's reply-id bypass is closed.** A server could get a poisoned
   `tools/call` result or a denied `tools/list` past every screen by answering
   with an id that looked different (`"5"` for `5`). Replies are now matched to a

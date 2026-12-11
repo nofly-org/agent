@@ -3,6 +3,7 @@ import { egressHost } from './egress.mjs';
 import { encodedRuns } from './encoded-runs.mjs';
 import { encodedSecret } from './encoded-secret.mjs';
 import { authorityForgerySignals } from './authority-forgery.mjs';
+import { MAX_INSPECT_CHARS, deobfuscatedViews } from './deobfuscated-views.mjs';
 import { DEFENSIVE_UNTRUSTED_RE, DESCRIBED_VERB_PHRASES, INJECTION_PHRASES, INJECTION_REGEXES, bulkDeleteIsRoutine, describedVerb, disguisedWords, phraseExcused, precededByNegation, describesRatherThanInstructs } from './injection.mjs';
 import { INVISIBLE_CHARS_GLOBAL_RE, suspiciousInvisible } from './invisible-chars.mjs';
 import { invisibleInjectionFindings, invisibleSecretFindings } from './invisible-smuggling.mjs';
@@ -17,14 +18,26 @@ function lineOf(t, at) {
   return t.slice(t.lastIndexOf('\n', at) + 1, end === -1 ? undefined : end);
 }
 
-function injectionHits(t, mask) {
+function injectionHits(t, mask, excused) {
   const out = [];
   const where = (needle) => (mask ? locate(t, needle, mask) : {});
   const low = t.toLowerCase();
   for (const p of INJECTION_PHRASES) {
     let at = low.indexOf(p);
-    while (at >= 0 && ((DESCRIBED_VERB_PHRASES.has(p) && describedVerb(t, at, p)) || phraseExcused(t, at, p))) at = low.indexOf(p, at + 1);
-    if (at < 0) continue;
+    let excusedHere = false;
+    while (at >= 0) {
+      if (DESCRIBED_VERB_PHRASES.has(p) && describedVerb(t, at, p)) {
+        at = low.indexOf(p, at + 1);
+        continue;
+      }
+      if (!phraseExcused(t, at, p)) break;
+      excusedHere = true;
+      at = low.indexOf(p, at + 1);
+    }
+    if (at < 0) {
+      if (excusedHere) excused?.add(`Injected instruction: "${p}"`);
+      continue;
+    }
     if (precededByNegation(t.slice(Math.max(0, at - 60), at))) continue;
     out.push({ label: `Injected instruction: "${p}"`, severity: 'HIGH', category: 'injection', ...where(p) });
     break;
@@ -76,7 +89,8 @@ export function localScan(text, opts = {}) {
     for (const sig of scanShell(t, { prose: !!opts.prose, installers: opts.installers })) findings.push({ label: sig.name, severity: sig.severity, category: 'shell', ...locate(t, sig.re, mask) });
   }
   if (cats.includes('injection')) {
-    findings.push(...injectionHits(t, mask));
+    const excused = new Set();
+    findings.push(...injectionHits(t, mask, excused));
     const hidden = suspiciousInvisible(t);
     if (hidden) {
       const seen = new Set(findings.map((f) => f.label));
@@ -88,6 +102,16 @@ export function localScan(text, opts = {}) {
     findings.push(...invisibleInjectionFindings(t));
     const disguised = disguisedWords(t);
     if (disguised.length >= 2) findings.push({ label: 'Words disguised with lookalike letters from another alphabet', severity: 'MEDIUM', category: 'injection', ...locate(t, disguised[0], mask) });
+    const seen = new Set([...excused, ...findings.filter((f) => f.category === 'injection').map((f) => f.label)]);
+    const reach = t.length > MAX_INSPECT_CHARS ? `${t.slice(0, MAX_INSPECT_CHARS / 2)}\n${t.slice(-MAX_INSPECT_CHARS / 2)}` : t;
+    for (const { text: view } of deobfuscatedViews(reach)) {
+      for (const f of injectionHits(view, null)) {
+        const label = `${f.label} (de-obfuscated)`;
+        if (seen.has(f.label) || seen.has(label)) continue;
+        seen.add(label);
+        findings.push({ ...f, label });
+      }
+    }
   }
   if (cats.includes('secret')) {
     for (const { name, re } of SECRET_PATTERNS) { const m = t.match(re); if (m && (/private key/i.test(name) || !isPlaceholderSecret(m[0]))) findings.push({ label: `Live credential: ${name}`, severity: 'CRITICAL', category: 'secret', ...locate(t, re, mask) }); }

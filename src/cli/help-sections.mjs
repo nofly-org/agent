@@ -85,6 +85,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('mcp add')}       Vet an MCP server, then add it to a config ${dim('<name> <command…>|--url <url> [--config <f>] [--force]')}
   ${cyan('mcp list')}      List installed MCP servers - every agent config on this machine + this folder ${dim('[--no-machine] [--json]  ·  --config <f> for one file')}
   ${cyan('mcp guard')}     Route local (stdio) MCP servers through NoFly ${dim('[--screen backend|local] [--config <f>] [--uninstall]')}
+  ${cyan('mcp pin')}       Tool descriptors are pinned at first sight; a changed one is withheld ${dim('list [server] | approve <server> [--tool <name>] | reset <server>  ·  NOFLY_MCP_PIN=enforce|warn|off')}
   ${cyan('mcp serve')}     Run NoFly AS an MCP server so agents call its checks ${dim('(review_change/rules/check/scan_models/fix/explain)')}
 
   ${dim('Governance & advanced')}  ${dim('→')} ${bold('nofly admin')} ${dim('for the full list')}
