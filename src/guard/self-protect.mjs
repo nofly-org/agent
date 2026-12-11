@@ -124,7 +124,9 @@ function proposedText(tool, input, target, cwd, read) {
   if (typeof i.content === 'string' && !Array.isArray(i.edits)) return i.content;
   if (typeof i.file_text === 'string') return i.file_text;
   const post = postEditContents(tool, i, { cwd, read, keep: () => true });
-  const hit = post.find((x) => path.resolve(cwd || process.cwd(), x.path) === target);
+  const at = (x) => path.resolve(cwd || process.cwd(), x.path);
+  const same = real(target);
+  const hit = post.find((x) => at(x) === target) ?? (same ? post.find((x) => real(at(x)) === same) : undefined);
   return hit ? hit.content : null;
 }
 
