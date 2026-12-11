@@ -7,7 +7,7 @@
 # Composite, not Docker: a Docker action pays an image pull on every run for a
 # zero-dependency Node CLI, and it cannot see the runner's own Node. This runs on
 # the runner directly.
-name: NoFly
+name: NoFly AI Security
 description: Gate the AI artifacts, models and secrets in a repo - MCP configs, skills, slash commands, hooks and rules files.
 author: NoFly
 branding:
