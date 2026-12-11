@@ -1,0 +1,37 @@
+name: Advisory watch
+
+# Once a day, opens a "detection" issue for each new GitHub advisory that affects an MCP server or a coding agent, so
+# NoFly can ship a rule for it the day it is published. The logic is in .github/scripts/advisory-watch.mjs.
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: Look back to this date (YYYY-MM-DD). Leave empty for two days ago.
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: advisory-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Open issues for new advisories
+    if: github.repository == 'nofly-org/agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read GitHub's advisory database
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: node .github/scripts/advisory-watch.mjs ${SINCE:+--since "$SINCE"}
