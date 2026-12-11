@@ -147,6 +147,14 @@ Make it a **required status check** and it becomes the control GitHub.com has no
 --pre-receive` refuses the push on the server itself. Prefer plain npm? `npx @nofly/agent check --strict` in any job
 does the same.
 
+Gating your repo? Say so in its README:
+
+[![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235)](https://github.com/nofly-org/agent)
+
+```md
+[![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235)](https://github.com/nofly-org/agent)
+```
+
 ## Commands
 
 ```bash
