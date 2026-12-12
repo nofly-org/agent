@@ -407,6 +407,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
+- **`nofly new mcp` writes an `.mcp.json` that `nofly check` passes.** The
+  template ran `npx -y @your-scope/your-mcp-server`, a package nobody owns, so
+  `nofly check` flagged it (HIGH, not on npm) and `--strict` failed the build
+  although `nofly new` had printed "gate: clean". It now runs a local server
+  (`node ./mcp-server/index.js`) and refers to the token as `${API_TOKEN}`,
+  the form Claude Code expands in `.mcp.json`, instead of `${env:API_TOKEN}`.
 - **`check` and `gate` write SARIF to a file with `--sarif=<file>`**
   (or `--sarif <file>.sarif`), still printing the human report; plain
   `--sarif` keeps printing SARIF to stdout.
