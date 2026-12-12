@@ -6,7 +6,7 @@ import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE, exitNotConfigured } from '../core/exit-codes.mjs';
 import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { CAP_LABEL, analyzeDesign, designChecklist } from '../detect/design.mjs';
-import { readInputFile } from '../cli/read-input.mjs';
+import { readInputFile, readStdin } from '../cli/read-input.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
 export async function cmdDesign(flags, positional) {
@@ -19,7 +19,7 @@ export async function cmdDesign(flags, positional) {
 
   const docs = [];
   if (target === '-' || flags.stdin) {
-    docs.push({ name: flags.name ? String(flags.name) : 'stdin', text: fs.readFileSync(0, 'utf8') });
+    docs.push({ name: flags.name ? String(flags.name) : 'stdin', text: readStdin() });
   } else {
     const abs = path.resolve(String(target));
     if (!fs.existsSync(abs)) {
