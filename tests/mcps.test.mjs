@@ -9,6 +9,7 @@ import { scanMcpCodeRefs } from '../src/mcp/code-references.mjs';
 import { assessMcpInventory, collectMcpInventory } from '../src/mcp/inventory.mjs';
 import { highestVersion } from '../src/commands/mcps.mjs';
 import { walkFiles } from '../src/commands/secrets.mjs';
+import { isolatedEnv } from './helpers/isolated-process.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -28,8 +29,7 @@ function inventory(dir) {
 }
 
 function run(args) {
-  const env = { ...process.env, USERPROFILE: fakeHome, HOME: fakeHome, NO_COLOR: '1' };
-  for (const k of Object.keys(env)) if (k.startsWith('NOFLY_')) delete env[k];
+  const env = isolatedEnv(fakeHome);
   const res = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env, cwd: fakeHome, timeout: 60_000 });
   return { code: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
 }
@@ -186,8 +186,7 @@ test('nofly mcp list with no --config lists servers from every agent config on t
   fs.mkdirSync(path.join(fakeHome, '.cursor'), { recursive: true });
   fs.writeFileSync(path.join(fakeHome, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { 'cursor-gh': { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } } }));
   fs.writeFileSync(path.join(fakeHome, '.mcp.json'), '{}');
-  const env = { ...process.env, USERPROFILE: fakeHome, HOME: fakeHome, NO_COLOR: '1' };
-  for (const k of Object.keys(env)) if (k.startsWith('NOFLY_')) delete env[k];
+  const env = isolatedEnv(fakeHome);
   const dir = project({ '.mcp.json': JSON.stringify({ mcpServers: { local: { command: 'node', args: ['./server.js'] } } }) });
   const list = spawnSync(process.execPath, [CLI, 'mcp', 'list', '--json'], { encoding: 'utf8', env, cwd: dir, timeout: 60_000 });
   assert.equal(list.status, 0, list.stderr);

@@ -11,6 +11,7 @@ import { parseBackendUrl } from '../src/core/config.mjs';
 import { maskSecrets } from '../src/detect/secret-mask.mjs';
 import { gradeServer, maskServerSecrets, normalizeServerEntry } from '../src/detect/signals/mcp-config.mjs';
 import { localGate } from '../src/detect/guard-signals.mjs';
+import { isolatedEnv, seedIdentity } from './helpers/isolated-process.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -19,7 +20,7 @@ const TOKEN = 'ghp_Ab3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6';
 
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-contract-'));
-  const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir, USERPROFILE: dir, NO_COLOR: '1', ...env }, encoding: 'utf8', timeout: 60000 });
+  const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env: isolatedEnv(dir, env), encoding: 'utf8', timeout: 60000 });
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
@@ -29,7 +30,7 @@ function sandbox() {
 
 async function runAsync(cwd, args, env) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [CLI, ...args], { cwd, env: { PATH: process.env.PATH, HOME: cwd, USERPROFILE: cwd, NO_COLOR: '1', ...env } });
+    const child = spawn(process.execPath, [CLI, ...args], { cwd, env: isolatedEnv(cwd, env) });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
@@ -220,6 +221,7 @@ test('backend URLs are parsed, not pattern-replaced', () => {
 
 test('init keeps a working config when the new one fails, and refuses a bad URL or key', async () => {
   const s = sandbox();
+  seedIdentity(s.dir);
   const backend = await fakeBackend((url) => (url === '/agent/enroll' ? [200, { org: { name: 'Acme' } }] : [404, {}]));
   try {
     const good = await runAsync(s.dir, ['init', '--key', 'nfy_live_abc-DEF_123', '--url', backend.url], {});

@@ -43,7 +43,9 @@ process.on('exit', () => rmSync(planted, { recursive: true, force: true }));
 writeFileSync(join(planted, 'git.bat'), '@echo PLANTED\r\n');
 writeFileSync(join(planted, 'git.cmd'), '@echo PLANTED\r\n');
 if (process.platform === 'win32') {
-  copyFileSync(process.execPath, join(planted, 'git.exe'));
+  // A real, small executable still catches a cwd launch without copying Node's
+  // large binary and making antivirus scans consume the git command timeout.
+  copyFileSync(join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe'), join(planted, 'git.exe'));
 } else {
   writeFileSync(join(planted, 'git'), '#!/bin/sh\necho PLANTED\n');
   chmodSync(join(planted, 'git'), 0o755);
