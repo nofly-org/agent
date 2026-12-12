@@ -64,6 +64,8 @@ lives under `src/`, grouped by what it is responsible for:
 | `src/mcp/` | The MCP server NoFly exposes, and the stdio shim that guards others |
 | `src/models/` | Model reference collection and Model Index lookup |
 | `src/rules/` | Generating the agent rules block written into `CLAUDE.md` etc. |
+| `src/ledger/` | The ladder behind `nofly ledger`: what each control on this machine has actually been shown to do (`ladder.mjs`) |
+| `src/selftest/` | Proving the firewall is really in path for `nofly selftest`: canaries, static hook checks, spawning the hook, assessing results (`assess.mjs`, `canaries.mjs`, `spawn-hook.mjs`, `static-checks.mjs`) |
 | `src/corpus/`, `src/artifacts/`, `src/scaffold/` | RAG screening, artifact walking, `nofly new` templates |
 | `tests/` | `node --test` suites (zero-dep) |
 | `scripts/` | Maintainer scripts, not shipped to npm: `readme-demo.mjs` redraws the README's terminal demo from a real run |
