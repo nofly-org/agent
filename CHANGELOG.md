@@ -400,6 +400,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
+- **`plan` and `design` read correctly for a plural source.** The attack-path
+  sentence is now "Text from <source> can reach <sink>", so an issue-body source
+  no longer produces "Issues and PR descriptions reaches".
 - **`plan` and `design` say a plan opens an attack path.** They said it
   "closes" one, which read as the opposite.
 - **`secrets`** exits 1 on a find in every mode, refuses a missing path, scans a

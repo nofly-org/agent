@@ -172,7 +172,7 @@ export function analyzeDesign(text, { name = 'design' } = {}) {
         severity,
         key: `${s}→${k}`,
         story:
-          `${cap(srcEv ? srcEv.what : CAP_LABEL[s])} reaches ${sinkEv ? sinkEv.what : CAP_LABEL[k]}` +
+          `Text from ${srcEv ? srcEv.what : CAP_LABEL[s]} can reach ${sinkEv ? sinkEv.what : CAP_LABEL[k]}` +
           `${s === 'injection' ? ' - whoever writes that input is choosing what the agent does' : ''}` +
           `${s === 'readsSensitive' && k === 'network' ? ' - the data and the way out are held by the same component' : ''}.`,
         sourceEvidence: srcEv || null,
@@ -195,10 +195,6 @@ export function analyzeDesign(text, { name = 'design' } = {}) {
 }
 
 const SEV_RANK = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
-
-function cap(s) {
-  return String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
-}
 
 export function designChecklist(result) {
   const out = [];
