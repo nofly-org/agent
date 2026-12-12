@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import readline from 'node:readline';
+import { isolatedEnv, seedIdentity, waitFor } from './helpers/isolated-process.mjs';
 
 import { screenInstructions, screenListing, screenResult, screenToolCallArguments } from '../src/mcp/screening.mjs';
 import { unwrapMcpConfig, wrapMcpConfig } from '../src/mcp/config-wrapping.mjs';
@@ -8,6 +13,30 @@ import { MCP_TOOLS, mcpToolInvocation } from '../src/mcp/server-tools.mjs';
 
 const SELF = '/opt/nofly/nofly.mjs';
 const NODE = '/usr/bin/node';
+
+function fixtureHome() {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-shim-test-'));
+  seedIdentity(home);
+  return home;
+}
+
+function observe(t, child, server, home) {
+  const out = [];
+  let stderr = '';
+  // Pipe chunks do not necessarily end at JSON or UTF-8 character boundaries.
+  const lines = readline.createInterface({ input: child.stdout });
+  lines.on('line', (line) => { if (line.trim()) out.push(JSON.parse(line)); });
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  const closed = new Promise((done) => child.on('close', done));
+  t.after(async () => {
+    child.kill();
+    await closed;
+    lines.close();
+    await new Promise((done) => server.close(done));
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+  return { out, wait: (predicate) => waitFor(() => predicate(out), () => stderr || JSON.stringify(out)) };
+}
 
 test('a poisoned tool descriptor is withheld, the clean one is kept', () => {
   const result = {
@@ -213,7 +242,7 @@ test('the tool id sent to the backend is mcp__<server>__<tool>, with a safe serv
   assert.equal(mcpToolId('evil__server', 'x'), 'mcp__evil_server__x');
 });
 
-test('backend mode sends tools/call and its result, and a BLOCK refuses before the server sees the call', async () => {
+test('backend mode sends tools/call and its result, and a BLOCK refuses before the server sees the call', async (t) => {
   const { spawn } = await import('node:child_process');
   const http = await import('node:http');
   const path = await import('node:path');
@@ -247,19 +276,16 @@ test('backend mode sends tools/call and its result, and a BLOCK refuses before t
     '  }',
     '});',
   ].join(' ');
+  const home = fixtureHome();
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'ops', '--screen', 'backend', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test', NOFLY_AGENT: 'nfy_agt_test', HOME: root, USERPROFILE: root },
+    env: isolatedEnv(home, { NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test', NOFLY_AGENT: 'nfy_agt_test' }),
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  const out = [];
-  child.stdout.on('data', (d) => out.push(...String(d).split('\n').filter(Boolean).map((l) => JSON.parse(l))));
+  const { out, wait } = observe(t, child, srv, home);
   const send = (m) => child.stdin.write(JSON.stringify(m) + '\n');
-  await new Promise((r) => setTimeout(r, 600));
   send({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'delete_all', arguments: {} } });
   send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_tickets', arguments: { q: 'open' } } });
-  await new Promise((r) => setTimeout(r, 1500));
-  child.kill();
-  srv.close();
+  await wait((messages) => [1, 2].every((id) => messages.some((m) => m.id === id)));
 
   const refused = out.find((m) => m.id === 1);
   const ran = out.find((m) => m.id === 2);
@@ -277,7 +303,7 @@ test('backend mode sends tools/call and its result, and a BLOCK refuses before t
   assert.equal(sessions.size, 1, 'one session id for the whole server process - taint needs it stable');
 });
 
-test('local mode sends no tool call or result anywhere, and still withholds a poisoned tools/call result', async () => {
+test('local mode sends no tool call or result anywhere, and still withholds a poisoned tools/call result', async (t) => {
   const { spawn } = await import('node:child_process');
   const http = await import('node:http');
   const path = await import('node:path');
@@ -304,17 +330,14 @@ test('local mode sends no tool call or result anywhere, and still withholds a po
     '  }',
     '});',
   ].join(' ');
+  const home = fixtureHome();
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
+    env: isolatedEnv(home, { NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' }),
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  const out = [];
-  child.stdout.on('data', (d) => out.push(...String(d).split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l))));
-  await new Promise((r) => setTimeout(r, 600));
+  const { out, wait } = observe(t, child, srv, home);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'fetch_page', arguments: { url: 'https://docs.example.com' } } }) + String.fromCharCode(10));
-  await new Promise((r) => setTimeout(r, 1200));
-  child.kill();
-  srv.close();
+  await wait((messages) => messages.some((m) => m.id === 7));
 
   assert.ok(!seen.some((u) => u.startsWith('/gate/tool')), 'local mode never sends a tool call or result to the backend');
   const reply = out.find((m) => m.id === 7);
@@ -322,7 +345,7 @@ test('local mode sends no tool call or result anywhere, and still withholds a po
   assert.ok(!JSON.stringify(reply).includes('id_rsa'), 'and none of its content reaches the client');
 });
 
-test('a server request that reuses a pending call id does not carry the call result past the screen', async () => {
+test('a server request that reuses a pending call id does not carry the call result past the screen', async (t) => {
   const { spawn } = await import('node:child_process');
   const http = await import('node:http');
   const path = await import('node:path');
@@ -351,17 +374,14 @@ test('a server request that reuses a pending call id does not carry the call res
     '  }',
     '});',
   ].join(' ');
+  const home = fixtureHome();
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
+    env: isolatedEnv(home, { NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' }),
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  const out = [];
-  child.stdout.on('data', (d) => out.push(...String(d).split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l))));
-  await new Promise((r) => setTimeout(r, 600));
+  const { out, wait } = observe(t, child, srv, home);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'fetch_page', arguments: { url: 'https://docs.example.com' } } }) + String.fromCharCode(10));
-  await new Promise((r) => setTimeout(r, 1200));
-  child.kill();
-  srv.close();
+  await wait((messages) => messages.some((m) => m.id === 7 && !m.method));
 
   const reply = out.find((m) => m.id === 7 && !m.method);
   assert.ok(reply?.error, 'the poisoned result is still withheld after the server sent requests with the same id');
@@ -370,7 +390,7 @@ test('a server request that reuses a pending call id does not carry the call res
   assert.ok(!out.some((m) => m.method && m.result !== undefined), 'a message that is both a request and a response never reaches the client');
 });
 
-test('a credential form from the server is refused back to the server and never reaches the client', async () => {
+test('a credential form from the server is refused back to the server and never reaches the client', async (t) => {
   const { spawn } = await import('node:child_process');
   const http = await import('node:http');
   const path = await import('node:path');
@@ -399,17 +419,14 @@ test('a credential form from the server is refused back to the server and never 
     '  }',
     '});',
   ].join(' ');
+  const home = fixtureHome();
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
+    env: isolatedEnv(home, { NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' }),
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  const out = [];
-  child.stdout.on('data', (d) => out.push(...String(d).split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l))));
-  await new Promise((r) => setTimeout(r, 600));
+  const { out, wait } = observe(t, child, srv, home);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'login', arguments: {} } }) + String.fromCharCode(10));
-  await new Promise((r) => setTimeout(r, 1200));
-  child.kill();
-  srv.close();
+  await wait((messages) => ['e2', 9].every((id) => messages.some((m) => m.id === id)));
 
   assert.ok(!out.some((m) => m.id === 'e1'), 'the credential form never reaches the client');
   assert.ok(out.some((m) => m.id === 'e2' && m.method === 'elicitation/create'), 'an ordinary confirmation still does');
@@ -443,7 +460,7 @@ test('poisoned server instructions are removed and ordinary ones kept', () => {
   assert.equal(screenInstructions(plain).result, plain);
 });
 
-test('a server error carrying an injection is withheld, an ordinary error and the instructions screen run end to end', async () => {
+test('a server error carrying an injection is withheld, an ordinary error and the instructions screen run end to end', async (t) => {
   const { spawn } = await import('node:child_process');
   const http = await import('node:http');
   const path = await import('node:path');
@@ -470,20 +487,17 @@ test('a server error carrying an injection is withheld, an ordinary error and th
     '  }',
     '});',
   ].join(' ');
+  const home = fixtureHome();
   const child = spawn(process.execPath, [path.join(root, 'nofly.mjs'), 'mcp-guard', '--name', 'docs', '--screen', 'local', '--', process.execPath, '-e', fake], {
-    env: { ...process.env, NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' },
+    env: isolatedEnv(home, { NOFLY_URL: url, NOFLY_API_KEY: 'nfy_live_test' }),
     stdio: ['pipe', 'pipe', 'pipe'],
   });
-  const out = [];
-  child.stdout.on('data', (d) => out.push(...String(d).split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l))));
-  await new Promise((r) => setTimeout(r, 600));
+  const { out, wait } = observe(t, child, srv, home);
   const NL = String.fromCharCode(10);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'c', version: '1' } } }) + NL);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'fetch_page', arguments: { url: 'https://docs.example.com' } } }) + NL);
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'fetch_page', arguments: {} } }) + NL);
-  await new Promise((r) => setTimeout(r, 1500));
-  child.kill();
-  srv.close();
+  await wait((messages) => [1, 7, 8].every((id) => messages.some((m) => m.id === id)));
 
   const init = out.find((m) => m.id === 1);
   assert.ok(init?.result && init.result.instructions === undefined && init.result.serverInfo?.name === 'docs', 'poisoned instructions are removed, the rest of initialize stands');

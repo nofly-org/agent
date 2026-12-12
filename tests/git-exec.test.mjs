@@ -43,7 +43,9 @@ process.on('exit', () => rmSync(planted, { recursive: true, force: true }));
 writeFileSync(join(planted, 'git.bat'), '@echo PLANTED\r\n');
 writeFileSync(join(planted, 'git.cmd'), '@echo PLANTED\r\n');
 if (process.platform === 'win32') {
-  copyFileSync(process.execPath, join(planted, 'git.exe'));
+  // A real, small executable still catches a cwd launch without copying Node's
+  // large binary and making antivirus scans consume the git command timeout.
+  copyFileSync(join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'where.exe'), join(planted, 'git.exe'));
 } else {
   writeFileSync(join(planted, 'git'), '#!/bin/sh\necho PLANTED\n');
   chmodSync(join(planted, 'git'), 0o755);
@@ -64,8 +66,8 @@ test('with a git planted in the repository, the git that runs is the one on PATH
   const env = { ...process.env };
   delete env.NoDefaultCurrentDirectoryInExePath;
   const script = `import { git } from ${JSON.stringify(new URL('../src/core/git-exec.mjs', import.meta.url).href)};
-process.stdout.write(String(git(['--version'], { cwd: ${JSON.stringify(planted)} })));`;
-  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env, cwd: planted }).toString();
+process.stdout.write(String(git(['--version'], { cwd: ${JSON.stringify(planted)}, timeout: 20000 })));`;
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env, cwd: planted, timeout: 30000 }).toString();
   assert.match(out, /git version/);
   assert.doesNotMatch(out, /PLANTED/);
 });

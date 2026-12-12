@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drainReports, pendingReports, queueReport } from '../src/guard/report-outbox.mjs';
+import { isolatedEnv, seedIdentity } from './helpers/isolated-process.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -41,7 +42,7 @@ test('a report that could not be delivered waits on disk, and only the ones the 
 
 function guard(home, cwd, env, payload) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [CLI, 'tool-guard', '--agent', 'claude'], { cwd, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NOFLY_API_KEY: KEY, NOFLY_GUARD_TIMEOUT_MS: '1500', ...env } });
+    const child = spawn(process.execPath, [CLI, 'tool-guard', '--agent', 'claude'], { cwd, env: isolatedEnv(home, { NOFLY_API_KEY: KEY, NOFLY_GUARD_TIMEOUT_MS: '1500', ...env }) });
     let stdout = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.stderr.resume();
@@ -52,6 +53,7 @@ function guard(home, cwd, env, payload) {
 
 test('a refusal made while the server was down reaches it once it is back, and the user is told once that policy is off', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-outbox-home-'));
+  seedIdentity(home);
   const seen = [];
   let up = false;
   const server = http.createServer((req, res) => {
@@ -97,6 +99,7 @@ test('a refusal made while the server was down reaches it once it is back, and t
 
 test('an unreachable server is announced to the user once, not on every call', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-notice-'));
+  seedIdentity(home);
   const env = { NOFLY_URL: 'http://127.0.0.1:1' };
   try {
     const call = { tool_name: 'Write', tool_input: { file_path: path.join(home, 'notes', 'a.md'), content: 'hello' }, cwd: home, session_id: 's' };
