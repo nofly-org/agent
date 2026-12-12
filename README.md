@@ -172,7 +172,8 @@ jobs:
 
 Make it a **required status check** and it becomes the control GitHub.com has no server-side hook for. `nofly pr
 --init` writes a workflow that posts a Check Run with inline annotations on the changed lines; `--sarif` emits SARIF
-2.1.0 for GitHub and GitLab code scanning. On self-hosted Git and GitHub Enterprise, `nofly install-precommit
+2.1.0 for GitHub and GitLab code scanning to stdout; `--sarif=<file>` (or
+`--sarif <file>.sarif`) writes it to a file instead and still prints the human report. On self-hosted Git and GitHub Enterprise, `nofly install-precommit
 --pre-receive` refuses the push on the server itself. Prefer plain npm? `npx @nofly/agent check --strict` in any job
 does the same.
 

@@ -404,6 +404,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   artifact. An artifact cut to the wire limit says it was cut.
 
 ### CLI
+- **`check` and `gate` write SARIF to a file with `--sarif=<file>`**
+  (or `--sarif <file>.sarif`), still printing the human report; plain
+  `--sarif` keeps printing SARIF to stdout.
 - **`plan` and `design` read correctly for a plural source.** The attack-path
   sentence is now "Text from <source> can reach <sink>", so an issue-body source
   no longer produces "Issues and PR descriptions reaches".

@@ -336,6 +336,41 @@ test('SARIF paths share one base, are encoded, and single-file gate speaks SARIF
   }
 });
 
+test('--sarif=<file> writes the SARIF document to the file and still prints the human report', () => {
+  const s = sandbox();
+  try {
+    s.write('pkg/.claude/commands/fix.md', `${EVIL}\n`);
+    const file = path.join(s.dir, 'out.sarif');
+    const eq = s.run(['check', 'pkg', `--sarif=${file}`]);
+    assert.equal(eq.status, 1);
+    assert.match(eq.stdout, /NoFly check/);
+    assert.throws(() => JSON.parse(eq.stdout));
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(doc.version, '2.1.0');
+    assert.ok(doc.runs[0].results.length >= 1);
+
+    const spaceFile = path.join(s.dir, 'space.sarif');
+    const space = s.run(['check', 'pkg', '--sarif', spaceFile]);
+    assert.equal(space.status, 1);
+    assert.equal(JSON.parse(fs.readFileSync(spaceFile, 'utf8')).version, '2.1.0');
+
+    const gateFile = path.join(s.dir, 'gate.sarif');
+    const gate = s.run(['gate', 'pkg/.claude/commands/fix.md', `--sarif=${gateFile}`]);
+    assert.equal(gate.status, 1);
+    assert.ok(JSON.parse(fs.readFileSync(gateFile, 'utf8')).runs[0].results.length >= 1);
+    assert.throws(() => JSON.parse(gate.stdout));
+  } finally {
+    s.done();
+  }
+});
+
+test('parseFlags takes a .sarif path after --sarif as its value', () => {
+  assert.equal(parseFlags(['--sarif', 'out.sarif', '.']).flags.sarif, 'out.sarif');
+  assert.deepEqual(parseFlags(['--sarif', 'out.sarif', '.']).positional, ['.']);
+  assert.equal(parseFlags(['--sarif', '.']).flags.sarif, true);
+  assert.deepEqual(parseFlags(['--sarif', '.']).positional, ['.']);
+});
+
 test('secrets reads big files in parts, skips devices, and says which files were too large to read', { skip: process.platform === 'win32' && 'device files' }, () => {
   const s = sandbox();
   try {

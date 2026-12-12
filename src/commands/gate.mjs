@@ -10,7 +10,7 @@ import { carriedPastMasking, gateArtifactList, gateExitCode, readArtifactBounded
 import { collectSiblings, detectEnv, kindFlag } from '../gate/environment.mjs';
 import { isGateVerdict, localAsGateResult, printGateResult } from '../gate/result.mjs';
 import { locationBase } from '../gate/locations.mjs';
-import { toSarif } from '../gate/sarif.mjs';
+import { toSarif, writeSarifFile } from '../gate/sarif.mjs';
 import { bundledFileFindings, bundledKind, byBundledPriority, collectLocalSast, mergeSastIntoResult, notAnalyzedFindings, planBundled } from '../gate/sast.mjs';
 import { withMcpAdvisories } from '../gate/advisories.mjs';
 import { askKnownReview, hashOnly, withKnownReview } from '../gate/known.mjs';
@@ -176,8 +176,9 @@ async function requestGateVerdict({ url, apiKey, flags, kind, relPath, content, 
 export async function cmdGate(rawFlags, positional) {
   const { apiKey, url } = resolveSettings(loadConfig());
   if (rawFlags.all) return cmdGateAll(rawFlags, positional, { apiKey, url });
+  const sarifFile = typeof rawFlags.sarif === 'string' ? rawFlags.sarif : null;
   const sarif = !!rawFlags.sarif;
-  const flags = sarif ? { ...rawFlags, json: true } : rawFlags;
+  const flags = sarif && !sarifFile ? { ...rawFlags, json: true } : rawFlags;
 
   const { content, relPath, fullTarget, bundle, bundleFindings: fromBundle = [], unread = 0 } = readGateTarget(flags, positional);
   const kind = kindFlag(flags) ?? (bundle ? 'mcp' : undefined);
@@ -198,7 +199,13 @@ export async function cmdGate(rawFlags, positional) {
     ({ verdict: serverVerdict, sent = null } = await requestGateVerdict({ url, apiKey, flags, kind, relPath, content, fullTarget }));
     if (!serverVerdict && flags.strict) {
       const fallback = localAsGateResult(local, name, kind);
-      if (sarif) {
+      if (sarifFile) {
+        if (!writeSarifFile(sarifFile, [{ ...fallback, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }])) {
+          process.exitCode = EXIT_USAGE;
+          return;
+        }
+        printGateResult(fallback, 'local', flags);
+      } else if (sarif) {
         console.log(JSON.stringify(toSarif([{ ...fallback, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }]), null, 2));
         console.error(`  ${red('✗ Failing closed (--strict): backend unreachable, org policy unverified.')}`);
       } else printGateResult(fallback, 'local', flags);
@@ -219,7 +226,13 @@ export async function cmdGate(rawFlags, positional) {
   const base = serverVerdict || localAsGateResult(shownLocal, name, kind);
   const carried = serverVerdict ? carriedPastMasking(local, sent, { kind, path: relPath }, serverVerdict.findings) : [];
   const result = withKnownReview(mergeSastIntoResult(base, [...carried, ...collectLocalSast({ fullPath: fullTarget, relPath, kind, content, root: fullTarget ? locationBase(path.dirname(fullTarget)) : undefined }), ...fromBundle]), known);
-  if (sarif) console.log(JSON.stringify(toSarif([{ ...result, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }]), null, 2));
+  if (sarifFile) {
+    if (!writeSarifFile(sarifFile, [{ ...result, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }])) {
+      process.exitCode = EXIT_USAGE;
+      return;
+    }
+    printGateResult(result, serverVerdict ? 'server' : 'local', flags);
+  } else if (sarif) console.log(JSON.stringify(toSarif([{ ...result, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }]), null, 2));
   else printGateResult(result, serverVerdict ? 'server' : 'local', flags);
 
   if (result.decision === 'BLOCK') process.exitCode = 1;
@@ -243,19 +256,28 @@ async function cmdGateAll(flags, positional, { apiKey, url }) {
   const artifacts = target.single ? [target.single] : walkArtifacts(root);
 
   if (!artifacts.length) {
+    if (typeof flags.sarif === 'string' && !writeSarifFile(flags.sarif, [])) {
+      process.exitCode = EXIT_USAGE;
+      return;
+    }
     if (flags.json) console.log(JSON.stringify({ scanned: 0, results: [] }, null, 2));
     else console.log(dim(`\n  No AI artifacts found under ${root}. Nothing to gate.\n`));
     return;
   }
 
-  if (!flags.json && !flags.sarif) console.log(bold(cyan('\n  NoFly gate')) + dim(` - batch (${artifacts.length} artifact${artifacts.length > 1 ? 's' : ''} · ${env.environment}${env.ciProvider ? ' · ' + env.ciProvider : ''})`));
+  if (!flags.json && flags.sarif !== true) console.log(bold(cyan('\n  NoFly gate')) + dim(` - batch (${artifacts.length} artifact${artifacts.length > 1 ? 's' : ''} · ${env.environment}${env.ciProvider ? ' · ' + env.ciProvider : ''})`));
 
   const outcome = await gateArtifactList(artifacts, { apiKey, url, env, flags, root });
   const { results, blocked, flagged, suppressed, backendDown, rejected } = outcome;
 
   const strictOutage = strictOutageOf(flags, outcome);
 
-  if (flags.sarif) {
+  if (typeof flags.sarif === 'string') {
+    if (!writeSarifFile(flags.sarif, results)) {
+      process.exitCode = EXIT_USAGE;
+      return;
+    }
+  } else if (flags.sarif) {
     console.log(JSON.stringify(toSarif(results), null, 2));
     process.exitCode = gateExitCode(flags, outcome);
     return;
