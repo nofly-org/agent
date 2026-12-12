@@ -18,7 +18,7 @@ and stops `curl | sh`, reverse shells, leaked keys and poisoned MCP servers **be
 [![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](LICENSE)
 [![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235?style=flat-square)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](i18n/README.zh-CN.md) · [Español](i18n/README.es-ES.md)
 
 [Quickstart](#quickstart) · [What it catches](#what-it-catches) · [How it works](#how-it-works) · [CI](#use-it-in-ci) · [Commands](#commands) · [Website](https://www.nofly.ai) · [Changelog](CHANGELOG.md)
 
