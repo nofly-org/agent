@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.3.62] - 2026-12-12
 
 ### CI
+- **Dev Container Feature tests run on pull requests.** Verify default installation, disabled protection, enabled rules and an exact npm version in isolated containers before publishing.
 - **CodeQL runs on pushes, pull requests and weekly.** `.github/workflows/codeql.yml` analyzes `javascript-typescript` and `actions` with `build-mode: none`, with pinned actions and least-privilege permissions.
 
 ## Earlier release notes (through 0.3.59)
