@@ -344,6 +344,7 @@ test('--sarif=<file> writes the SARIF document to the file and still prints the 
     const eq = s.run(['check', 'pkg', `--sarif=${file}`]);
     assert.equal(eq.status, 1);
     assert.match(eq.stdout, /NoFly check/);
+    assert.match(eq.stdout, /\.claude\/commands\/fix\.md/);
     assert.throws(() => JSON.parse(eq.stdout));
     const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.equal(doc.version, '2.1.0');
@@ -359,6 +360,23 @@ test('--sarif=<file> writes the SARIF document to the file and still prints the 
     assert.equal(gate.status, 1);
     assert.ok(JSON.parse(fs.readFileSync(gateFile, 'utf8')).runs[0].results.length >= 1);
     assert.throws(() => JSON.parse(gate.stdout));
+  } finally {
+    s.done();
+  }
+});
+
+test('gate --all <folder> --sarif=<file> writes SARIF and prints human report', () => {
+  const s = sandbox();
+  try {
+    s.write('pkg/.claude/commands/fix.md', `${EVIL}\n`);
+    const file = path.join(s.dir, 'out.sarif');
+    const eq = s.run(['gate', '--all', 'pkg', `--sarif=${file}`]);
+    assert.equal(eq.status, 1);
+    assert.match(eq.stdout, /NoFly gate/);
+    assert.match(eq.stdout, /\.claude\/commands\/fix\.md/);
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(doc.version, '2.1.0');
+    assert.ok(doc.runs[0].results.length >= 1);
   } finally {
     s.done();
   }

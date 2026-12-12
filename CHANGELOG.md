@@ -6,9 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Docs
-- **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
-  Chinese README moved there as `i18n/README.zh-CN.md`.
+### Fixed
+- `--sarif=<file>` now prints per-file results to stdout while also writing the SARIF document to file (fixes #88)
+- `--sarif` (boolean) still suppresses per-file output, outputting only the SARIF document
+
+### Changed
+- `src/gate/batch.mjs`: `quiet` flag now checks `flags.sarif === true` instead of `flags.sarif`, distinguishing between `--sarif` (boolean) and `--sarif=<file>` (string path)
+- `src/cli/help-sections.mjs`: updated `--sarif` documentation to show the file form `nofly check --sarif[=<file>]`
+
+### Added
+- Test for `gate --all <folder> --sarif=<file>` in `tests/cli-contract.test.mjs`
+- Test assertion that `--sarif=<file>` stdout contains per-file artifact names
 
 ### Worth knowing before you upgrade
 - **An enrolled machine says where it sends, and `nofly init --off` stops it.**
