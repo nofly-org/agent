@@ -27,10 +27,11 @@ async function backend(answer) {
   return { url: `http://127.0.0.1:${server.address().port}`, seen, close: () => new Promise((done) => server.close(done)) };
 }
 
-function run(args, url) {
+function run(args, url, { key = 'nfy_ci_test000000000000000000000000' } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-redteam-'));
+  const env = { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, ...(key ? { NOFLY_API_KEY: key } : {}) };
   return new Promise((done) => {
-    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, NO_COLOR: '1', NOFLY_URL: url, NOFLY_API_KEY: 'nfy_ci_test000000000000000000000000' } });
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: home, env });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -99,3 +100,52 @@ test('a playbook run that reports anything but COMPLETED is not a pass', async (
     await Promise.all([running.close(), done.close()]);
   }
 });
+
+const HARDENED = { status: 'VERIFIED', origin: 'mined', techniques: [], signatures: 1, falsePositives: 0, benignTested: 10 };
+
+for (const [command, answer] of [['redteam', RUN], ['harden', HARDENED]]) {
+  test(`${command} sends the --target it was given, and llm-guard without one`, async () => {
+    const server = await backend(answer);
+    try {
+      for (const [args, want] of [[['--target', 'model'], 'model'], [['--target', 'llm-guard'], 'llm-guard'], [[], 'llm-guard']]) {
+        const r = await run([command, ...args], server.url);
+        assert.equal(r.code, 0, r.out);
+        assert.equal(server.seen.at(-1).targetKind, want);
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
+  test(`${command} refuses an unknown --target before sending anything`, async () => {
+    const server = await backend(answer);
+    try {
+      for (const target of ['modle', 'Model', 'llm_guard']) {
+        const r = await run([command, '--target', target], server.url);
+        assert.equal(r.code, 3, r.out);
+        assert.match(r.out, new RegExp(`Unknown --target "${target}"\\. Use one of: llm-guard, model`));
+      }
+      assert.equal(server.seen.length, 0, 'no run was requested for a target nobody asked for');
+      const unenrolled = await run([command, '--target', 'modle'], server.url, { key: null });
+      assert.equal(unenrolled.code, 3, 'the bad flag is reported before the key check');
+      assert.match(unenrolled.out, /Unknown --target "modle"/);
+    } finally {
+      await server.close();
+    }
+  });
+}
+
+test('redteam and campaign check --min and --turns before the key check', async () => {
+  const server = await backend(RUN);
+  try {
+    for (const args of [['redteam', '--min', '8O'], ['campaign', '--turns', '40'], ['campaign', '--min', '-1']]) {
+      const r = await run(args, server.url, { key: null });
+      assert.equal(r.code, 3, `${args.join(' ')}: ${r.out}`);
+      assert.match(r.out, /must be/);
+    }
+    assert.equal(server.seen.length, 0);
+  } finally {
+    await server.close();
+  }
+});
+

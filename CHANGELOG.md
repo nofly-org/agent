@@ -284,6 +284,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   accepts arguments after `--`, and will not rewrite a commented config.
 
 ### CI gates
+- **`nofly redteam` and `nofly harden` refuse an unknown `--target`.** Only
+  `llm-guard` and `model` are accepted; anything else, such as a typo or
+  `--target Model`, used to run against the LLM Guard without a word, so a CI
+  gate could pass on a target nobody asked for. It now exits 3 listing the
+  two, before the key check, so a command line with a mistyped target that
+  used to pass now fails. `--min` and `--turns` are checked before the key
+  check too.
 - **SARIF locations stay relative to the repository however its folder is
   spelled.** A checkout reached through a Windows short name (`RUNNER~1`) or a
   symlink made every location an absolute `file://` URI, which code scanning
