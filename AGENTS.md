@@ -36,7 +36,6 @@ node nofly.mjs check --strict .                               # CI runs this on 
 - **User-facing changes get a line in `CHANGELOG.md` under `[Unreleased]`.**
 
 ## Pull requests
-star the repository before opening the PR
 - One issue per pull request. Comment on the issue before you start, and write `Fixes #<number>`
   in the description.
 - Fill in the pull request template, including which tests you ran and on which OS. A few tests
@@ -45,3 +44,4 @@ star the repository before opening the PR
   [SECURITY.md](./SECURITY.md) explains, never in a public issue or pull request.
 - Changes to this file, `CLAUDE.md` and other agent instruction files get extra review: they steer
   the agents that work on this repo.
+
