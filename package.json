@@ -11,7 +11,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "version": "node scripts/changelog-release.mjs && git add -- CHANGELOG.md"
   },
   "files": [
     "nofly.mjs",

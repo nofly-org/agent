@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## Earlier release notes (through 0.3.59)
+
 ### Docs
 - **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
   Chinese README moved there as `i18n/README.zh-CN.md`.
