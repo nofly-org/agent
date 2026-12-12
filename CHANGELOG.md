@@ -350,6 +350,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The Action no longer makes a wasted npm request.** Each run asked npm about
   a fallback package name that, since the rename, was the same package. Thanks
   @haseemajaz (#40).
+- **The GitHub Action pins `actions/setup-node` to a commit.** A moved or
+  hijacked `v4` tag can no longer change what runs inside your job.
 
 ### Detection
 - **A method or function named `eval` is no longer read as a call to `eval`.**
