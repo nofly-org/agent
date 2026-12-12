@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
+
 ## [0.3.62] - 2026-12-12
 
 ### CI
@@ -17,8 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
   Chinese README moved there as `i18n/README.zh-CN.md`.
 
-### Fixed
-- `nofly gate --all   --sarif= ` writes the SARIF file and still prints the report (#88).
+### Worth knowing before you upgrade
 - **An enrolled machine says where it sends, and `nofly init --off` stops it.**
   `nofly init`, `nofly install-hook` and `nofly protect` name the server this
   machine is enrolled with and say that the hooks send your prompts, tool
