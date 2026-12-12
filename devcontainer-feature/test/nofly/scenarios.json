@@ -1,0 +1,20 @@
+{
+  "protect-disabled": {
+    "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+    "features": {
+      "nofly": { "protect": false }
+    }
+  },
+  "rules-enabled": {
+    "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+    "features": {
+      "nofly": { "rules": true }
+    }
+  },
+  "pinned-version": {
+    "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+    "features": {
+      "nofly": { "version": "0.3.62" }
+    }
+  }
+}

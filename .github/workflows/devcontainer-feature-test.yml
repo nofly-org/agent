@@ -1,0 +1,44 @@
+name: Test Dev Container Feature
+
+on:
+  pull_request:
+    paths:
+      - "devcontainer-feature/**"
+      - ".github/workflows/devcontainer-feature-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Dev Container Feature tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+
+      - name: Install Dev Container CLI
+        run: |
+          npm install --global @devcontainers/cli@0.91.0
+          devcontainer --version
+
+      - name: Verify Docker
+        run: docker version
+
+      - name: Test feature and report duration
+        shell: bash
+        run: |
+          SECONDS=0
+          status=0
+          # The CLI defaults to ubuntu:focal, which has no Node for the default test.
+          devcontainer features test -p devcontainer-feature --base-image mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm || status=$?
+          duration=$SECONDS
+          printf 'Dev Container Feature tests: %s seconds (exit status %s).\n' "$duration" "$status" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
