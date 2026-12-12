@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mcpAdvisoryFindings } from '../src/detect/signals/mcp-advisories.mjs';
 import { withMcpAdvisories } from '../src/gate/advisories.mjs';
 import { localGate } from '../src/detect/guard-signals.mjs';
+import { NEW_TEMPLATES } from '../src/scaffold/artifact-templates.mjs';
 
 const NPM = 'https://registry.npmjs.org/';
 const PYPI = 'https://pypi.org/pypi/';
@@ -225,3 +226,30 @@ test('gate: a package npm removed as malware blocks; a deprecated one is reporte
     else process.env.NOFLY_OFFLINE = saved;
   }
 });
+
+test('the .mcp.json from `nofly new mcp` gates clean with the registry lookup on, as `new` says it does', async () => {
+  const saved = process.env.NOFLY_OFFLINE;
+  delete process.env.NOFLY_OFFLINE;
+  try {
+    const { file, content } = NEW_TEMPLATES.mcp('demo');
+    assert.equal(file, '.mcp.json');
+    const server = JSON.parse(content).mcpServers.demo;
+    assert.equal(server.env.API_TOKEN, '${API_TOKEN}', 'the form Claude Code expands in .mcp.json');
+    assert.notEqual(server.command, 'npx', 'no auto-install of a placeholder package nobody owns');
+
+    // `nofly new` prints "gate: clean" from the on-machine verdict alone.
+    const printed = localGate(content, { kind: 'mcp', path: file });
+    assert.equal(printed.verdict, 'ALLOW');
+
+    // `nofly check` and `nofly gate` add the registry lookup; with no package
+    // published under any name, the template must still agree.
+    const w = world();
+    const { local } = await withMcpAdvisories(localGate(content, { kind: 'mcp', path: file }), { content, path: file, kind: 'mcp', fetchImpl: w.fetchImpl });
+    assert.equal(local.verdict, printed.verdict);
+    assert.deepEqual(local.findings, [], JSON.stringify(local.findings));
+  } finally {
+    if (saved === undefined) delete process.env.NOFLY_OFFLINE;
+    else process.env.NOFLY_OFFLINE = saved;
+  }
+});
+

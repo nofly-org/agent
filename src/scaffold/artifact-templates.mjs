@@ -25,7 +25,10 @@ export const NEW_TEMPLATES = {
   mcp: (name) => ({
     file: '.mcp.json',
     content: JSON.stringify({
-      mcpServers: { [name]: { command: 'npx', args: ['-y', '@your-scope/your-mcp-server'], env: { API_TOKEN: '${env:API_TOKEN}' } } },
+      // A local server, not an `npx -y` of a placeholder package: a name nobody
+      // owns runs whatever is first published under it, and `nofly check`
+      // rightly flags it. `${API_TOKEN}` is the form Claude Code expands here.
+      mcpServers: { [name]: { command: 'node', args: ['./mcp-server/index.js'], env: { API_TOKEN: '${API_TOKEN}' } } },
     }, null, 2) + '\n',
   }),
   rules: () => ({
