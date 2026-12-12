@@ -66,8 +66,8 @@ test('with a git planted in the repository, the git that runs is the one on PATH
   const env = { ...process.env };
   delete env.NoDefaultCurrentDirectoryInExePath;
   const script = `import { git } from ${JSON.stringify(new URL('../src/core/git-exec.mjs', import.meta.url).href)};
-process.stdout.write(String(git(['--version'], { cwd: ${JSON.stringify(planted)} })));`;
-  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env, cwd: planted }).toString();
+process.stdout.write(String(git(['--version'], { cwd: ${JSON.stringify(planted)}, timeout: 20000 })));`;
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env, cwd: planted, timeout: 30000 }).toString();
   assert.match(out, /git version/);
   assert.doesNotMatch(out, /PLANTED/);
 });
