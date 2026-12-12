@@ -18,7 +18,7 @@ function planAdvice(r, { maxControls = 5 } = {}) {
   const lines = [
     `[NoFly] This plan opens ${r.paths.length} attack path${r.paths.length === 1 ? '' : 's'}. Build the guarded version now - it is far cheaper than retrofitting it:`,
   ];
-  for (const p of worst) lines.push(`- ${p.severity}: ${CAP_LABEL[p.source]} reaches ${CAP_LABEL[p.sink]}. ${p.story}`);
+  for (const p of worst) lines.push(`- ${p.severity}: Text from ${CAP_LABEL[p.source]} can reach ${CAP_LABEL[p.sink]}. ${p.story}`);
   lines.push('Satisfy these as you implement:');
   for (const c of r.controls.slice(0, maxControls)) lines.push(`- ${c.text}`);
   lines.push('If the plan does not actually involve one of these, say so and continue - this reads your plan text, not your intent.');

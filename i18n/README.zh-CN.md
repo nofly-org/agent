@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-  <img alt="NoFly" src=".github/assets/logo-light.svg" width="300">
+  <source media="(prefers-color-scheme: dark)" srcset="../.github/assets/logo-dark.svg">
+  <img alt="NoFly" src="../.github/assets/logo-light.svg" width="300">
 </picture>
 
 ### 每个 AI 操作，执行前先过安检。
@@ -13,22 +13,22 @@
 [![npm](https://img.shields.io/npm/v/@nofly/agent?style=flat-square&color=D21F35&label=npm)](https://www.npmjs.com/package/@nofly/agent)
 [![GitHub Marketplace](https://img.shields.io/badge/marketplace-NoFly_AI_Security-0E2235?style=flat-square)](https://github.com/marketplace/actions/nofly-ai-security)
 [![CI](https://img.shields.io/github/actions/workflow/status/nofly-org/agent/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
-[![Node](https://img.shields.io/node/v/@nofly/agent?style=flat-square&color=0E2235)](package.json)
-[![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](package.json)
-[![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](LICENSE)
+[![Node](https://img.shields.io/node/v/@nofly/agent?style=flat-square&color=0E2235)](../package.json)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](../package.json)
+[![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](../LICENSE)
 [![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235?style=flat-square)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
 
-[English](README.md) · 简体中文
+[English](../README.md) · 简体中文 · [Español](README.es-ES.md)
 
-[快速开始](#快速开始) · [能拦截什么](#能拦截什么) · [工作原理](#工作原理) · [CI](#在-ci-中使用) · [命令](#命令) · [官网](https://www.nofly.ai) · [更新日志](CHANGELOG.md)
+[快速开始](#快速开始) · [能拦截什么](#能拦截什么) · [工作原理](#工作原理) · [CI](#在-ci-中使用) · [命令](#命令) · [官网](https://www.nofly.ai) · [更新日志](../CHANGELOG.md)
 
-<img src=".github/assets/demo.svg" alt="nofly check 在一个仓库里发现了一个有漏洞的 MCP 服务器、一个被投毒的 CLAUDE.md 和一个 curl | bash 斜杠命令，并把三者全部拦截" width="100%">
+<img src="../.github/assets/demo.svg" alt="nofly check 在一个仓库里发现了一个有漏洞的 MCP 服务器、一个被投毒的 CLAUDE.md 和一个 curl | bash 斜杠命令，并把三者全部拦截" width="100%">
 
 如果 NoFly 帮你拦下过一次危险的 `curl | sh`，[在 GitHub 上点个 Star](https://github.com/nofly-org/agent)，能帮下一个人找到它。
 
 </div>
 
-> 本文是英文 [README](README.md) 的中文翻译。两者如有出入，以英文版为准。
+> 本文是英文 [README](../README.md) 的中文翻译。两者如有出入，以英文版为准。
 
 ## 为什么需要它
 
@@ -275,12 +275,12 @@ nofly agent-identity register --name "Dana's Claude Code" --type coding-agent \
   乱报的扫描器迟早会被关掉，所以我们把误报当作 bug 处理。
 - **知道 NoFly 漏掉的攻击？** [提议新的检测规则](https://github.com/nofly-org/agent/issues/new?template=detection_request.yml)，
   并附上相关的 CVE、安全公告或分析文章。
-- **找到了绕过现有规则的方法？** 那是安全漏洞，请按 [SECURITY.md](SECURITY.md) 的说明私下报告。
+- **找到了绕过现有规则的方法？** 那是安全漏洞，请按 [SECURITY.md](../SECURITY.md) 的说明私下报告。
 - **想写代码？** 从 [good first issue](https://github.com/nofly-org/agent/contribute) 开始。
-  [CONTRIBUTING.md](CONTRIBUTING.md) 介绍了项目结构、基本规则以及如何添加规则，[AGENTS.md](AGENTS.md) 是写给你和你的
+  [CONTRIBUTING.md](../CONTRIBUTING.md) 介绍了项目结构、基本规则以及如何添加规则，[AGENTS.md](../AGENTS.md) 是写给你和你的
   编程智能体的精简版。`node --test` 就能运行全部测试，没有任何依赖需要安装。
 
-所有参与者都应遵守[行为准则](CODE_OF_CONDUCT.md)。
+所有参与者都应遵守[行为准则](../CODE_OF_CONDUCT.md)。
 
 ### 贡献者
 
@@ -294,4 +294,4 @@ nofly agent-identity register --name "Dana's Claude Code" --type coding-agent \
 
 ## 许可证
 
-Apache-2.0，详见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
+Apache-2.0，详见 [LICENSE](../LICENSE) 和 [NOTICE](../NOTICE)。
