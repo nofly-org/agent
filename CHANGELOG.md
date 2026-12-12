@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### CI
+- **CodeQL runs on pushes, pull requests and weekly.** `.github/workflows/codeql.yml` analyzes `javascript-typescript` and `actions` with `build-mode: none`, with pinned actions and least-privilege permissions.
+
 ### Docs
 - **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
   Chinese README moved there as `i18n/README.zh-CN.md`.
