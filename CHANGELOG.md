@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
+
 ## [0.3.62] - 2026-12-12
 
 ### CI

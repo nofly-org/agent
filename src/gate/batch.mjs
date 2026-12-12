@@ -189,7 +189,7 @@ function resolvePolicy(flags, root, trusted) {
 }
 
 export async function gateArtifactList(artifacts, { apiKey, url, env, flags, root, trusted, acceptLines = false }) {
-  const quiet = flags.json || flags.sarif;
+  const quiet = flags.json || flags.sarif === true;
   const workingRoot = root || process.cwd();
   const suppression = resolveSuppression(flags, workingRoot, trusted);
   const policy = resolvePolicy(flags, workingRoot, trusted);
