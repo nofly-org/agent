@@ -68,3 +68,42 @@ jobs:
 
       - name: Check this repo's agent files
         run: node nofly.mjs check --strict .
+
+  action:
+    name: NoFly GitHub Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Gate this repo with the action
+        id: clean
+        uses: ./
+        with:
+          args: check --strict .
+
+      - name: Plant an MCP server mounted at the filesystem root
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/planted"
+          printf '%s\n' '{"mcpServers":{"fs":{"command":"npx","args":["-y","@modelcontextprotocol/server-filesystem","/"]}}}' > "$RUNNER_TEMP/planted/.mcp.json"
+
+      - name: Gate the planted config with the action
+        id: planted
+        continue-on-error: true
+        uses: ./
+        with:
+          args: check --strict .
+          working-directory: ${{ runner.temp }}/planted
+
+      - name: The action passes a clean repo and fails a blocked one
+        shell: bash
+        env:
+          CLEAN_EXIT: ${{ steps.clean.outputs.exit-code }}
+          PLANTED_OUTCOME: ${{ steps.planted.outcome }}
+          PLANTED_EXIT: ${{ steps.planted.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$CLEAN_EXIT" = 0
+          test "$PLANTED_OUTCOME" = failure
+          test "$PLANTED_EXIT" = 1
