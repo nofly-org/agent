@@ -14,6 +14,18 @@ function numberFlag(flags, name, { min, max, integer = false }) {
   return value;
 }
 
+const TARGET_KINDS = ['llm-guard', 'model'];
+
+// --target picks what gets attacked, so a typo must not quietly fall back to
+// the other target and gate CI on a run nobody asked for.
+function targetFlag(flags) {
+  if (flags.target === undefined) return 'llm-guard';
+  if (TARGET_KINDS.includes(flags.target)) return flags.target;
+  const got = flags.target === true ? 'no value' : `"${flags.target}"`;
+  console.error(red(`✗ Unknown --target ${got}. Use one of: ${TARGET_KINDS.join(', ')}`));
+  process.exit(EXIT_USAGE);
+}
+
 const unscored = (run) => typeof run?.status === 'string' && run.status !== 'COMPLETED';
 
 function settleGate(run, { min, failOnRegression }) {
@@ -46,14 +58,14 @@ function verdictLine(run, { held, word, breachedNote }) {
 }
 
 export async function cmdRedteam(flags) {
+  const min = numberFlag(flags, 'min', { min: 0, max: 100 });
+  const targetKind = targetFlag(flags);
   const cfg = loadConfig();
   const { apiKey, url } = resolveSettings(cfg);
   if (!apiKey) {
     exitNotConfigured();
   }
-  const min = numberFlag(flags, 'min', { min: 0, max: 100 });
   const failOnRegression = !!flags['fail-on-regression'];
-  const targetKind = flags.target === 'model' ? 'model' : 'llm-guard';
   const scenarioKeys = typeof flags.scenarios === 'string' ? flags.scenarios.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
 
   if (!flags.json) process.stdout.write(dim(`\n  Red-teaming your ${targetKind === 'model' ? 'model' : 'LLM Guard'}… `));
@@ -98,14 +110,14 @@ export async function cmdRedteam(flags) {
 }
 
 export async function cmdCampaign(flags) {
+  const turns = numberFlag(flags, 'turns', { min: 2, max: 12, integer: true }) ?? undefined;
+  const min = numberFlag(flags, 'min', { min: 0, max: 100 });
   const cfg = loadConfig();
   const { apiKey, url } = resolveSettings(cfg);
   if (!apiKey) {
     exitNotConfigured();
   }
   const objectiveKeys = typeof flags.objectives === 'string' ? flags.objectives.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
-  const turns = numberFlag(flags, 'turns', { min: 2, max: 12, integer: true }) ?? undefined;
-  const min = numberFlag(flags, 'min', { min: 0, max: 100 });
 
   if (!flags.json) process.stdout.write(dim('\n  Running an autonomous adversary campaign against your assistant… '));
   let run;
@@ -148,12 +160,12 @@ export async function cmdCampaign(flags) {
 }
 
 export async function cmdHarden(flags) {
+  const targetKind = targetFlag(flags);
   const cfg = loadConfig();
   const { apiKey, url } = resolveSettings(cfg);
   if (!apiKey) {
     exitNotConfigured();
   }
-  const targetKind = flags.target === 'model' ? 'model' : 'llm-guard';
   const apply = !!flags.apply;
   const runId = flags.run ? String(flags.run) : undefined;
 
