@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.62] - 2026-12-12
+
+### CI
+- **CodeQL runs on pushes, pull requests and weekly.** `.github/workflows/codeql.yml` analyzes `javascript-typescript` and `actions` with `build-mode: none`, with pinned actions and least-privilege permissions.
+
+## Earlier release notes (through 0.3.59)
+
 ### Docs
 - **The README in Spanish.** Translations now live in `i18n/`: `i18n/README.es-ES.md` is new, and the
   Chinese README moved there as `i18n/README.zh-CN.md`.
@@ -346,6 +353,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The Action no longer makes a wasted npm request.** Each run asked npm about
   a fallback package name that, since the rename, was the same package. Thanks
   @haseemajaz (#40).
+- **The GitHub Action pins `actions/setup-node` to a commit.** A moved or
+  hijacked `v4` tag can no longer change what runs inside your job.
 
 ### Detection
 - **A method or function named `eval` is no longer read as a call to `eval`.**

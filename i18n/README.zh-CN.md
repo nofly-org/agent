@@ -17,6 +17,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](../package.json)
 [![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](../LICENSE)
 [![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235?style=flat-square)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nofly-org/agent/badge)](https://scorecard.dev/viewer/?uri=github.com/nofly-org/agent)
 
 [English](../README.md) · 简体中文 · [Español](README.es-ES.md)
 
@@ -165,7 +166,8 @@ jobs:
 
 把它设为**必需的状态检查**（required status check），它就成了 GitHub.com 因为没有服务端钩子而缺少的那道管控。
 `nofly pr --init` 会生成一个工作流，发布在改动行上带行内注释的 Check Run；`--sarif` 输出 SARIF 2.1.0，可用于 GitHub 和
-GitLab 的代码扫描。在自建 Git 和 GitHub Enterprise 上，`nofly install-precommit --pre-receive` 会直接在服务器端拒绝推送。
+GitLab 的代码扫描，默认写入标准输出；`--sarif=<file>`（或 `--sarif <file>.sarif`）改为写入文件，同时仍会输出供人阅读的报告。
+在自建 Git 和 GitHub Enterprise 上，`nofly install-precommit --pre-receive` 会直接在服务器端拒绝推送。
 更喜欢直接用 npm？在任何任务里运行 `npx @nofly/agent check --strict`，效果相同。
 
 你的仓库也用 NoFly 把关？在它的 README 里亮出来：

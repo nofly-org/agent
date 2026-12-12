@@ -17,6 +17,7 @@ y detiene `curl | sh`, reverse shells, claves filtradas y servidores MCP envenen
 [![Dependencies](https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square)](../package.json)
 [![License](https://img.shields.io/badge/license-Apache--2.0-0E2235?style=flat-square)](../LICENSE)
 [![AI config checked by NoFly](https://img.shields.io/badge/AI_config-checked_by_NoFly-0E2235?style=flat-square)](https://github.com/nofly-org/agent/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/nofly-org/agent/badge)](https://scorecard.dev/viewer/?uri=github.com/nofly-org/agent)
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · Español
 
@@ -174,7 +175,8 @@ jobs:
 
 Hazlo un **status check obligatorio** y se convierte en el control para el que GitHub.com no tiene hook del lado del
 servidor. `nofly pr --init` escribe un workflow que publica un Check Run con anotaciones en las líneas cambiadas;
-`--sarif` emite SARIF 2.1.0 para el code scanning de GitHub y GitLab. En Git autoalojado y GitHub Enterprise,
+`--sarif` emite SARIF 2.1.0 por la salida estándar para el análisis de código de GitHub y GitLab;
+`--sarif=<file>` (o `--sarif <file>.sarif`) lo escribe en un archivo y sigue mostrando el informe legible. En Git autoalojado y GitHub Enterprise,
 `nofly install-precommit --pre-receive` rechaza el push en el propio servidor. ¿Prefieres npm a secas?
 `npx @nofly/agent check --strict` en cualquier job hace lo mismo.
 
