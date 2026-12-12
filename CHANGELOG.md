@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.62] - 2026-12-12
+
 ### CI
 - **CodeQL runs on pushes, pull requests and weekly.** `.github/workflows/codeql.yml` analyzes `javascript-typescript` and `actions` with `build-mode: none`, with pinned actions and least-privilege permissions.
 
