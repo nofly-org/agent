@@ -131,7 +131,7 @@ const CHECK = () => `${bold('CHECK')}  ${dim('- the one command a developer runs
     ${dim('nofly check --rev <sha>')} a commit, read straight from git  ${dim('(--base-rev <sha>: only what changed since)')}
     ${dim('nofly check --fix')}      gate, then remediate what isn't clean, in place
     ${dim('nofly check --json')}     machine-readable - what an IDE extension calls
-    ${dim('nofly check --sarif =<file>')}    SARIF 2.1.0 - upload for native GitHub/GitLab PR annotations (also prints human report)
+    ${dim('nofly check --sarif=<file>')}    SARIF 2.1.0 - upload for native GitHub/GitLab PR annotations (also prints human report)
   Exit 0 = clean, 1 = blocked, 2 = flagged with --strict.
 `;
 
