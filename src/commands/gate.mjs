@@ -17,6 +17,7 @@ import { askKnownReview, hashOnly, withKnownReview } from '../gate/known.mjs';
 import { maskSecrets } from '../detect/secret-mask.mjs';
 import { listZipEntries, normalizeZipName, readZipText } from '../core/zip-lite.mjs';
 import { readFailure, readRegularBuffer } from '../core/safe-read.mjs';
+import { readStdin } from '../cli/read-input.mjs';
 
 const GATE_USAGE = 'nofly gate <file> [--kind mcp|skill|command|subagent|hook|rules|agent-card|memory|plugin|tool-manifest|extension|workflow|guardrail|framework] [--name x] [--strict] [--json]';
 
@@ -91,7 +92,7 @@ function readBundle(buf, bundleRel) {
 
 function readGateTarget(flags, positional) {
   if (flags.stdin) {
-    return { content: fs.readFileSync(0, 'utf8'), relPath: flags.path || null, fullTarget: null };
+    return { content: readStdin(), relPath: flags.path || null, fullTarget: null };
   }
 
   const file = positional[0];

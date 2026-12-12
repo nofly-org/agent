@@ -1,6 +1,16 @@
+import fs from 'node:fs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { readFailure, readRegularText } from '../core/safe-read.mjs';
 import { red } from '../core/terminal.mjs';
+
+export function readStdin() {
+  const text = fs.readFileSync(0, 'utf8');
+  if (!text.trim()) {
+    console.error(`${red('✗')} nothing was read from stdin.`);
+    return process.exit(EXIT_USAGE);
+  }
+  return text;
+}
 
 export function readInputFile(file, shown = file, maxBytes = undefined) {
   try {
