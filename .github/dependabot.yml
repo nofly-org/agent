@@ -1,6 +1,5 @@
 # Keeps the GitHub Actions used here (the workflows and the root action.yml) on
-# current releases, in one grouped pull request a month. NoFly has no runtime
-# dependencies, so Actions are the only thing to watch.
+# current releases, in one grouped pull request a month.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,3 +9,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /fuzz
+    schedule:
+      interval: monthly
