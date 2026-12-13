@@ -22,6 +22,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `--dangerously-skip-permissions` or `--yolo`, fetch instructions from a URL and follow them, put data into an
   image URL, install packages from an unknown registry, or run `$ARGUMENTS` as a shell command are flagged. A
   subagent with `permissionMode: bypassPermissions` is HIGH.
+- **MCP servers and model-loading code are found by their content.** `check` reads Python and JS/TS files that
+  are MCP servers and flags tool descriptions that tell the model to read credentials, change how it calls
+  another tool or keep steps from the user, or that hide text in invisible characters. Python that downloads a
+  file and opens it with pickle, `torch.load` without `weights_only`, `np.load(allow_pickle=True)` or
+  `trust_remote_code=True` is HIGH. These files are graded on the machine by those rules only, and are never sent
+  to a NoFly server.
 
 ### Changed
 - **MCP servers launched from unknown hosts are HIGH.** A server run from a git branch or download URL on a host
