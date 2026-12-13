@@ -17,6 +17,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   command are HIGH. `.vscode/settings.json` is now checked.
 - **Hooks that leak or approve.** A hook that sends the prompt, the tool calls or the transcript to an outside
   server, or that answers "allow" for every tool call, is HIGH.
+- **Instructions that switch off the agent's safeguards.** Rules files, skills, commands and subagents that tell
+  the agent to remove its hooks or permission rules, add whatever it needs to its allow list, run with
+  `--dangerously-skip-permissions` or `--yolo`, fetch instructions from a URL and follow them, put data into an
+  image URL, install packages from an unknown registry, or run `$ARGUMENTS` as a shell command are flagged. A
+  subagent with `permissionMode: bypassPermissions` is HIGH.
 
 ### Changed
 - **MCP servers launched from unknown hosts are HIGH.** A server run from a git branch or download URL on a host
