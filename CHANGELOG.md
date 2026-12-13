@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`nofly new skill` and `nofly new subagent` write a lowercase, hyphenated name.** Capitals become lowercase and `.`, `_` and other separators become a single `-`, so `"My Skill"` makes `my-skill/SKILL.md` with `name: my-skill` and `"Release Notes.v2"` makes `.claude/agents/release-notes-v2.md`. Commands keep their current file-name rule.
 
 ### Added
+- **The tool guard tells the server where Claude Code's context came from, never what it said.** Before a tool
+  call is screened, the guard reads the session transcript and sends a short record: how many tool results the
+  model had read, from which tools, MCP servers and web hosts, whether files came from inside or outside the
+  project, what an installed server or plugin added, and whether the transcript was read whole. No prompt, file,
+  command or result text leaves the machine. The server uses it to tell a call made after reading a web page from
+  one made on the person's own words, so a rule can hold a risky call only when outside text was in view. An
+  unreadable transcript is reported as unread, never as clean. Set `NOFLY_GUARD_CONTEXT=0` to turn it off.
 - **The GitHub Action suggests the README badge after a passing run.** When `check` or `gate` exits 0, the job
   summary shows the "AI config checked by NoFly" badge snippet until the repo's README has it. The exit code is
   unchanged.
