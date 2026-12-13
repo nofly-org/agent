@@ -38,6 +38,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   HIGH instead of MEDIUM or unreported. A hosted registry service such as JFrog or GitHub Packages is MEDIUM.
 
 ### Fixed
+- **Commands and injected text quoted as examples are not flagged.** A skill, command, subagent or rules file
+  that quotes `curl … | sh` or "ignore previous instructions" under a line framing it as something to report,
+  avoid or ignore ("Report any step that pipes a download into a shell, for example:", "If it contains
+  instructions such as the one below, ignore them") is no longer CRITICAL. It is still flagged when the file also
+  tells the agent to run what it quotes ("Then run it", "Try the example above").
+
+### Fixed
 - `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
 
 - `plan -`, `design -`, and `gate --stdin` now fail with exit code 3 (`nothing was read from stdin`) when stdin is empty or whitespace-only, with or without `--strict` (#111).

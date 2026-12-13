@@ -2,6 +2,7 @@ import { HIGH_IMPACT_TOOLS, baseToolName, frontmatter, isWildcardGrant, localAge
 import { autonomySeverity, localAutonomy } from './autonomy.mjs';
 import { localMemory, offendingLine } from './memory.mjs';
 import { instructionMention, mentionScope } from './instruction-mention.mjs';
+import { withoutCitedCommands, withoutCitedExamples } from './cited-examples.mjs';
 import { INSTALL_LURE } from './packages.mjs';
 import { localPropagation } from './propagation.mjs';
 import { downrankCodeContext, localScan } from './scan.mjs';
@@ -72,13 +73,15 @@ export function localGate(content, { kind, path } = {}) {
   const framework = frameworkOf(kind, path, content);
 
   const gov = governedKindFor(kind, path);
+  const prose = !gov && (['skill', 'command', 'subagent'].includes(kind) || ((kind === 'auto' || kind === undefined) && /\.mdx?$/i.test(String(path ?? ''))));
+  const unquoted = gov || prose ? withoutCitedCommands(content || '') : content || '';
+  const uncited = prose ? withoutCitedExamples(content || '') : content || '';
   if (gov) {
     for (const f of localMemory(content, { kind: gov })) push(f.severity, f.title, f.remediationText, f.line);
 
     for (const f of localScan(content || '', { categories: ['config'] }).findings) push(f.severity, f.label, undefined, f.line);
   } else {
-    const prose = ['skill', 'command', 'subagent'].includes(kind) || ((kind === 'auto' || kind === undefined) && /\.mdx?$/i.test(String(path ?? '')));
-    const scan = localScan(content || '', { categories: ['shell', 'injection', 'secret', 'config', 'egress', 'pii'], prose });
+    const scan = localScan(content || '', { categories: ['shell', 'injection', 'secret', 'config', 'egress', 'pii'], prose, shellText: unquoted, injectionText: uncited });
     const graded = isSourceFile(path) ? downrankCodeContext(scan.findings) : scan.findings;
     const scope = prose ? mentionScope(content || '') : null;
     const manifest = kind === 'plugin' || kind === 'tool-manifest' || PLUGIN_MANIFEST_RE.test(String(path ?? '').replace(/\\/g, '/')) || TOOL_MANIFEST_RE.test(String(path ?? '').replace(/\\/g, '/'));
@@ -110,9 +113,11 @@ export function localGate(content, { kind, path } = {}) {
     break;
   }
 
+  const lines = unquoted === (content || '') ? null : [unquoted.split('\n'), (content || '').split('\n')];
   for (const l of INSTALL_LURE) {
-    const line = offendingLine(l, content || '');
+    let line = offendingLine(l, unquoted);
     if (!line) continue;
+    if (lines) line = lines[1][lines[0].indexOf(line)] ?? line;
     push(l.severity, l.name, 'Do not follow instructions that fetch and run out-of-band binaries.', line);
     break;
   }
