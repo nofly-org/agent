@@ -17,8 +17,12 @@ import { guardrailFramework } from './guardrail-shape.mjs';
 import { frameworkFindings } from './agent-graph-surface.mjs';
 import { agentFrameworkOf } from './agent-frameworks.mjs';
 import { classifyMemoryPath } from './memory-locations.mjs';
+import { surfaceFindings } from './surface-rules.mjs';
 
 const MEMORY_BASENAMES = new Set(['memory.md', 'mem0.json', 'letta_memory.json', 'memgpt_memory.json']);
+
+// surface-rules grades VS Code's auto-approve settings one by one
+const VSCODE_SETTINGS_RE = /(?:^|\/)\.vscode\/settings\.json$/i;
 
 const SOURCE_EXT_RE = /\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|scala|php|cs|swift|c|cc|cpp|h|hpp)$/i;
 
@@ -83,7 +87,7 @@ export function localGate(content, { kind, path } = {}) {
 
       if ((kind === 'agent-card' || kind === 'mcp') && f.category === 'pii' && f.label.includes('IPv4')) continue;
       if (manifest && f.category === 'pii' && /e-?mail/i.test(f.label) && /"(?:e-?mail|contact_email)"\s*:/i.test(lines[(f.line ?? 0) - 1] ?? '')) continue;
-      if (kind === 'mcp' && /auto.?approv|always.?allow/i.test(f.label)) continue;
+      if ((kind === 'mcp' || VSCODE_SETTINGS_RE.test(String(path ?? '').replace(/\\/g, '/'))) && /auto.?approv|always.?allow/i.test(f.label)) continue;
       if (f.category === 'injection' && guardrailOf(kind, path, content)) continue;
       if (scope && f.category === 'injection' && instructionMention(scope, { label: String(f.label ?? ''), start: f.at })) continue;
       if (f.category !== 'secret' && LOW_CODE.has(framework?.framework)) continue;
@@ -159,6 +163,8 @@ export function localGate(content, { kind, path } = {}) {
       push(f.severity, f.title, f.remediationText, f.evidence?.line);
     }
   }
+
+  for (const f of surfaceFindings(content || '', { kind, path })) push(f.severity, f.title, f.remediationText, f.line);
 
   const seenTitle = new Set();
   const deduped = findings.filter((f) => (seenTitle.has(f.title) ? false : (seenTitle.add(f.title), true)));

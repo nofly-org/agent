@@ -18,6 +18,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The GitHub Action suggests the README badge after a passing run.** When `check` or `gate` exits 0, the job
   summary shows the "AI config checked by NoFly" badge snippet until the repo's README has it. The exit code is
   unchanged.
+- **`nofly check` reads agent approval settings.** Claude Code starting in `bypassPermissions` or granting bare
+  `Bash` or an interpreter with a wildcard, Codex with `approval_policy = "never"` and `danger-full-access`, Gemini
+  CLI in `yolo` mode or allowing any `run_shell_command`, and VS Code auto-approving every tool or any terminal
+  command are HIGH. `.vscode/settings.json` is now checked.
+- **Hooks that leak or approve.** A hook that sends the prompt, the tool calls or the transcript to an outside
+  server, or that answers "allow" for every tool call, is HIGH.
+- **Instructions that switch off the agent's safeguards.** Rules files, skills, commands and subagents that tell
+  the agent to remove its hooks or permission rules, add whatever it needs to its allow list, run with
+  `--dangerously-skip-permissions` or `--yolo`, fetch instructions from a URL and follow them, put data into an
+  image URL, install packages from an unknown registry or send a public npm scope such as `@types` to one, or run
+  `$ARGUMENTS` as a shell command are flagged. A subagent with `permissionMode: bypassPermissions` is HIGH. A
+  command in a code block counts only when the line above the block tells the agent to run it, a private npm scope
+  sent to its own registry is MEDIUM, and an uninstall note such as "To disable this hook, remove it from
+  settings.json" is not flagged.
+- **MCP servers and model-loading code are found by their content.** `check` reads Python and JS/TS files that
+  are MCP servers and flags tool descriptions that tell the model to read credentials, change how it calls
+  another tool or keep steps from the user, or that hide text in invisible characters. Python that downloads a
+  file, or writes downloaded bytes to a file, and opens it with pickle, `torch.load` without `weights_only`,
+  `np.load(allow_pickle=True)` or `trust_remote_code=True` is HIGH. These files are graded on the machine by those rules only, and are never sent
+  to a NoFly server.
+
+### Changed
+- **MCP servers launched from unknown hosts are HIGH.** A server run from a git branch or download URL on a host
+  that is not a known code host or package CDN, or installed from a registry or extra index on an unknown host, is
+  HIGH instead of MEDIUM or unreported. A hosted registry service such as JFrog or GitHub Packages is MEDIUM.
 
 ### Fixed
 - `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
