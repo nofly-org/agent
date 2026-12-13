@@ -19,6 +19,7 @@ export const ARTIFACT_MATCHERS = [
   { kind: 'hook', re: /(^|\/)\.cursor\/hooks\.json$/i },
   { kind: 'hook', re: /(^|\/)(\.windsurf|\.codeium\/windsurf)\/hooks\.json$/i },
   { kind: 'hook', re: /(^|\/)\.gemini\/settings\.json$/i },
+  { kind: 'hook', re: /(^|\/)\.vscode\/settings\.json$/i },
   { kind: 'hook', re: /(^|\/)\.cline\/hooks\.json$/i },
   { kind: 'hook', re: /(^|\/)\.codex\/hooks\.json$/i },
   { kind: 'hook', re: /(^|\/)(\.github|\.copilot)\/hooks\/[^/]+\.json$/i },

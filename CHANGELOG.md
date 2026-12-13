@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The GitHub Action suggests the README badge after a passing run.** When `check` or `gate` exits 0, the job
   summary shows the "AI config checked by NoFly" badge snippet until the repo's README has it. The exit code is
   unchanged.
+- **`nofly check` reads agent approval settings.** Claude Code starting in `bypassPermissions` or granting bare
+  `Bash` or an interpreter with a wildcard, Codex with `approval_policy = "never"` and `danger-full-access`, Gemini
+  CLI in `yolo` mode or allowing any `run_shell_command`, and VS Code auto-approving every tool or any terminal
+  command are HIGH. `.vscode/settings.json` is now checked.
 
 ### Changed
 - **MCP servers launched from unknown hosts are HIGH.** A server run from a git branch or download URL on a host
