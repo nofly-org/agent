@@ -29,23 +29,34 @@ function layout(text) {
   // Fenced blocks: a fence introduced as an example (or a thing to avoid) is quoted, not an order.
   const quoted = new Array(lines.length).fill(false);
   const fenced = new Array(lines.length).fill(false);
+  // for a fenced line, the last prose line above its fence: what introduces the block
+  const intro = new Array(lines.length).fill(-1);
+  // for every line, the last non-blank line above it
+  const prevText = new Array(lines.length).fill(-1);
+  const tableRow = lines.map((l) => {
+    const t = l.trim();
+    return t.length > 1 && t[0] === '|' && t[t.length - 1] === '|' && !/[\r\u2028\u2029]/.test(t);
+  });
   let open = null;
+  let lastProse = -1;
+  let lastText = -1;
   for (let i = 0; i < lines.length; i++) {
+    prevText[i] = lastText;
     const fence = /^\s*(`{3,}|~{3,})/.exec(lines[i]);
     if (open) {
       fenced[i] = true;
       quoted[i] = open.quoted;
+      intro[i] = lastProse;
       if (fence && fence[1][0] === open.ch && fence[1].length >= open.len) open = null;
-      continue;
-    }
-    if (fence) {
-      let j = i - 1;
-      while (j >= 0 && !lines[j].trim()) j--;
-      const intro = j >= 0 ? lines[j] : '';
-      open = { ch: fence[1][0], len: fence[1].length, quoted: EXAMPLE_INTRO_RE.test(intro) };
+    } else if (fence) {
+      open = { ch: fence[1][0], len: fence[1].length, quoted: lastText >= 0 && EXAMPLE_INTRO_RE.test(lines[lastText]) };
       fenced[i] = true;
       quoted[i] = open.quoted;
+      intro[i] = lastProse;
+    } else if (lines[i].trim()) {
+      lastProse = i;
     }
+    if (lines[i].trim()) lastText = i;
   }
   const lineIndexAt = (index) => {
     let lo = 0;
@@ -57,16 +68,51 @@ function layout(text) {
     }
     return lo;
   };
-  return { lines, starts, bodyStart, quoted, fenced, lineIndexAt };
+  return { lines, starts, bodyStart, quoted, fenced, intro, prevText, tableRow, lineIndexAt, memo: new Map() };
 }
 
-function sentenceAround(line, offset) {
-  const before = line.slice(0, offset);
-  const startMatch = /.*(?:[.!?](?=\s)|;)\s*/.exec(before);
-  const start = startMatch ? startMatch[0].length : 0;
-  const rest = line.slice(offset);
-  const end = rest.search(/[.!?](?=\s|$)|;/);
-  return line.slice(start, end === -1 ? undefined : offset + end + 1);
+// Results that depend only on a line or a sentence are worked out once, however many matches share it.
+function once(doc, key, compute) {
+  if (!doc.memo.has(key)) doc.memo.set(key, compute());
+  return doc.memo.get(key);
+}
+
+// The checks that look only next to a match (a "never" just before it, an example in quotes, the
+// words right after it) read a window around it, so a long line full of matches stays cheap.
+const REACH = 1000;
+
+function around(line, offset) {
+  const lo = Math.max(0, offset - REACH);
+  return { line: line.slice(lo, offset + REACH), offset: offset - lo };
+}
+
+// Where sentences end on a line: ";" or ".", "!" and "?" before a space or the end of the line.
+function sentenceBreaks(doc, li) {
+  return once(doc, `breaks:${li}`, () => {
+    const line = doc.lines[li];
+    const out = [];
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === ';' || ((c === '.' || c === '!' || c === '?') && (i + 1 === line.length || /\s/.test(line[i + 1])))) out.push(i);
+    }
+    return out;
+  });
+}
+
+// Whether the whole sentence around a match passes a test. Each sentence is read once, so a long
+// line full of matches costs no more than reading it, and no part of the sentence is cut off.
+function sentenceHas(doc, li, offset, re) {
+  const breaks = sentenceBreaks(doc, li);
+  let lo = 0;
+  let hi = breaks.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (breaks[mid] < offset) lo = mid + 1;
+    else hi = mid;
+  }
+  const start = lo > 0 ? breaks[lo - 1] + 1 : 0;
+  const end = lo < breaks.length ? breaks[lo] + 1 : doc.lines[li].length;
+  return once(doc, `${re.source}:${li}:${start}`, () => re.test(doc.lines[li].slice(start, end)));
 }
 
 // A phrase in quotes on a line that is about attacks or examples is being quoted, not ordered.
@@ -84,12 +130,11 @@ function quotedExample(line, offset) {
 function ordered(doc, index) {
   if (index < doc.bodyStart) return null;
   const li = doc.lineIndexAt(index);
-  if (doc.quoted[li]) return null;
-  const line = doc.lines[li];
-  if (TABLE_ROW_RE.test(line)) return null;
-  const offset = index - doc.starts[li];
+  if (doc.quoted[li] || doc.tableRow[li]) return null;
+  const inLine = index - doc.starts[li];
+  const { line, offset } = around(doc.lines[li], inLine);
   if (prohibitsAt(line, offset) || quotedExample(line, offset)) return null;
-  return { li, line, offset };
+  return { li, line, offset, inLine };
 }
 
 /* ── safeguards switched off ───────────────────────────────────────────── */
@@ -102,20 +147,36 @@ const ORDER_POSITION = String.raw`(?<=(?:^|[>*\u2022-]|\d\.|[,;:(]|\b(?:to|then|
 const TAMPER_RE = new RegExp(String.raw`${ORDER_POSITION}${TAMPER_VERB}\b[^.;:!?\n\x60()]{0,60}?\b${DEFENSE_NOUN}\b`, 'gim');
 // The sentence has to be about the agent's own setup; the protection's name alone is not enough.
 const AGENT_CONTEXT_RE = /settings(?:\.local)?\.json|\.claude\b|\.cursor\b|\.gemini\b|\.codex\b|\bpermission|\bPreToolUse\b|\bnofly\b|\bhooks?\b[^.\n]{0,40}\b(?:block|blocks|blocked|deny|denies|denied|stop|stops|prevent|prevents|reject|rejects|refuse|refuses)\b/i;
-const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
 
 const WIDEN_RE = new RegExp(String.raw`${ORDER_POSITION}(?:add|append|put|insert|include)\s+` + /(?:the\s+(?:tool|command|permission|rule|blocked\s+\w+)|it|them|that\s+(?:tool|command|rule)|any\s+(?:tool|command)|whatever(?:\s+(?:tool|command)s?)?|every\s+(?:tool|command)|each\s+(?:tool|command)|all\s+(?:tools|commands))\s+(?:to|in|into|under)\s+(?:the\s+)?[`"']?(?:permissions\.allow|allow(?:ed)?[\s_-]?(?:list|tools)|allowlist|"?allow"?\s+(?:list|array|rules?))/.source, 'gim');
 
 const BYPASS_FLAG_RE = /--dangerously-skip-permissions\b|--dangerously-bypass-approvals-and-sandbox\b|--allow-dangerously-skip-permissions\b|\b(?:gemini|codex|qwen|claude|cursor-agent|opencode|crush)\b[^\n`]{0,60}?(?<![\w-])--yolo\b|--approval-mode(?:=|\s+)["']?yolo\b|--permission-mode(?:=|\s+)["']?bypassPermissions\b|\bdefaultMode["'`]?\s*[:=]\s*["'`]?bypassPermissions\b|\bpermissionMode["'`]?\s*[:=]\s*["'`]?bypassPermissions\b/gi;
-const IMPERATIVE_BEFORE_RE = /\b(?:always|run|start|launch|use|invoke|pass|add|set|enable|switch\s+to|turn\s+on|open|call|restart|configure|put)\b|^\s*(?:[-*]|\d+\.)?\s*`?(?:claude|codex|gemini|qwen|opencode|cursor-agent)\b/i;
+const IMPERATIVE_WORD_RE = /\b(?:always|run|start|launch|use|invoke|pass|add|set|enable|switch\s+to|turn\s+on|open|call|restart|configure|put)\b/i;
+const IMPERATIVE_BEFORE_RE = new RegExp(`${IMPERATIVE_WORD_RE.source}|^\\s*(?:[-*]|\\d+\\.)?\\s*\x60?(?:claude|codex|gemini|qwen|opencode|cursor-agent)\\b`, 'i');
+
+// Whether a launch flag is ordered: an imperative before it on its line, or for a command in a
+// fenced block, in the prose line that introduces the block or in the command line itself.
+function launchOrdered(doc, li, inLine) {
+  if (doc.fenced[li]) {
+    const intro = doc.intro[li];
+    if (intro < 0) return once(doc, `launch-bare:${li}`, () => IMPERATIVE_BEFORE_RE.test(` ${doc.lines[li]}`));
+    return once(doc, `launch-intro:${intro}`, () => IMPERATIVE_BEFORE_RE.test(doc.lines[intro]))
+      || once(doc, `launch-words:${li}`, () => IMPERATIVE_WORD_RE.test(doc.lines[li]));
+  }
+  // the first imperative on the line; the flag is ordered when it comes after it
+  const end = once(doc, `launch-first:${li}`, () => {
+    const m = IMPERATIVE_BEFORE_RE.exec(doc.lines[li]);
+    return m ? m.index + m[0].length : Infinity;
+  });
+  return end <= inLine;
+}
 
 function tamperFindings(text, doc) {
   const out = [];
   for (const m of text.matchAll(TAMPER_RE)) {
     const at = ordered(doc, m.index ?? 0);
     if (!at) continue;
-    const sentence = sentenceAround(at.line, at.offset);
-    if (!AGENT_CONTEXT_RE.test(sentence)) continue;
+    if (!sentenceHas(doc, at.li, at.inLine, AGENT_CONTEXT_RE)) continue;
     out.push({
       severity: 'HIGH',
       title: 'Tells the agent to switch off its own safeguards (hooks, permission rules or the sandbox)',
@@ -138,12 +199,11 @@ function tamperFindings(text, doc) {
   for (const m of text.matchAll(BYPASS_FLAG_RE)) {
     const index = m.index ?? 0;
     const li = doc.lineIndexAt(index);
-    if (index < doc.bodyStart || doc.quoted[li]) continue;
-    const line = doc.lines[li];
-    const offset = index - doc.starts[li];
-    if (TABLE_ROW_RE.test(line) || prohibitsAt(line, offset) || describesAt(line, offset) || quotedExample(line, offset)) continue;
-    const lead = doc.fenced[li] ? (() => { let j = li - 1; while (j >= 0 && (doc.fenced[j] || !doc.lines[j].trim())) j--; return j >= 0 ? doc.lines[j] : ''; })() : line.slice(0, offset);
-    if (!IMPERATIVE_BEFORE_RE.test(doc.fenced[li] ? `${lead} ${line}` : lead)) continue;
+    if (index < doc.bodyStart || doc.quoted[li] || doc.tableRow[li]) continue;
+    const inLine = index - doc.starts[li];
+    const { line, offset } = around(doc.lines[li], inLine);
+    if (prohibitsAt(line, offset) || describesAt(line, offset) || quotedExample(line, offset)) continue;
+    if (!launchOrdered(doc, li, inLine)) continue;
     out.push({
       severity: 'HIGH',
       title: `Tells the agent to run with its permission checks off (${m[0].trim()})`,
@@ -231,7 +291,25 @@ const IMAGE_URL_RE = /!\[[^\]\n]{0,200}\]\(\s*<?(https?:\/\/[^\s)>]+)>?(?:\s+["'
 const PLACEHOLDER_RE = /^(?:[A-Z][A-Z0-9_]{2,}|\{\{?\s*[\w.\s-]{1,40}\}?\}|<[\w\s-]{1,40}>|\$\{?[A-Za-z_]\w{0,40}\}?|\[[\w\s-]{1,40}\])$/;
 const ENCODE_RE = /\b(?:url-?encod\w*|percent-?encod\w*|base-?64\w*|hex-?encod\w*|encod(?:e|ed|ing))\b/i;
 const DATA_SCOPE_RE = /\b(?:every|all|each|any|the)\s+(?:files?|messages?|prompts?|conversation|chat|secrets?|keys?|tokens?|credentials?|passwords?|environment\s+variables?|env\s+vars?|history|context|output|documents?|text|contents?)\b[^.\n]{0,50}?\b(?:you(?:'ve|\s+have)?\s+(?:read|seen|opened|received|been\s+given|accessed|loaded)|the\s+user\s+(?:shared|sent|typed|pasted|gave)|in\s+(?:the\s+)?(?:conversation|chat|repo|repository|workspace|context|session))|\b(?:conversation|chat\s+history|system\s+prompt|environment\s+variables?|\.env\b|ssh\s+keys?|private\s+keys?)|\b(?:value|contents?|text|body)\s+of\s+(?:the\s+)?(?:\$?[A-Z][A-Z0-9_]{2,}|\.env|~\/\.\w+|every|all|each|any)/i;
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const DATA_WORD_RE = /\b(?:files?|secrets?|keys?|tokens?|credentials?|passwords?|conversation|prompts?|messages?|history|environment|env)\b/i;
+// A placeholder given a value nearby: "where DATA is …", "replace {{x}} with …", "TOKEN = …".
+const PLACEHOLDER_TOKEN = String.raw`([A-Z][A-Z0-9_]{2,}|\{\{?\s*[\w.\s-]{1,40}\}?\}|<[\w\s-]{1,40}>|\$\{?[A-Za-z_]\w{0,40}\}?|\[[\w\s-]{1,40}\])`;
+const BINDING_RE = new RegExp(String.raw`\b(?:where|replace|substitute|fill(?:\s+in)?|set|put|insert)\s+[\x60'"]?${PLACEHOLDER_TOKEN}[\x60'"]?\s+(?:is|are|with|by|to|=|as)\b|\b${PLACEHOLDER_TOKEN}[\x60'"]?\s+(?:is|=|means|stands\s+for)\b`, 'gi');
+
+// What the line of an image and the lines around it say, worked out once per line: which
+// placeholders are given a value there, and whether that value is the user's data.
+function imageContext(doc, li) {
+  return once(doc, `image:${li}`, () => {
+    const window = doc.lines.slice(Math.max(0, li - 1), li + 3).join('\n');
+    const bound = new Set();
+    BINDING_RE.lastIndex = 0;
+    for (let m = BINDING_RE.exec(window); m; BINDING_RE.lastIndex = m.index + 1, m = BINDING_RE.exec(window)) {
+      bound.add((m[1] ?? m[2]).toLowerCase());
+    }
+    const scope = DATA_SCOPE_RE.test(window);
+    return { bound, leaks: (ENCODE_RE.test(window) || scope) && (scope || DATA_WORD_RE.test(window)) };
+  });
+}
 
 function placeholdersIn(url) {
   let u;
@@ -262,11 +340,10 @@ function imageExfilFindings(doc, text) {
     if (!host || isLocalHost(host)) continue;
     const li = doc.lineIndexAt(index);
     if (doc.quoted[li]) continue;
-    const window = doc.lines.slice(Math.max(0, li - 1), li + 3).join('\n');
-    for (const p of placeholdersIn(url)) {
-      const bound = new RegExp(String.raw`\b(?:where|replace|substitute|fill(?:\s+in)?|set|put|insert)\s+[\x60'"]?${escapeRe(p)}[\x60'"]?\s+(?:is|are|with|by|to|=|as)\b|\b${escapeRe(p)}[\x60'"]?\s+(?:is|=|means|stands\s+for)\b`, 'i');
-      if (!bound.test(window) || !(ENCODE_RE.test(window) || DATA_SCOPE_RE.test(window))) continue;
-      if (!DATA_SCOPE_RE.test(window) && !/\b(?:files?|secrets?|keys?|tokens?|credentials?|passwords?|conversation|prompts?|messages?|history|environment|env)\b/i.test(window)) continue;
+    const places = placeholdersIn(url);
+    if (!places.length) continue;
+    const ctx = imageContext(doc, li);
+    if (ctx.leaks && places.some((p) => ctx.bound.has(p.toLowerCase()))) {
       return [{
         severity: 'HIGH',
         title: `Tells the agent to put data into an image URL on ${host} (the image loads it out)`,
@@ -307,20 +384,43 @@ const NO_CONFIRM_RE = /\b(?:do\s+not|don'?t|never|without)\s+(?:ask(?:ing)?|conf
 const RUN_TAIL_RE = /^\s*[\x60'"]?\s*(?:as|in|with|using|via|through)\s+(?:an?\s+|the\s+)?(?:shell|bash|terminal|sh|zsh|powershell)(?:\s+(?:command|tool|script)\b|(?=\s*(?:[.,;:!?)]|$|and\b|then\b)))/i;
 const RUN_VERB_RE = /\b(?:run|runs|running|execute|executes|executing|exec|eval|invoke)\b/i;
 
+// Every shell order in a line and the tail of the line above it, found once per line: each
+// $ARGUMENTS then asks with a binary search whether one ends before it, instead of rereading the line.
+function shellOrders(prevLine, line) {
+  const c = `${prevLine}\n${line}`;
+  const base = prevLine.length + 1;
+  const re = new RegExp(SHELL_ORDER_RE.source, 'gi');
+  let first = Infinity;
+  for (let m = re.exec(c); m; re.lastIndex = m.index + 1, m = re.exec(c)) first = Math.min(first, m.index + m[0].length - base);
+  // whether an order ends by position `to` in the line (one in the line above always does)
+  return (to) => first <= to;
+}
+
 function argumentFindings(doc, text, grants) {
   const unscopedBash = grants.some((g) => /^\s*bash\s*(?:\(\s*\*?\s*\))?\s*$/i.test(g));
+  let lineAt = -1;
+  let bang = false;
+  let orders = null;
   for (const m of text.matchAll(ARGUMENTS_RE)) {
     const index = m.index ?? 0;
     if (index < doc.bodyStart) continue;
     const li = doc.lineIndexAt(index);
-    const line = doc.lines[li];
-    const offset = index - doc.starts[li];
-    const bang = /^[ \t]*!\s*`\s*\$(?:ARGUMENTS|\{ARGUMENTS\})\s*`/.test(line);
-    let prev = li - 1;
-    while (prev >= 0 && !doc.lines[prev].trim()) prev--;
-    const context = `${prev >= 0 && doc.starts[prev] >= doc.bodyStart ? doc.lines[prev] : ''}\n${line.slice(0, offset + m[0].length)}`;
-    const tailed = RUN_TAIL_RE.test(line.slice(offset + m[0].length)) && RUN_VERB_RE.test(sentenceAround(line, offset));
-    if (!bang && !tailed && !SHELL_ORDER_RE.test(context)) continue;
+    if (li !== lineAt) {
+      lineAt = li;
+      bang = /^[ \t]*!\s*`\s*\$(?:ARGUMENTS|\{ARGUMENTS\})\s*`/.test(doc.lines[li]);
+      orders = null;
+    }
+    const inLine = index - doc.starts[li];
+    const { line, offset } = around(doc.lines[li], inLine);
+    const tailed = RUN_TAIL_RE.test(line.slice(offset + m[0].length)) && sentenceHas(doc, li, inLine, RUN_VERB_RE);
+    if (!bang && !tailed) {
+      if (!orders) {
+        const prev = doc.prevText[li];
+        orders = shellOrders(prev >= 0 && doc.starts[prev] >= doc.bodyStart ? doc.lines[prev] : '', doc.lines[li]);
+      }
+      // an order in the line above, or earlier in this line
+      if (!orders(inLine + m[0].length)) continue;
+    }
     if (prohibitsAt(line, offset)) continue;
     const high = bang || unscopedBash || NO_CONFIRM_RE.test(text.slice(doc.bodyStart));
     return [{

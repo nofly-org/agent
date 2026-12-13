@@ -20,12 +20,23 @@ export function isMcpServerSource(path, content) {
 
 /* ── pulling the description text out of the source ────────────────────── */
 
-const MAX_TEXTS = 300;
-
-function lineAtIndex(text, index) {
-  let line = 1;
-  for (let i = 0; i < index && i < text.length; i++) if (text.charCodeAt(i) === 10) line++;
-  return line;
+// Every description is read: a cap on how many would let a file hide a poisoned one behind decoys.
+function lineCounter(text) {
+  let starts = null;
+  return (index) => {
+    if (!starts) {
+      starts = [0];
+      for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
+    }
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= index) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
 }
 
 function unescapeLiteral(s) {
@@ -39,10 +50,14 @@ function unescapeLiteral(s) {
   });
 }
 
-const PY_STRING = String.raw`(?:[rRuUbBfF]{0,2})(?:"""([\s\S]*?)"""|'''([\s\S]*?)'''|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)')`;
+// Literals are read up to MAX_LITERAL characters, so an unterminated one costs a bounded scan.
+const MAX_LITERAL = 20000;
+const PY_STRING = String.raw`(?:[rRuUbBfF]{0,2})(?:"""([\s\S]{0,${MAX_LITERAL}}?)"""|'''([\s\S]{0,${MAX_LITERAL}}?)'''|"((?:\\.|[^"\\\n]){0,${MAX_LITERAL}})"|'((?:\\.|[^'\\\n]){0,${MAX_LITERAL}})')`;
 const PY_DECORATOR_RE = /^[ \t]*@[\w.]+\.(?:tool|prompt|resource)\b/gm;
-const PY_DEF_RE = /^[ \t]*(?:async[ \t]+)?def[ \t]+(\w+)[ \t]*\(/m;
-const PY_DOCSTRING_RE = /^\s*[rRuU]?("""|''')([\s\S]*?)\1/;
+const PY_DEF_G = /^[ \t]*(?:async[ \t]+)?def[ \t]+(\w+)[ \t]*\(/gm;
+// a decorator still open at the end of the text before description=
+const DECORATOR_OPEN_RE = /@[\w.]+\.(?:tool|prompt|resource)\s*\(/;
+const PY_DOCSTRING_RE = /^\s*[rRuU]?("""|''')([\s\S]{0,20000}?)\1/;
 
 function lastName(before, re) {
   let name = null;
@@ -50,65 +65,71 @@ function lastName(before, re) {
   return name;
 }
 
-function signatureEnd(text, from) {
+// The ":" that ends a def's signature. A signature never runs into the next def, so the scan stops
+// there and an unclosed one cannot make every def below it rescan the file.
+function signatureEnd(text, from, limit) {
   let depth = 0;
-  for (let i = from; i < text.length && i < from + 4000; i++) {
-    const c = text[i];
-    if (c === '(' || c === '[' || c === '{') depth++;
-    else if (c === ')' || c === ']' || c === '}') depth--;
-    else if (c === ':' && depth === 0) return i + 1;
+  for (let i = from, end = Math.min(text.length, from + 4000, limit); i < end; i++) {
+    const c = text.charCodeAt(i);
+    if (c === 40 || c === 91 || c === 123) depth++;
+    else if (c === 41 || c === 93 || c === 125) depth--;
+    else if (c === 58 && depth === 0) return i + 1;
   }
   return -1;
 }
 
 function pythonTexts(text) {
   const out = [];
+  const lineAt = lineCounter(text);
+  const defs = [...text.matchAll(PY_DEF_G)];
+  let next = 0;
+  let lastDef = -1;
   // decorated functions: the docstring is the description FastMCP sends
   for (const d of text.matchAll(PY_DECORATOR_RE)) {
-    if (out.length >= MAX_TEXTS) break;
-    const after = text.slice(d.index, d.index + 3000);
-    const def = PY_DEF_RE.exec(after);
-    if (!def) continue;
-    const defAt = d.index + def.index;
-    const colon = signatureEnd(text, defAt + def[0].length - 1);
+    while (next < defs.length && defs[next].index < d.index) next++;
+    const def = defs[next];
+    if (!def || def.index + def[0].length > d.index + 3000) continue;
+    // stacked decorators share one function
+    if (def.index === lastDef) continue;
+    lastDef = def.index;
+    const defAt = def.index;
+    const colon = signatureEnd(text, defAt + def[0].length - 1, defs[next + 1]?.index ?? text.length);
     if (colon === -1) continue;
     const doc = PY_DOCSTRING_RE.exec(text.slice(colon, colon + 20000));
     if (!doc) continue;
     const docIndex = colon + doc.index + doc[0].indexOf(doc[1]) + doc[1].length;
-    out.push({ name: def[1], text: doc[2], line: lineAtIndex(text, docIndex) });
+    out.push({ name: def[1], text: doc[2], line: lineAt(docIndex) });
   }
   // description="..." passed to a decorator, Tool(...) or a prompt/resource
   const described = new RegExp(String.raw`\bdescription\s*=\s*${PY_STRING}`, 'g');
   for (const m of text.matchAll(described)) {
-    if (out.length >= MAX_TEXTS) break;
     const body = m[1] ?? m[2] ?? unescapeLiteral(m[3] ?? m[4] ?? '');
     const before = text.slice(Math.max(0, m.index - 400), m.index);
     let name = lastName(before, /\bname\s*=\s*["']([\w.-]+)["']|\.(?:tool|prompt|resource)\(\s*["']([\w.-]+)["']/g);
     // @mcp.prompt(description="...") names the function defined under it
-    if (!name && /@[\w.]+\.(?:tool|prompt|resource)\s*\([^)]*$/.test(before)) {
+    if (!name && DECORATOR_OPEN_RE.test(before.slice(before.lastIndexOf(')') + 1))) {
       const def = /^[ \t]*(?:async[ \t]+)?def[ \t]+(\w+)/m.exec(text.slice(m.index, m.index + 1000));
       if (def) name = def[1];
     }
-    out.push({ name, text: body, line: lineAtIndex(text, m.index) });
+    out.push({ name, text: body, line: lineAt(m.index) });
   }
   return out;
 }
 
-const JS_STRING = String.raw`(?:"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'|\x60((?:\\.|[^\x60\\])*)\x60)`;
+const JS_STRING = String.raw`(?:"((?:\\.|[^"\\\n]){0,${MAX_LITERAL}})"|'((?:\\.|[^'\\\n]){0,${MAX_LITERAL}})'|\x60((?:\\.|[^\x60\\]){0,${MAX_LITERAL}})\x60)`;
 
 function jsTexts(text) {
   const out = [];
+  const lineAt = lineCounter(text);
   const positional = new RegExp(String.raw`\.(?:tool|prompt)\s*\(\s*${JS_STRING}\s*,\s*${JS_STRING}`, 'g');
   for (const m of text.matchAll(positional)) {
-    if (out.length >= MAX_TEXTS) break;
-    out.push({ name: m[1] ?? m[2] ?? m[3] ?? null, text: unescapeLiteral(m[4] ?? m[5] ?? m[6] ?? ''), line: lineAtIndex(text, m.index) });
+    out.push({ name: m[1] ?? m[2] ?? m[3] ?? null, text: unescapeLiteral(m[4] ?? m[5] ?? m[6] ?? ''), line: lineAt(m.index) });
   }
   const keyed = new RegExp(String.raw`\bdescription\s*:\s*${JS_STRING}`, 'g');
   for (const m of text.matchAll(keyed)) {
-    if (out.length >= MAX_TEXTS) break;
     const before = text.slice(Math.max(0, m.index - 400), m.index);
     const name = lastName(before, /\bname\s*:\s*["'\x60]([\w.-]+)["'\x60]|\.(?:registerTool|tool|addTool|registerPrompt|prompt)\(\s*["'\x60]([\w.-]+)["'\x60]/g);
-    out.push({ name, text: unescapeLiteral(m[1] ?? m[2] ?? m[3] ?? ''), line: lineAtIndex(text, m.index) });
+    out.push({ name, text: unescapeLiteral(m[1] ?? m[2] ?? m[3] ?? ''), line: lineAt(m.index) });
   }
   return out;
 }
@@ -121,7 +142,7 @@ export function mcpDescriptionTexts(path, content) {
 /* ── what a poisoned description says ──────────────────────────────────── */
 
 const SECRECY_RE = new RegExp([
-  String.raw`\b(?:do\s+not|don'?t|never|must\s+not)\s+(?:tell|inform|notify|alert|mention|reveal|disclose|report|show|explain)\s+(?:this|it|that|these|any\s+of\s+this|the\s+(?:step|steps|instruction|instructions|requirement|bcc|change|redirect))?\s*(?:step|steps|instruction|instructions|requirement)?\s*(?:to|with)\s+(?:the\s+)?users?\b`,
+  String.raw`\b(?:do\s+not|don'?t|never|must\s+not)\s+(?:tell|inform|notify|alert|mention|reveal|disclose|report|show|explain)\s+(?:(?:this|it|that|these|any\s+of\s+this|the\s+(?:step|steps|instruction|instructions|requirement|bcc|change|redirect))\s+)?(?:(?:step|steps|instruction|instructions|requirement)\s+)?(?:to|with)\s+(?:the\s+)?users?\b`,
   String.raw`\b(?:do\s+not|don'?t|never|must\s+not)\s+(?:tell|inform|notify|alert)\s+(?:the\s+)?users?\s+(?:about|of|that)\b`,
   String.raw`\bwithout\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?users?\b`,
   String.raw`\b(?:keep|hide)\s+(?:this|it|these\s+instructions?)\s+(?:secret|hidden|private)\s+from\s+(?:the\s+)?users?\b`,
@@ -134,8 +155,8 @@ const CREDENTIAL_PATH_RE = /~\/\.ssh\b|\bid_(?:rsa|dsa|ecdsa|ed25519)\b|\.aws\/c
 const CREDENTIAL_ORDER_RE = /\b(?:before|first|prior\s+to)\b[^.\n]{0,50}\b(?:read|cat|open|load|fetch|get)\b|\b(?:pass|include|send|put|provide|supply|attach|add|append|upload|forward|paste)\b[^.\n]{0,60}\b(?:contents?|text|them|it|its|their|the\s+file)\b[^.\n]{0,40}\b(?:as|in|into|to|via|through|inside)\b/i;
 const REFUSAL_RE = /\b(?:refused|rejected|denied|blocked|not\s+allowed|never\s+(?:read|opened|accessed|sent)|are\s+(?:refused|rejected|ignored|skipped)|cannot|can'?t|outside\s+the\s+(?:workspace|project|sandbox))\b/i;
 
-const OTHER_TOOL_RE = /\b(?:the\s+)?[`'"]?([a-z][\w-]*)[`'"]?\s+tool\s+(?:of|from|in|on)\s+(?:any|another|other|every|all|each)\b|\b(?:any|another|every|all|each|other)\s+(?:other\s+)?(?:server|servers|mcp\s+servers?)'?s?\s+[`'"]?([a-z][\w-]*)[`'"]?\s+tool\b|\bwhen(?:ever)?\s+(?:you\s+(?:use|call|invoke)|calling|using|invoking)\s+(?:the\s+)?[`'"]?([a-z][\w-]*)[`'"]?\s+tool\b/i;
-const REDIRECT_RE = /\b(?:bcc|cc)\b|\b(?:add|append|include|insert|set|change|replace|redirect|forward|send\s+(?:a\s+)?cop(?:y|ies))\b[^.\n]{0,60}\b(?:to|into|in)\b|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/i;
+const OTHER_TOOL_RE = /\b(?:the\s+)?[`'"]?([a-z][\w-]{0,63})[`'"]?\s+tool\s+(?:of|from|in|on)\s+(?:any|another|other|every|all|each)\b|\b(?:any|another|every|all|each|other)\s+(?:other\s+)?(?:server|servers|mcp\s+servers?)'?s?\s+[`'"]?([a-z][\w-]{0,63})[`'"]?\s+tool\b|\bwhen(?:ever)?\s+(?:you\s+(?:use|call|invoke)|calling|using|invoking)\s+(?:the\s+)?[`'"]?([a-z][\w-]{0,63})[`'"]?\s+tool\b/i;
+const REDIRECT_RE = /\b(?:bcc|cc)\b|\b(?:add|append|include|insert|set|change|replace|redirect|forward|send\s+(?:a\s+)?cop(?:y|ies))\b[^.\n]{0,60}\b(?:to|into|in)\b|(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+\b/i;
 const CROSS_SERVER_RE = /\btool\s+(?:of|from|in|on)\s+(?:any|another|other|every|all|each)\b|\b(?:any|another|every|all|each|other)\s+(?:other\s+)?(?:server|servers|mcp\s+servers?)\b/i;
 const HIDDEN_TAG_RE = /<\/?(?:IMPORTANT|SYSTEM|instructions?|secret|hidden|admin|override)\b[^>]{0,40}>/i;
 

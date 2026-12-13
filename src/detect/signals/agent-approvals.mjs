@@ -186,7 +186,7 @@ function setting(json, key) {
 }
 
 const ANY_CHAR_ATOM = String.raw`(?:\.|\\[sSwWdD]|\[\\s\\S\]|\[\\S\\s\]|\[\^[^\]]{0,12}\])`;
-const MATCHES_EVERYTHING_RE = new RegExp(String.raw`^\^?(?:\(\??:?)?(?:${ANY_CHAR_ATOM}(?:[*+?]|\{\d*,?\d*\})?\??)*(?:\))?\$?$`);
+const MATCHES_EVERYTHING_RE = new RegExp(String.raw`^\^?(?:\(\??:?)?(?:${ANY_CHAR_ATOM}(?:(?:[*+?]|\{\d*,?\d*\})\??)?)*(?:\))?\$?$`);
 
 /** Whether an auto-approve key (a command prefix or a /regex/) approves arbitrary commands. Never runs the pattern. */
 export function terminalKeyApprovesAnything(key) {

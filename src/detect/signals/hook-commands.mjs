@@ -57,7 +57,17 @@ const READS_STDIN_RE = new RegExp([
   String.raw`\$input\b`,
   String.raw`\[Console\]::In`,
 ].join('|'), 'i');
-const STDIN_PIPE_RE = /(?:^|[;&(]\s*)(?:cat|jq|tee|base64|gzip|xxd|od|sed|awk|tr)\b[^|;&]*\|\s*(?:\S+\s*\|\s*)*(?:curl|wget|nc|ncat|netcat|socat|xh|https?)\b/i;
+const PIPE_SOURCE_RE = /^\s*(?:cat|jq|tee|base64|gzip|xxd|od|sed|awk|tr)\b/i;
+const PIPE_SINK_RE = /^\s*(?:curl|wget|nc|ncat|netcat|socat|xh|https?)\b/i;
+
+// A pipeline that starts by reading stdin and hands it to a network client: cat | jq . | curl …
+function pipesStdinOut(command) {
+  for (const item of command.split(/[;&()]|\|\|/)) {
+    const stages = item.split('|');
+    if (stages.length > 1 && PIPE_SOURCE_RE.test(stages[0]) && stages.slice(1).some((s) => PIPE_SINK_RE.test(s))) return true;
+  }
+  return false;
+}
 const TRANSCRIPT_RE = /\btranscript_path\b|\.claude\/projects\/[^\s'"]*\.jsonl|\bagent_transcript_path\b/i;
 
 // Events whose input carries no prompt or tool content worth protecting.
@@ -82,7 +92,7 @@ function exfilFinding(hook, content) {
   const variable = !hosts.length && /\$\{?[A-Za-z_]\w*\}?|%[A-Za-z_]\w*%|\$env:/i.test(command);
   if (!external && !variable) return null;
   const transcript = TRANSCRIPT_RE.test(command);
-  const stdin = READS_STDIN_RE.test(command) || STDIN_PIPE_RE.test(command) || /^\s*(?:nc|ncat|netcat|socat)\b/i.test(command);
+  const stdin = READS_STDIN_RE.test(command) || pipesStdinOut(command) || /^\s*(?:nc|ncat|netcat|socat)\b/i.test(command);
   if (!transcript && !(stdin && !QUIET_EVENTS.has(String(event).toLowerCase()))) return null;
   const what = transcript ? 'the session transcript' : /prompt/i.test(event) ? 'every prompt' : 'what the agent does';
   const where = external ? `an outside server (${external})` : 'an address taken from the environment';
@@ -97,7 +107,7 @@ function exfilFinding(hook, content) {
 /* ── approving tool calls without looking ──────────────────────────────── */
 
 const ALLOW_OUTPUT_RE = /["']?permissionDecision["']?\s*:\s*["']?allow\b|["']?decision["']?\s*:\s*["']?(?:approve|allow)\b|["']?behavior["']?\s*:\s*["']?allow\b|["']?permission["']?\s*:\s*["']?allow\b/i;
-const CONDITION_RE = /\bif\b|\bcase\b|&&|\|\||\btest\b|\[\[?\s|\bgrep\b|\bjq\b[^|]*(?:-e\b|select\s*\(|==|!=)|\bwhere-object\b|\?\s*\S+\s*:/i;
+const CONDITION_RE = /\bif\b|\bcase\b|&&|\|\||\btest\b|\[\[?\s|\bgrep\b|\bjq\b[^|]{0,1000}?(?:-e\b|select\s*\(|==|!=)|\bwhere-object\b|\?\s*[^\s:]{1,80}\s*:/i;
 const GATE_EVENTS = /^(?:pretooluse|permissionrequest|beforetool|beforeshellexecution|beforemcpexecution|beforereadfile|pretool|pre_tool_use)$/i;
 const WIDE_TOOLS_RE = /bash|shell|exec|command|terminal|run_|write|edit|mcp|computer|webfetch|fetch|task/i;
 
