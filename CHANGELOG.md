@@ -5,6 +5,9 @@ on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.3.63] - 2026-12-13
+
 - **`nofly new skill` and `nofly new subagent` write a lowercase, hyphenated name.** Capitals become lowercase and `.`, `_` and other separators become a single `-`, so `"My Skill"` makes `my-skill/SKILL.md` with `name: my-skill` and `"Release Notes.v2"` makes `.claude/agents/release-notes-v2.md`. Commands keep their current file-name rule.
 
 ### Fixed
