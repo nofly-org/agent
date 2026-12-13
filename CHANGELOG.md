@@ -12,6 +12,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   summary shows the "AI config checked by NoFly" badge snippet until the repo's README has it. The exit code is
   unchanged.
 
+### Changed
+- **MCP servers launched from unknown hosts are HIGH.** A server run from a git branch or download URL on a host
+  that is not a known code host or package CDN, or installed from a registry or extra index on an unknown host, is
+  HIGH instead of MEDIUM or unreported. A hosted registry service such as JFrog or GitHub Packages is MEDIUM.
+
 ### Fixed
 - `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
 
