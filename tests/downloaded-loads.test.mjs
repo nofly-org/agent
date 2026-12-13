@@ -47,6 +47,25 @@ local = snapshot_download(repo_id)
 clf = joblib.load(os.path.join(local, "clf.joblib"))`, /joblib\.load/],
   ['a download passed straight into the loader', `import pickle, urllib.request
 model = pickle.load(urllib.request.urlopen(URL))`, /pickle\.load/],
+  ['response bytes written to a file, then torch.load of that file', `import requests, torch
+r = requests.get(URL)
+open("classifier.pt", "wb").write(r.content)
+model = torch.load("classifier.pt")`, /torch\.load/],
+  ['chunks streamed into a file inside a with block', `import requests, torch
+resp = requests.get(URL, stream=True)
+with open("m.pt", "wb") as f:
+    for chunk in resp.iter_content(8192):
+        f.write(chunk)
+model = torch.load("m.pt")`, /torch\.load/],
+  ['a path filled with write_bytes', `from pathlib import Path
+import pickle, requests
+dest = Path("cache") / "state.pkl"
+dest.write_bytes(requests.get(URL).content)
+state = pickle.load(open(dest, "rb"))`, /pickle\.load/],
+  ['a response copied into a file with shutil.copyfileobj', `import shutil, urllib.request, joblib
+with urllib.request.urlopen(URL) as resp, open("model.joblib", "wb") as out:
+    shutil.copyfileobj(resp, out)
+clf = joblib.load("model.joblib")`, /joblib\.load/],
 ];
 
 for (const [label, content, re] of FIRES) {
@@ -86,6 +105,17 @@ df = pd.read_csv("data.csv")`],
 urllib.request.urlretrieve(URL, "weights.bin")
 with open("local_cache.pkl", "rb") as fh:
     cache = pickle.load(fh)`],
+  ['a handle name reused for an unrelated download', `import requests, torch
+with open("model.pt", "wb") as f:
+    f.write(b"")
+r = requests.get(URL)
+with open("notes.txt", "w") as f:
+    f.write(r.text)
+model = torch.load("model.pt")`],
+  ['a download written to a file that is then loaded safely', `import requests, torch
+r = requests.get(URL)
+open("classifier.pt", "wb").write(r.content)
+model = torch.load("classifier.pt", weights_only=True)`],
 ];
 
 for (const [label, content] of QUIET) {

@@ -120,6 +120,96 @@ function mentions(expr, names, paths) {
   return false;
 }
 
+const OPEN_G = /\bopen\s*\(/g;
+const OPEN_ARGS_RE = /^\s*(?:[rRuUbBfF]{0,2}(["'])([^"'\n]{1,300})\1|([A-Za-z_][\w.]{0,80}))\s*,\s*(?:mode\s*=\s*)?[rRbBtT]{0,2}(["'])([^"'\n]{1,6})\4/;
+const WRITE_BYTES_G = /(?:\bPath\s*\(\s*[rRuUfF]{0,2}(["'])([^"'\n]{1,300})\1\s*\)|\b([A-Za-z_]\w*))\.write_(?:bytes|text)\s*\(/g;
+const FOR_G = /^[ \t]*(?:async[ \t]+)?for[ \t]+([A-Za-z_]\w*)[ \t]+in[ \t]+([^\n]{1,400}):/gm;
+
+function indentOf(line) {
+  return line.length - line.trimStart().length;
+}
+
+// The lines of a with-block: everything indented deeper than the with line.
+function blockAfter(text, lineStart, lineEnd) {
+  const base = indentOf(text.slice(lineStart, lineEnd));
+  let at = lineEnd + 1;
+  let end = at;
+  while (at < text.length) {
+    const next = text.indexOf('\n', at);
+    const stop = next < 0 ? text.length : next;
+    const row = text.slice(at, stop);
+    if (row.trim() && indentOf(row) <= base) break;
+    end = stop;
+    at = stop + 1;
+  }
+  return [lineEnd, end];
+}
+
+function handleWrites(text, close, from, to, handle, carries) {
+  const body = text.slice(from, to);
+  if (!body.includes(`${handle}.write`) && !body.includes('copyfileobj')) return false;
+  for (const w of body.matchAll(new RegExp(String.raw`\b${handle}\.(?:write|writelines)\s*\(|\bcopyfileobj\s*\(`, 'g'))) {
+    const [af, at] = argsRange(text, close, from + w.index + w[0].length - 1);
+    const args = text.slice(af, at);
+    if (w[0].startsWith('copyfileobj')) {
+      const comma = args.indexOf(',');
+      if (comma < 0 || args.slice(comma + 1).trim().split(/[\s,)]/, 1)[0] !== handle || !carries(args.slice(0, comma))) continue;
+      return true;
+    }
+    if (carries(args)) return true;
+  }
+  return false;
+}
+
+// A file opened for writing holds a download once downloaded bytes are written into it:
+// open(p, "wb").write(r.content), with open(p, "wb") as f: f.write(chunk),
+// shutil.copyfileobj(resp, f), Path(p).write_bytes(...), and chunk loops over a response.
+function writtenDownloads(text, lineOf, close, names, paths) {
+  const carries = (expr) => DOWNLOAD_RE.test(expr) || mentions(expr, names, paths);
+  const mark = (lit, name) => {
+    if (lit) paths.add(lit);
+    else if (name && !name.includes('.')) names.add(name);
+  };
+  for (const m of text.matchAll(FOR_G)) if (!names.has(m[1]) && carries(m[2])) names.add(m[1]);
+  for (const m of text.matchAll(OPEN_G)) {
+    const open = m.index + m[0].length - 1;
+    const [from, to] = argsRange(text, close, open);
+    const a = OPEN_ARGS_RE.exec(text.slice(from, to));
+    if (!a || !/[wax]/.test(a[5])) continue;
+    const lit = a[2];
+    const name = a[3];
+    if ((lit && paths.has(lit)) || (name && names.has(name))) continue;
+    const end = close.get(open);
+    if (end !== undefined) {
+      const chained = /^\s*\.(?:write|writelines)\s*\(/.exec(text.slice(end + 1, end + 40));
+      if (chained) {
+        const [wf, wt] = argsRange(text, close, end + chained[0].length);
+        if (carries(text.slice(wf, wt))) {
+          mark(lit, name);
+          continue;
+        }
+      }
+    }
+    const { start } = lineOf(open);
+    const nl = text.indexOf('\n', open);
+    const lineEnd = nl < 0 ? text.length : nl;
+    const line = text.slice(start, lineEnd);
+    const withHandle = /^[ \t]*(?:async[ \t]+)?with\b[^\n]*\bas[ \t]+([A-Za-z_]\w*)[ \t]*:?[ \t]*$/.exec(line)?.[1];
+    const bound = withHandle ? null : /^[ \t]*([A-Za-z_]\w*)[ \t]*=[ \t]*open\s*\(/.exec(line)?.[1];
+    const handle = withHandle ?? bound;
+    if (!handle) continue;
+    const [bf, bt] = withHandle ? blockAfter(text, start, lineEnd) : [lineEnd, Math.min(text.length, lineEnd + 4000)];
+    if (handleWrites(text, close, bf, bt, handle, carries)) mark(lit, name);
+  }
+  for (const m of text.matchAll(WRITE_BYTES_G)) {
+    const lit = m[2];
+    const name = m[3];
+    if ((lit && paths.has(lit)) || (name && names.has(name))) continue;
+    const [wf, wt] = argsRange(text, close, m.index + m[0].length - 1);
+    if (carries(text.slice(wf, wt))) mark(lit, name);
+  }
+}
+
 /** Names and file paths that hold something downloaded. */
 function downloadedValues(text, lineOf, close) {
   const names = new Set();
@@ -146,15 +236,16 @@ function downloadedValues(text, lineOf, close) {
   // follow plain assignments and with-blocks a few steps: model_id = resp.text.strip(),
   // path = Path(tmp) / name, with open("model.pkl", "rb") as fh
   const carries = (expr) => mentions(expr, names, paths);
-  for (let pass = 0; pass < 3 && (names.size || paths.size); pass++) {
-    const before = names.size;
+  for (let pass = 0; pass < 3; pass++) {
+    const before = names.size + paths.size;
     for (const m of text.matchAll(/^[ \t]*([A-Za-z_]\w*)\s*(?::[^=\n]+)?=(?!=)([^\n]+)$/gm)) {
       if (!names.has(m[1]) && carries(m[2])) names.add(m[1]);
     }
     for (const m of text.matchAll(/^[ \t]*(?:async[ \t]+)?with\b([^\n]*?)\bas[ \t]+([A-Za-z_]\w*)/gm)) {
       if (!names.has(m[2]) && carries(m[1])) names.add(m[2]);
     }
-    if (names.size === before) break;
+    writtenDownloads(text, lineOf, close, names, paths);
+    if (names.size + paths.size === before) break;
   }
   return { names, paths };
 }

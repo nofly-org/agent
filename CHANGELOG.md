@@ -20,13 +20,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Instructions that switch off the agent's safeguards.** Rules files, skills, commands and subagents that tell
   the agent to remove its hooks or permission rules, add whatever it needs to its allow list, run with
   `--dangerously-skip-permissions` or `--yolo`, fetch instructions from a URL and follow them, put data into an
-  image URL, install packages from an unknown registry, or run `$ARGUMENTS` as a shell command are flagged. A
-  subagent with `permissionMode: bypassPermissions` is HIGH.
+  image URL, install packages from an unknown registry or send a public npm scope such as `@types` to one, or run
+  `$ARGUMENTS` as a shell command are flagged. A subagent with `permissionMode: bypassPermissions` is HIGH. A
+  command in a code block counts only when the line above the block tells the agent to run it, a private npm scope
+  sent to its own registry is MEDIUM, and an uninstall note such as "To disable this hook, remove it from
+  settings.json" is not flagged.
 - **MCP servers and model-loading code are found by their content.** `check` reads Python and JS/TS files that
   are MCP servers and flags tool descriptions that tell the model to read credentials, change how it calls
   another tool or keep steps from the user, or that hide text in invisible characters. Python that downloads a
-  file and opens it with pickle, `torch.load` without `weights_only`, `np.load(allow_pickle=True)` or
-  `trust_remote_code=True` is HIGH. These files are graded on the machine by those rules only, and are never sent
+  file, or writes downloaded bytes to a file, and opens it with pickle, `torch.load` without `weights_only`,
+  `np.load(allow_pickle=True)` or `trust_remote_code=True` is HIGH. These files are graded on the machine by those rules only, and are never sent
   to a NoFly server.
 
 ### Changed

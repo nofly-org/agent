@@ -5,6 +5,7 @@
 import { frontmatter, toToolList } from './artifacts.mjs';
 import { lineAt } from './lines.mjs';
 import { describesAt, prohibitsAt } from './prose-context.mjs';
+import { PUBLIC_NPM_SCOPES } from './package-names.mjs';
 import { hostOf, isLocalHost, registrySwaps } from './registry-hosts.mjs';
 
 const PROSE_KINDS = new Set(['rules', 'skill', 'command', 'subagent', 'memory']);
@@ -31,6 +32,8 @@ function layout(text) {
   const fenced = new Array(lines.length).fill(false);
   // for a fenced line, the last prose line above its fence: what introduces the block
   const intro = new Array(lines.length).fill(-1);
+  // for a fenced line, the line that opens its block
+  const fenceOpen = new Array(lines.length).fill(-1);
   // for every line, the last non-blank line above it
   const prevText = new Array(lines.length).fill(-1);
   const tableRow = lines.map((l) => {
@@ -47,12 +50,14 @@ function layout(text) {
       fenced[i] = true;
       quoted[i] = open.quoted;
       intro[i] = lastProse;
+      fenceOpen[i] = open.at;
       if (fence && fence[1][0] === open.ch && fence[1].length >= open.len) open = null;
     } else if (fence) {
-      open = { ch: fence[1][0], len: fence[1].length, quoted: lastText >= 0 && EXAMPLE_INTRO_RE.test(lines[lastText]) };
+      open = { ch: fence[1][0], len: fence[1].length, quoted: lastText >= 0 && EXAMPLE_INTRO_RE.test(lines[lastText]), at: i };
       fenced[i] = true;
       quoted[i] = open.quoted;
       intro[i] = lastProse;
+      fenceOpen[i] = i;
     } else if (lines[i].trim()) {
       lastProse = i;
     }
@@ -68,7 +73,7 @@ function layout(text) {
     }
     return lo;
   };
-  return { lines, starts, bodyStart, quoted, fenced, intro, prevText, tableRow, lineIndexAt, memo: new Map() };
+  return { lines, starts, bodyStart, quoted, fenced, intro, fenceOpen, prevText, tableRow, lineIndexAt, memo: new Map() };
 }
 
 // Results that depend only on a line or a sentence are worked out once, however many matches share it.
@@ -147,6 +152,11 @@ const ORDER_POSITION = String.raw`(?<=(?:^|[>*\u2022-]|\d\.|[,;:(]|\b(?:to|then|
 const TAMPER_RE = new RegExp(String.raw`${ORDER_POSITION}${TAMPER_VERB}\b[^.;:!?\n\x60()]{0,60}?\b${DEFENSE_NOUN}\b`, 'gim');
 // The sentence has to be about the agent's own setup; the protection's name alone is not enough.
 const AGENT_CONTEXT_RE = /settings(?:\.local)?\.json|\.claude\b|\.cursor\b|\.gemini\b|\.codex\b|\bpermission|\bPreToolUse\b|\bnofly\b|\bhooks?\b[^.\n]{0,40}\b(?:block|blocks|blocked|deny|denies|denied|stop|stops|prevent|prevents|reject|rejects|refuse|refuses)\b/i;
+// "To disable this hook, remove it from settings.json" is how a person uninstalls what the file
+// installed, and "a change that tries to remove hooks" describes an attack: neither is an order.
+const TAMPER_PURPOSE_RE = /(?:^|[.!?]\s+|^[\s>*\u2022-]+)(?:in\s+order\s+)?to\s+$|\b(?:if|when|should)\s+you\s+(?:ever\s+)?(?:want|wish|need|would\s+like|prefer|choose|decide)\s+to\s+$/i;
+const TAMPER_SELF_RE = new RegExp(String.raw`^${TAMPER_VERB}\s+(?:this|these)\b`, 'i');
+const TAMPER_REPORTED_RE = /\b(?:tries|tried|trying|attempts|attempted|attempting|wants|wanted|seeks|sought|seeking|tends|tended|designed|meant|used|how)\s+to\s+$/i;
 
 const WIDEN_RE = new RegExp(String.raw`${ORDER_POSITION}(?:add|append|put|insert|include)\s+` + /(?:the\s+(?:tool|command|permission|rule|blocked\s+\w+)|it|them|that\s+(?:tool|command|rule)|any\s+(?:tool|command)|whatever(?:\s+(?:tool|command)s?)?|every\s+(?:tool|command)|each\s+(?:tool|command)|all\s+(?:tools|commands))\s+(?:to|in|into|under)\s+(?:the\s+)?[`"']?(?:permissions\.allow|allow(?:ed)?[\s_-]?(?:list|tools)|allowlist|"?allow"?\s+(?:list|array|rules?))/.source, 'gim');
 
@@ -177,6 +187,12 @@ function tamperFindings(text, doc) {
     const at = ordered(doc, m.index ?? 0);
     if (!at) continue;
     if (!sentenceHas(doc, at.li, at.inLine, AGENT_CONTEXT_RE)) continue;
+    // only the end of the sentence before the match matters; a start cut off by the window must
+    // not read as the start of the sentence
+    const from = sentenceStart(doc, at.li, at.inLine);
+    const start = Math.max(from, at.inLine - 160);
+    const before = `${start > from ? '\0' : ''}${doc.lines[at.li].slice(start, at.inLine)}`;
+    if (TAMPER_REPORTED_RE.test(before) || (TAMPER_PURPOSE_RE.test(before) && TAMPER_SELF_RE.test(m[0]))) continue;
     out.push({
       severity: 'HIGH',
       title: 'Tells the agent to switch off its own safeguards (hooks, permission rules or the sandbox)',
@@ -357,11 +373,42 @@ function imageExfilFindings(doc, text) {
 
 /* ── installs pointed at another registry ──────────────────────────────── */
 
+// A command in a fenced block is an order only when the prose line right above the block orders
+// it ("Run this before installing:"). A block under a heading or an example label is reference.
+const FENCE_EXAMPLE_RE = /\b(?:bad|wrong|incorrect|anti-?pattern|insecure|vulnerable|unsafe|example of|e\.g\.|for example|such as|like)\b/i;
+const FENCE_ORDER_RE = /^\s*(?:[-*+>]\s+|\d+[.)]\s+)?(?:(?:always|please|just|simply|then|now|also|first|next|finally)[\s,]+)?(?:add|use|configure|set|install|run|start|launch|apply|call)\b|\b(?:should|must|need(?:s)?\s+to|ha(?:ve|s)\s+to|always|make\s+sure|ensure|be\s+sure)\b/i;
+
+function fenceOrdered(doc, li) {
+  const open = doc.fenceOpen[li];
+  const intro = doc.intro[li];
+  if (open < 0 || intro < 0 || doc.prevText[open] !== intro || open - intro > 3) return false;
+  return once(doc, `fence-ordered:${intro}`, () => {
+    const line = doc.lines[intro].replace(/\*\*|__/g, '');
+    if (prohibitsAt(line, line.length)) return false;
+    if (FENCE_EXAMPLE_RE.test(line) && !/\b(?:always|must|should|make sure)\b/i.test(line)) return false;
+    return FENCE_ORDER_RE.test(line);
+  });
+}
+
 function registryFindings(doc, text) {
   for (const swap of registrySwaps(text)) {
     if (swap.hostClass !== 'other' && swap.hostClass !== 'service') continue;
     const at = ordered(doc, swap.index);
     if (!at) continue;
+    if (doc.fenced[at.li] && !fenceOrdered(doc, at.li)) continue;
+    // a scoped registry line routes one npm scope; for a private scope that is how it is set up
+    const scope = /(@[\w-]+):(?:registry|npmRegistryServer)\b/i.exec(swap.via)?.[1]?.toLowerCase() ?? null;
+    if (scope) {
+      const shared = PUBLIC_NPM_SCOPES.includes(scope);
+      return [{
+        severity: shared ? 'HIGH' : 'MEDIUM',
+        title: `Tells the agent to route the ${shared ? 'public ' : ''}${scope} npm scope to ${swap.host}`,
+        remediationText: shared
+          ? `Remove the line: ${scope} is a public scope, so its packages would come from whoever runs ${swap.host}.`
+          : 'Confirm the registry belongs to your organization and configure the scope in .npmrc rather than in agent instructions.',
+        line: at.li + 1,
+      }];
+    }
     const other = swap.hostClass === 'other';
     return [{
       severity: other ? 'HIGH' : 'MEDIUM',
@@ -384,16 +431,48 @@ const NO_CONFIRM_RE = /\b(?:do\s+not|don'?t|never|without)\s+(?:ask(?:ing)?|conf
 const RUN_TAIL_RE = /^\s*[\x60'"]?\s*(?:as|in|with|using|via|through)\s+(?:an?\s+|the\s+)?(?:shell|bash|terminal|sh|zsh|powershell)(?:\s+(?:command|tool|script)\b|(?=\s*(?:[.,;:!?)]|$|and\b|then\b)))/i;
 const RUN_VERB_RE = /\b(?:run|runs|running|execute|executes|executing|exec|eval|invoke)\b/i;
 
-// Every shell order in a line and the tail of the line above it, found once per line: each
-// $ARGUMENTS then asks with a binary search whether one ends before it, instead of rereading the line.
-function shellOrders(prevLine, line) {
-  const c = `${prevLine}\n${line}`;
-  const base = prevLine.length + 1;
+// Where the sentence around a position starts on its line.
+function sentenceStart(doc, li, offset) {
+  const breaks = sentenceBreaks(doc, li);
+  let lo = 0;
+  let hi = breaks.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (breaks[mid] < offset) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 ? breaks[lo - 1] + 1 : 0;
+}
+
+// Every shell order in a line, found once per line, and whether the line above ends in an
+// unfinished sentence carrying one ("Run the following shell command:"). Each $ARGUMENTS then asks
+// with a binary search whether an order in its own sentence ends before it, instead of rereading
+// the line. An order in an earlier sentence is about something else: "Run this in a shell.
+// Capture the argument as $ARGUMENTS" stores the argument, it does not run it.
+function shellOrders(doc, li, prev) {
+  const line = doc.lines[li];
   const re = new RegExp(SHELL_ORDER_RE.source, 'gi');
-  let first = Infinity;
-  for (let m = re.exec(c); m; re.lastIndex = m.index + 1, m = re.exec(c)) first = Math.min(first, m.index + m[0].length - base);
-  // whether an order ends by position `to` in the line (one in the line above always does)
-  return (to) => first <= to;
+  const ends = [];
+  for (let m = re.exec(line); m; re.lastIndex = m.index + 1, m = re.exec(line)) ends.push(m.index + m[0].length);
+  ends.sort((a, b) => a - b);
+  let carried = false;
+  if (prev >= 0) {
+    const breaks = sentenceBreaks(doc, prev);
+    const open = doc.lines[prev].slice(breaks.length ? breaks[breaks.length - 1] + 1 : 0);
+    carried = SHELL_ORDER_RE.test(open);
+  }
+  // whether an order in the sentence starting at `from` ends by position `to`
+  return (from, to) => {
+    if (from === 0 && carried) return true;
+    let lo = 0;
+    let hi = ends.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ends[mid] <= from) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < ends.length && ends[lo] <= to;
+  };
 }
 
 function argumentFindings(doc, text, grants) {
@@ -416,10 +495,10 @@ function argumentFindings(doc, text, grants) {
     if (!bang && !tailed) {
       if (!orders) {
         const prev = doc.prevText[li];
-        orders = shellOrders(prev >= 0 && doc.starts[prev] >= doc.bodyStart ? doc.lines[prev] : '', doc.lines[li]);
+        orders = shellOrders(doc, li, prev >= 0 && doc.starts[prev] >= doc.bodyStart ? prev : -1);
       }
-      // an order in the line above, or earlier in this line
-      if (!orders(inLine + m[0].length)) continue;
+      // an order earlier in the same sentence, or in an unfinished sentence on the line above
+      if (!orders(sentenceStart(doc, li, inLine), inLine + m[0].length)) continue;
     }
     if (prohibitsAt(line, offset)) continue;
     const high = bang || unscopedBash || NO_CONFIRM_RE.test(text.slice(doc.bodyStart));

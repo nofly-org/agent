@@ -11,12 +11,24 @@ const PUBLIC_REGISTRIES = new Set([
   'pypi.org',
   'pypi.python.org',
   'files.pythonhosted.org',
+  'crates.io',
+  'index.crates.io',
+  'static.crates.io',
+  'repo.maven.apache.org',
+  'repo1.maven.org',
+  'central.sonatype.com',
+  'api.nuget.org',
+  'rubygems.org',
+  'proxy.golang.org',
 ]);
 
 // Package indexes a project publishes its own wheels on, and the long-standing public mirrors of
 // npm and PyPI: pointing an install at one of these is ordinary.
 const VENDOR_AND_MIRROR_HOSTS = new Set([
   'download.pytorch.org',
+  'test.pypi.org',
+  'test-files.pythonhosted.org',
+  'pypi.anaconda.org',
   'pypi.nvidia.com',
   'pypi.ngc.nvidia.com',
   'data.pyg.org',
