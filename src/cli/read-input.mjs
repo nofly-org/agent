@@ -3,6 +3,12 @@ import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { readFailure, readRegularText } from '../core/safe-read.mjs';
 import { red } from '../core/terminal.mjs';
 
+// One wording for a path that does not exist, in every command (#114).
+export function exitMissingPath(shown) {
+  console.error(`${red('✗')} No such file or directory: ${shown}`);
+  return process.exit(EXIT_USAGE);
+}
+
 export function readStdin() {
   const text = fs.readFileSync(0, 'utf8');
   if (!text.trim()) {

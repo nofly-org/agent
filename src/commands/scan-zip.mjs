@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE, exitNotConfigured } from '../core/exit-codes.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 import { SEV_COLOR, VERDICT_COLOR, bold, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { currentUsername, errorText, okBody } from '../core/api-client.mjs';
@@ -18,8 +19,7 @@ function resolveArchive(positional) {
   }
   const target = path.resolve(String(file));
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
-    console.error(`${red('✗')} File not found: ${file}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(file);
   }
   if (!/\.zip$/i.test(target)) {
     console.error(`${red('✗')} ${file} is not a .zip archive.`);

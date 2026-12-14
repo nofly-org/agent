@@ -10,7 +10,7 @@ import { emitGuardAsk } from '../guard/emit.mjs';
 import { envFlag, resolveAgentFlag } from '../guard/options.mjs';
 import { reportGuardDecision } from '../guard/report.mjs';
 import { readHookPayload } from '../guard/payload.mjs';
-import { readInputFile, readStdin } from '../cli/read-input.mjs';
+import { exitMissingPath, readInputFile, readStdin } from '../cli/read-input.mjs';
 
 function planAdvice(r, { maxControls = 5 } = {}) {
   if (r.verdict !== 'OPEN_PATH') return null;
@@ -35,7 +35,7 @@ export async function cmdPlan(flags, positional) {
   if (target === '-' || flags.stdin) text = readStdin();
   else {
     const abs = path.resolve(String(target));
-    if (!fs.existsSync(abs)) { console.error(red('✗') + ` Not found: ${target}`); process.exit(EXIT_USAGE); }
+    if (!fs.existsSync(abs)) { exitMissingPath(target); }
     text = readInputFile(abs, String(target));
   }
 

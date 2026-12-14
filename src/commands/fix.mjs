@@ -6,6 +6,7 @@ import { api } from '../core/api-client.mjs';
 import { writeFileAtomic } from '../core/json-file.mjs';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { kindFlag } from '../gate/environment.mjs';
 import { maskSecrets } from '../detect/secret-mask.mjs';
@@ -28,8 +29,7 @@ export async function cmdFix(flags, positional) {
     target = skillMd;
   }
   if (!fs.existsSync(target)) {
-    console.error(red('✗') + ` File not found: ${file}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(file);
   }
   const result = await fixOneFile(target, { apiKey, url, flags: { ...flags, offlineGuidance: true } });
   if (result === false && fixFailed.has(target)) process.exitCode = apiKey && url ? 1 : EXIT_USAGE;

@@ -9,7 +9,7 @@ import { localGate } from '../detect/guard-signals.mjs';
 import { collectLocalSast, mergeSastIntoResult } from '../gate/sast.mjs';
 import { MODEL_SEV_RANK, modelFixPlan, modelLookup, printAlternatives } from '../models/lookup.mjs';
 import { cmdMcp } from './mcp.mjs';
-import { readInputFile } from '../cli/read-input.mjs';
+import { exitMissingPath, readInputFile } from '../cli/read-input.mjs';
 
 const ADD_KINDS = ['mcp', 'skill', 'model', 'package'];
 
@@ -50,7 +50,7 @@ async function addSkill(flags, positional) {
   const ref = positional[0];
   if (!ref) { console.error(red('✗') + ' Usage: ' + bold('nofly add skill <path>')); process.exit(EXIT_USAGE); }
   let target = path.resolve(String(ref));
-  if (!fs.existsSync(target)) { console.error(red('✗') + ` Not found: ${ref}`); process.exit(EXIT_USAGE); }
+  if (!fs.existsSync(target)) { exitMissingPath(ref); }
   if (fs.statSync(target).isDirectory()) {
     const md = path.join(target, 'SKILL.md');
     if (!fs.existsSync(md)) { console.error(red('✗') + ` ${ref} has no SKILL.md - point at the skill's directory or its SKILL.md.`); process.exit(EXIT_USAGE); }
