@@ -1,6 +1,7 @@
 import { HELP_DETAILS, HELP_SECTIONS } from './help-sections.mjs';
 import { COMMANDS } from './registry.mjs';
 import { didYouMean } from './suggestions.mjs';
+import { GUARD_HANDLERS } from './guard-handlers.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { bold, cyan, dim, red } from '../core/terminal.mjs';
 
@@ -31,8 +32,22 @@ function printCommand(name, lines) {
   console.log(`\n${lines.join('\n')}\n${detail ? `\n${detail()}` : ''}\n  ${dim('Every command and option:')} ${bold('nofly help')}\n`);
 }
 
+// A short entry for a hook handler, instead of the whole manual (#99).
+function printHandler(name) {
+  const [screens, event] = GUARD_HANDLERS[name];
+  console.log(`
+  ${cyan(name)}   ${dim('internal hook handler - not run by hand')}
+      Screens ${screens}.
+      Claude Code runs it on ${bold(event)}; other agents use their matching hook.
+      ${bold('nofly protect')} (or ${bold('nofly install-hook')}) wires it into the agent's settings.
+
+  ${dim('More:')} ${bold('nofly help protect')}
+`);
+}
+
 export function cmdHelp(command, sub) {
   if (command === 'admin') return cmdAdminHelp(sub);
+  if (Object.hasOwn(GUARD_HANDLERS, command)) return printHandler(command);
   const name = command ? HELP_NAMES[command] ?? command : null;
   const lines = name && command !== 'help' ? findLines(name, sub) : null;
   if (lines) return printCommand(name, lines);

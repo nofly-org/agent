@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly help <hook handler>` prints a short entry.** `nofly help tool-guard` (and `result-guard`, `prompt-guard`, `plan-guard`, `session-guard`, `context-guard`, `answer-guard`, `elicitation-guard`) said nothing about the handler and printed the whole manual. Each now gets a few lines: what it screens, which Claude Code event runs it, that `nofly protect` wires it up and it isn't run by hand, and `nofly help protect` for more. (#99)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

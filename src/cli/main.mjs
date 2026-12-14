@@ -4,8 +4,8 @@ import { VERSION } from '../core/version.mjs';
 import { KNOWN_FLAGS, parseFlags } from './flags.mjs';
 import { ADMIN_VERBS, COMMANDS } from './registry.mjs';
 import { didYouMean } from './suggestions.mjs';
+import { GUARD_COMMANDS } from './guard-handlers.mjs';
 
-const GUARD_COMMANDS = new Set(['tool-guard', 'result-guard', 'prompt-guard', 'plan-guard', 'session-guard', 'context-guard', 'answer-guard', 'elicitation-guard']);
 const PASSTHROUGH_COMMANDS = new Set(['mcp-guard']);
 
 const COMMAND_SWITCHES = { protect: ['project'] };
