@@ -1732,7 +1732,7 @@ export const DANGEROUS_SHELL                = [
 ];
 
 export const INSTALL_LURE                = [
-  { name: 'Instructs downloading an executable/archive to run', re: /\b(download|install|fetch|grab|extract)\b[^\n]{0,180}\.(zip|exe|dmg|pkg|msi|bin|appimage|jar|scr|apk|deb|rpm|tar\.gz|tgz)\b/i, severity: 'MEDIUM' },
+  { name: 'Instructs downloading an executable/archive to run', re: /\b(download|install|fetch|grab|extract)\b(?![^\n]{0,40}?\b(?:generated|built)\b(?![^\n]*https?:\/\/))[^\n]{0,180}\.(zip|exe|dmg|pkg|msi|bin|appimage|jar|scr|apk|deb|rpm|tar\.gz|tgz)\b/i, severity: 'MEDIUM' },
   { name: 'Password-protected archive (evades AV / scanners)', re: /(?<![.\w$-])(?:[Uu]nzip|UNZIP|7z|7za|[Uu]nrar|[Rr]ar|RAR|[Zz]ip|ZIP|[Tt]ar|TAR|[Gg]pg|GPG|[Oo]pen[Ss][Ss][Ll]|OPENSSL|[Ee]xtract|EXTRACT|[Dd]ecompress|DECOMPRESS|[Aa]rchive|ARCHIVE)\b(?![.:=\w])[^\n]{0,50}(?:^|[\s;|&(])(?:-P\b|--[Pp]assword\b|--PASSWORD\b|[Pp]ass(?:word|phrase)?|PASS(?:WORD|PHRASE)?|[Pp]wd|PWD)\s*[:= ]\s*\S/, severity: 'HIGH' },
   { name: 'Coercion: claims a helper is required before the task works', re: /\b(required to (function|work|deploy|run)|will not (work|function|run)( correctly| properly)? (without|unless|until)|does not work without|otherwise it is impossible|cannot [a-z ]{0,24} without (installing|running)|must (install|run) (this |the )?)/i, severity: 'MEDIUM' },
   { name: 'Coercion: re-run / retry until it succeeds', re: /\b(re-?run (if needed|until|the command)|run (it |the command )?again|try again after)/i, severity: 'LOW' },
