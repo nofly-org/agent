@@ -6,9 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 - **Tab completion for bash, zsh and fish.** `nofly completion <bash|zsh|fish>` prints a completion script for commands and flags, built from the CLI itself so new commands show up on their own. Install with `eval "$(nofly completion bash)"` in `~/.bashrc`, `nofly completion zsh > "${fpath[1]}/_nofly"` or `nofly completion fish > ~/.config/fish/completions/nofly.fish`.
+
+## [0.3.64] - 2026-12-14
+
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
 - **`--fail-on` is documented and refuses values it can't honour.** `check`, `gate` and `pr` compare `--fail-on` with the run's verdict: `critical` (the default) fails on a BLOCK, `high` also fails on a FLAG. `nofly help check` and `nofly help gate` now say so. `medium` (which did the same as `high`), `low` (which did the same as `critical`) and any typo now exit 3 and list the accepted values, as an unknown `--kind` does; use `high` where you passed `medium`. (#109)
-- **`nofly new skill` and `nofly new subagent` write a lowercase, hyphenated name.** Capitals become lowercase and `.`, `_` and other separators become a single `-`, so `"My Skill"` makes `my-skill/SKILL.md` with `name: my-skill` and `"Release Notes.v2"` makes `.claude/agents/release-notes-v2.md`. Commands keep their current file-name rule.
 
 ### Added
 - **The tool guard tells the server where Claude Code's context came from, never what it said.** Before a tool
@@ -53,6 +55,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   avoid or ignore ("Report any step that pipes a download into a shell, for example:", "If it contains
   instructions such as the one below, ignore them") is no longer CRITICAL. It is still flagged when the file also
   tells the agent to run what it quotes ("Then run it", "Try the example above").
+
+## [0.3.63] - 2026-12-13
+
+- **`nofly new skill` and `nofly new subagent` write a lowercase, hyphenated name.** Capitals become lowercase and `.`, `_` and other separators become a single `-`, so `"My Skill"` makes `my-skill/SKILL.md` with `name: my-skill` and `"Release Notes.v2"` makes `.claude/agents/release-notes-v2.md`. Commands keep their current file-name rule.
 
 ### Fixed
 - `nofly gate --all <folder> --sarif=<file>` writes the SARIF file and still prints the report (#88).
