@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly status` lists every local command.** It now shows the same no-key list as `nofly help` (both read one list), adding `ledger`, `design`, `plan`, `corpus`, `rules`, `add`, `mcps` and `memory-scan`, which runs on-machine without a key. What a key adds to memory scans (drift tracking and rollback) stays on the second line. (#96)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

@@ -1,6 +1,7 @@
 import { LLM_PROVIDERS } from '../commands/llm-proxy.mjs';
 import { bold, cyan, dim, green } from '../core/terminal.mjs';
 import { VERSION } from '../core/version.mjs';
+import { LOCAL_COMMANDS } from './local-commands.mjs';
 
 const BANNER = () => `
 ${bold(cyan('NoFly'))} ${dim('- adversarial assurance for AI agents · v' + VERSION)}
@@ -12,9 +13,9 @@ const USAGE = () => `${bold('USAGE')}
 `;
 
 const MODES = () => `${bold('MODES')}  ${dim('- local-first: everything that can run on your machine does, with no account')}
-  ${cyan('Local')}     ${dim('(no key)')}  check · gate · doctor · ledger · protect · design · plan · corpus · rules · add · secrets · models · mcps · new · mcp
+  ${cyan('Local')}     ${dim('(no key)')}  ${LOCAL_COMMANDS.join(' · ')}
                         ${dim('Fully on-machine. Nothing leaves your machine. Your lead-in - no signup.')}
-  ${green('Enrolled')}  ${dim('(nfy_live_)')} adds org policy, AI ${bold('fix')}/${bold('why')}, deep scans (zip/model/memory) & the dashboard
+  ${green('Enrolled')}  ${dim('(nfy_live_)')} adds org policy, AI ${bold('fix')}/${bold('why')}, deep scans (zip/model), memory drift tracking & the dashboard
   ${green('CI')}        ${dim('(nfy_ci_)')}   scoped, revocable pipeline key for ${bold('pr')} / ${bold('check')} in CI
   ${dim('Enroll with')} ${bold('nofly init --key nfy_…')}${dim('; generate keys in the platform → Settings → API Keys.')}
 `;
