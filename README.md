@@ -238,6 +238,7 @@ nofly corpus ./docs                   # screen RAG documents before they are ind
 nofly new agent triage-bot            # scaffold an agent project that starts compliant
 
 nofly status                          # config + firewall health
+nofly completion bash                 # tab completion: eval "$(nofly completion bash)" in ~/.bashrc (also zsh, fish)
 nofly help                            # every command and option
 ```
 

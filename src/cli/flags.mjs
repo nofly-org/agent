@@ -8,7 +8,7 @@ const BOOLEAN_FLAGS = new Set([
   'allow-user-writable', 'trust-new-key', 'hash-only', 'no-machine', 'off',
 ]);
 
-const VALUE_FLAGS = new Set([
+export const VALUE_FLAGS = new Set([
   'key', 'url', 'path', 'kind', 'name', 'project', 'agent', 'agent-id', 'min',
   'scenarios', 'objectives', 'turns', 'target', 'run', 'port', 'config', 'env',
   'command', 'base', 'repo', 'pr', 'token', 'sha', 'session', 'since', 'depth', 'rev', 'base-rev',

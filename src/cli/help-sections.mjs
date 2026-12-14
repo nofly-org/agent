@@ -51,6 +51,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('doctor')}        ${bold('Am I safe?')} Posture of this machine's AI setup ${dim('[--json]')}
   ${cyan('ledger')}        What each control on this machine has actually been shown to do ${dim('[--json]')}
                 ${dim('Installed is not proven: a control nothing has tested reads as untested here.')}
+  ${cyan('completion')}    Print a shell completion script       ${dim('bash|zsh|fish  ·  bash: eval "$(nofly completion bash)" in ~/.bashrc')}
 
   ${dim('Prevention - get in front of the model, not just behind it')}
   ${cyan('design')}        ${bold('Threat-model a system before it exists')} ${dim('<file|dir|-> [--save --subject KIND:id] [--checklist] [--strict] [--json]')}
