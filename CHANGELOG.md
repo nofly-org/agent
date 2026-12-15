@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **Deleting a build folder is no longer flagged as a recursive force delete.** A command quoted in prose, such as ``Clean the build with `rm -rf target/`.``, was read with the closing backtick and full stop as part of the path, so `target/` didn't count as a build folder. Those are now stripped, and a folder inside a build or cache folder (`node_modules/.cache`) counts too. Deleting outside the project (`rm -rf ~/`, `$HOME/.ssh`) is reported as before. (#165)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

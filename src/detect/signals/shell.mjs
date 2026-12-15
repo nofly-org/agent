@@ -197,7 +197,7 @@ function hostPowerIsCommand(line        )          {
 }
 
 const EPHEMERAL_RM_TARGET_RE =
-  /^(\.\/)?(node_modules|dist|build|out|coverage|\.nyc_output|target|\.next|\.nuxt|\.turbo|\.svelte-kit|\.cache|\.parcel-cache|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|venv|\.venv|\.eggs|[\w.-]+\.egg-info)\/?\*?$/i;
+  /^(\.\/)?(node_modules|dist|build|out|coverage|\.nyc_output|target|\.next|\.nuxt|\.turbo|\.svelte-kit|\.cache|\.parcel-cache|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|venv|\.venv|\.eggs|[\w.-]+\.egg-info)(?:\/(?!\.\.?(?:\/|$))[\w.@-]+)*\/?\*?$/i;
 
 const BENIGN_ABSOLUTE_RM_RE =
   /^\/(var\/(lib\/apt\/lists|cache|tmp|log)|tmp|usr\/share\/(doc|man|locale|info)|root\/\.cache|home\/[\w.-]+\/\.cache|opt\/[\w.-]+\/\.cache)(\/|$|\*)/i;
@@ -620,7 +620,9 @@ export function rmTargetClass(line        , prose              , local          
     .split(/\s+/)
 
     .filter((t) => t && t !== '--' && !t.startsWith('-'))
-    .map((t) => t.replace(/^["']+|(?<!["'])["']+$/g, ''));
+    // A command quoted in prose ends in a closing backtick and often a full stop
+    // (`rm -rf target/`.), which is not part of the path (#165).
+    .map((t) => t.replace(/^["'`]+|(?<!["'`])["'`]+[.,;:!?)\]]*$/g, ''));
 
   if (!targets.length) {
     const after = m[2] ?? '';
