@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **Git remotes and SSH logins are no longer reported as email addresses.** `git@github.com:acme/app.git`, `user@host:/path` and `user@host` after `ssh`, `scp`, `rsync` or `sftp` (or in an `ssh://` URL) are skipped by the email rule; a real address later in the same text is still reported, with its own line. (#166)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

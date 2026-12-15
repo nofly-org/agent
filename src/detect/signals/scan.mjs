@@ -9,7 +9,7 @@ import { INVISIBLE_CHARS_GLOBAL_RE, suspiciousInvisible } from './invisible-char
 import { invisibleInjectionFindings, invisibleSecretFindings } from './invisible-smuggling.mjs';
 import { lineAt, locate } from './lines.mjs';
 import { MARK_CONCEALED, codeMask } from './masking.mjs';
-import { PII_PATTERNS, RESERVED_IPV4, SECRET_PATTERNS, VERSION_CONTEXT, isPlaceholderSecret, luhnValid } from './secrets.mjs';
+import { PII_PATTERNS, RESERVED_IPV4, SECRET_PATTERNS, VERSION_CONTEXT, isPlaceholderSecret, luhnValid, personalEmailIndex } from './secrets.mjs';
 import { SEV_RANK } from './severity.mjs';
 import { scanShell } from './shell.mjs';
 
@@ -137,6 +137,13 @@ export function localScan(text, opts = {}) {
       const m = t.match(re);
       if (!m) continue;
       if (name === 'Credit card number' && !luhnValid(m[0])) continue;
+
+      if (name === 'Email address') {
+        const at = personalEmailIndex(t, re);
+        if (at < 0) continue;
+        findings.push({ label: `Personal data: ${name}`, severity: 'MEDIUM', category: 'pii', line: lineAt(t, at), at, codeContext: mask[at] === 1, concealed: mask[at] === MARK_CONCEALED });
+        continue;
+      }
 
       if (name === 'IPv4 address') {
         if (RESERVED_IPV4.test(m[0])) continue;

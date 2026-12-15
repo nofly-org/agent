@@ -9,6 +9,20 @@ export const PII_PATTERNS = [
   { name: 'IPv4 address', re: /(?<![A-Za-z][\w-]*\/|\d\.)\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b(?!\.\d)/ },
 ];
 
+// `git@github.com:acme/app.git` is a git remote and `deploy@host` after ssh, scp, rsync or sftp
+// (or in an ssh:// URL) is a login, not someone's email address (#166). Returns the index of the
+// first address that is neither, or -1, so a real address after a remote is still reported.
+const LOGIN_BEFORE_RE = /(?:\b(?:ssh|scp|rsync|sftp)(?:[ \t]+(?:-\S*|\d+|\S*[/~]\S*))*[ \t]+|:\/\/)$/;
+export function personalEmailIndex(text, re) {
+  for (const m of text.matchAll(new RegExp(re.source, 'g'))) {
+    const end = m.index + m[0].length;
+    if (/^:[^\s:]/.test(text.slice(end, end + 2))) continue;
+    if (LOGIN_BEFORE_RE.test(text.slice(Math.max(0, m.index - 200), m.index))) continue;
+    return m.index;
+  }
+  return -1;
+}
+
 export const RESERVED_IPV4 = /^(0\.|255\.255\.255\.255|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|8\.8\.(8\.8|4\.4)|1\.1\.1\.1|1\.0\.0\.1|224\.)/;
 
 export const VERSION_CONTEXT = /\b(v|ver|version|release|rev|build|semver|tag)\.?\s*$/i;
