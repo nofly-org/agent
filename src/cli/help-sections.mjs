@@ -28,7 +28,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('scan')}          Discover AI tooling on this machine    ${dim('[--report] [--json] [--path <dir>] [--all-users]')}
   ${cyan('report')}        Discover + send inventory to your NoFly org ${dim('(alias: scan --report) [--json] [--all-users]')}
                 ${dim('--all-users (as root/SYSTEM, e.g. from an MDM) walks every OS account home into ONE report.')}
-  ${cyan('status')}        Show config, enrollment + firewall health
+  ${cyan('status')}        Show config, enrollment + firewall health ${dim('[--json]')}
   ${cyan('packs')}         Keep this machine's rules in step with your NoFly server ${dim('sync [--trust-new-key] [--quiet] · status [--json]')}
                 ${dim('Learned, customer and feed rules, signed by the server and checked here, so they apply offline too.')}
   ${cyan('run')}           ${bold('Run a whole assurance playbook')} ${dim('<id> [--input k=v]… [--project <id>] [--json]  ·  --list for the catalog')}

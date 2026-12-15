@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`nofly status --json`.** It prints one JSON object with what `status` shows: version, mode and `NOFLY_OFFLINE`, the backend and whether it is the default, whether a key is set and its scope, the plan when enrolled, agent identity, machine, config path, the hook files per agent, Tier 0, rule packs, and the guard's mode, timeout and breaker. The API key is never in it, not even its prefix, so the output is safe to paste into an issue. `--json` used to be accepted and ignored. (#95)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

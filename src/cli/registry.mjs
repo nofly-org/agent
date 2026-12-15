@@ -53,7 +53,7 @@ export const COMMANDS = {
   new: (f, p) => import('../commands/new.mjs').then((m) => m.cmdNew(f, p)),
   mcp: (f, p) => import('../commands/mcp.mjs').then((m) => m.cmdMcp(f, p)),
   secrets: (f, p) => import('../commands/secrets.mjs').then((m) => m.cmdSecrets(f, p)),
-  status: () => import('../commands/status.mjs').then((m) => m.cmdStatus()),
+  status: (f) => import('../commands/status.mjs').then((m) => m.cmdStatus(f)),
 };
 
 export const ADMIN_VERBS = new Set([
