@@ -7,6 +7,7 @@ import { api } from '../core/api-client.mjs';
 import { CONFIG_FILE, loadConfig, resolveSettings, settingSource } from '../core/config.mjs';
 import { bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { VERSION } from '../core/version.mjs';
+import { LOCAL_COMMANDS } from '../cli/local-commands.mjs';
 import { envFlag } from '../guard/options.mjs';
 import { identityStatus } from './agent-identity.mjs';
 import { RULE_PACKS_STALE_MS, readRulePacks } from '../core/rule-packs.mjs';
@@ -66,8 +67,8 @@ export async function cmdStatus() {
   console.log(`  ${dim('Config   ')} ${CONFIG_FILE}`);
 
   console.log(bold('\n  Available now') + dim(enrolled ? '' : ' (local, no key)'));
-  console.log(`  ${green('✓')} ${dim('check · gate · doctor · protect · secrets · models · new · mcp add · why (offline)')}`);
-  console.log(`  ${enrolled ? green('✓') : gray('○')} ${(enrolled ? dim : gray)('fix (AI) · deep scans (scan-zip/model-scan/memory-scan) · org policy · dashboard telemetry')}`);
+  console.log(`  ${green('✓')} ${dim(`${LOCAL_COMMANDS.join(' · ')} · why (offline)`)}`);
+  console.log(`  ${enrolled ? green('✓') : gray('○')} ${(enrolled ? dim : gray)('fix (AI) · deep scans (scan-zip/model-scan) · memory drift tracking & rollback · org policy · dashboard telemetry')}`);
 
   const localOff = process.env.NOFLY_GUARD_LOCAL === '0' || String(process.env.NOFLY_GUARD_LOCAL).toLowerCase() === 'false';
   const strict = envFlag('NOFLY_GUARD_STRICT');
