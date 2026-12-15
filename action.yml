@@ -18,7 +18,7 @@ inputs:
   args:
     description: >-
       The full nofly command line to run, without the binary name.
-      Examples: "check --strict", "check --staged", "gate --all . --sarif",
+      Examples: "check --strict", "check --staged", "gate --all . --sarif=nofly.sarif",
       "design docs/ --strict", "rules --check".
     required: false
     default: check --strict
