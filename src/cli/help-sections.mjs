@@ -74,10 +74,10 @@ const COMMANDS = () => `${bold('COMMANDS')}
 
   ${dim('CI & repo hygiene')}
   ${cyan('pr')}            Review a PR - inline findings on the diff ${dim('(CI) [--init] [--strict] [--dry-run]')}
-  ${cyan('baseline')}      Accept current findings; only NEW ones fail ${dim('[dir]')}
-  ${cyan('secrets')}       Scan working tree + git history for leaked keys ${dim('[dir] [--history] [--depth N]')}
-  ${cyan('models')}        Find models the code loads + look up known vulns ${dim('[dir] [--strict] [--dry-run]')}
-  ${cyan('mcps')}          Find MCP servers (agent configs + code) + look up known vulns ${dim('[dir] [--strict] [--dry-run] [--offline] [--no-machine]')}
+  ${cyan('baseline')}      Accept current findings; only NEW ones fail ${dim('[dir] [--json]')}
+  ${cyan('secrets')}       Scan working tree + git history for leaked keys ${dim('[dir] [--history] [--depth N] [--json]')}
+  ${cyan('models')}        Find models the code loads + look up known vulns ${dim('[dir] [--strict] [--dry-run] [--json]')}
+  ${cyan('mcps')}          Find MCP servers (agent configs + code) + look up known vulns ${dim('[dir] [--strict] [--dry-run] [--offline] [--no-machine] [--json]')}
 
   ${dim('Build safely')}
   ${cyan('new')}           Scaffold a secure-by-default artifact  ${dim('skill|command|subagent|agent-card|mcp|rules [name]')}
