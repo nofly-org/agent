@@ -24,7 +24,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('check')}         ${bold('Is my repo safe?')} Gate every AI artifact  ${dim('[dir] [--staged|--changed|--rev <sha>] [--fix] [--strict] [--json]')}
   ${cyan('fix')}           Remediate an artifact in place (AI)    ${dim('<file> [--apply] [--kind …] [--json]')}
   ${cyan('why')}           Explain a finding + false-positive read ${dim('<file> [--kind …] [--json]')}
-  ${cyan('gate')}          Vet ONE AI artifact before install     ${dim('<file> [--kind …] [--strict] [--hash-only] [--json]  ·  --all for a whole repo (CI)')}
+  ${cyan('gate')}          Vet ONE AI artifact before install     ${dim('<file|-> [--stdin] [--path name] [--kind …] [--strict] [--hash-only] [--json]  ·  --all for a whole repo (CI)')}
   ${cyan('scan')}          Discover AI tooling on this machine    ${dim('[--report] [--json] [--path <dir>] [--all-users]')}
   ${cyan('report')}        Discover + send inventory to your NoFly org ${dim('(alias: scan --report) [--json] [--all-users]')}
                 ${dim('--all-users (as root/SYSTEM, e.g. from an MDM) walks every OS account home into ONE report.')}

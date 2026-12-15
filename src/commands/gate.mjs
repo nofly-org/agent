@@ -19,7 +19,7 @@ import { listZipEntries, normalizeZipName, readZipText } from '../core/zip-lite.
 import { readFailure, readRegularBuffer } from '../core/safe-read.mjs';
 import { readStdin } from '../cli/read-input.mjs';
 
-const GATE_USAGE = 'nofly gate <file> [--kind mcp|skill|command|subagent|hook|rules|agent-card|memory|plugin|tool-manifest|extension|workflow|guardrail|framework] [--name x] [--strict] [--json]';
+const GATE_USAGE = 'nofly gate <file|-> [--stdin] [--path name] [--kind mcp|skill|command|subagent|hook|rules|agent-card|memory|plugin|tool-manifest|extension|workflow|guardrail|framework] [--name x] [--strict] [--json]';
 
 function resolveGateFile(file) {
   let target = path.resolve(String(file));
@@ -91,7 +91,8 @@ function readBundle(buf, bundleRel) {
 }
 
 function readGateTarget(flags, positional) {
-  if (flags.stdin) {
+  // `-` means stdin, as for `nofly plan -` and `nofly design -`; a file named `-` is `./-`.
+  if (flags.stdin || positional[0] === '-') {
     return { content: readStdin(), relPath: flags.path || null, fullTarget: null };
   }
 
