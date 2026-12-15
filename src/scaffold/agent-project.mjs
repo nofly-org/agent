@@ -121,6 +121,9 @@ function ciWorkflow() {
   return [
     'name: NoFly',
     'on: [push, pull_request]',
+    '# The gate only reads the repository.',
+    'permissions:',
+    '  contents: read',
     'jobs:',
     '  gate:',
     '    runs-on: ubuntu-latest',
@@ -129,7 +132,7 @@ function ciWorkflow() {
     '      - uses: actions/setup-node@v4',
     '        with:',
     "          node-version: '22'",
-    '      # Gates every AI artifact in the repo and fails the build on a BLOCK.',
+    '      # Gates every AI artifact in the repo. --strict fails the build on a FLAG (exit 2) as well as a BLOCK.',
     '      - run: npx --yes @nofly/agent check --strict',
     '      # Fails when the agent rules block goes stale (see CLAUDE.md).',
     '      - run: npx --yes @nofly/agent rules --check',
