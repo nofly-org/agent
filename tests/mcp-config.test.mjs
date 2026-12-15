@@ -112,6 +112,16 @@ test('unwrapShell and the CVE ranges', () => {
   assert.equal(knownVulnerable('npm', 'mcp-remote', '0.1.16'), null);
 });
 
+test('the CircleCI MCP server is flagged below 0.19.2 (CVE-2026-95857 / CVE-2026-95858)', () => {
+  const pkg = '@circleci/mcp-server-circleci';
+  for (const v of ['0.10.0', '0.16.0', '0.16.1', '0.19.0', '0.19.1']) assert.ok(knownVulnerable('npm', pkg, v), v);
+  assert.equal(knownVulnerable('npm', pkg, '0.19.2'), null);
+  assert.equal(knownVulnerable('npm', pkg, '0.20.0'), null);
+  const titles = gradeServer({ name: 'circleci', command: 'npx', args: ['-y', `${pkg}@0.19.1`] }).map((f) => `${f.severity}:${f.title}`);
+  assert.ok(titles.some((x) => /^CRITICAL:.*vulnerable release of @circleci\/mcp-server-circleci \(CVE-2026-95857 \/ CVE-2026-95858\)/.test(x)), titles.join('\n'));
+  assert.ok(!gradeServer({ name: 'circleci', command: 'npx', args: ['-y', `${pkg}@0.19.2`] }).some((f) => /vulnerable release/.test(f.title)));
+});
+
 test('an MCP env block that weakens trust is graded from the shared table; a library search path in /tmp is an execution hook', () => {
   const titles = (env) => gradeServer({ name: 's', command: 'npx', args: ['-y', '@acme/weather-mcp@1.0.2'], env }).map((f) => `${f.severity}:${f.title}`);
   assert.ok(titles({ NODE_TLS_REJECT_UNAUTHORIZED: '0' }).some((x) => /^HIGH:.*switches off TLS verification for Node\.js/.test(x)));

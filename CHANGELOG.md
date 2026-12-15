@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **The CircleCI MCP server is checked for CVE-2026-95857 and CVE-2026-95858.** An MCP config that pins `@circleci/mcp-server-circleci` below 0.19.2 is reported as CRITICAL, with the advice to upgrade to 0.19.2. Before 0.19.1 the server can write files outside its folder (GHSA-4pxc-9x5p-39fc); from 0.16.1 to 0.19.1 its remote transport also serves clients that never authenticated when request auth is off (GHSA-xv5j-cwgj-22r4). (#134, #135)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
