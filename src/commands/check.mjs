@@ -146,6 +146,9 @@ async function revisionScope(flags, positional) {
 
 export async function cmdCheck(flags, positional) {
   failOnFlag(flags);
+  // Plain --sarif prints SARIF on stdout, so it can't share stdout with --json (#167).
+  // --sarif=<file> writes the file and leaves stdout to --json.
+  if (flags.json && flags.sarif === true) usageExit('Choose one output format: --json or --sarif');
   const { apiKey, url } = resolveSettings(loadConfig());
   const env = detectEnv();
   let root;

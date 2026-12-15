@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly check --json --sarif` is a usage error.** Both ask for stdout, and `check` used to print SARIF and drop `--json` without a word; it now exits 3 with `✗ Choose one output format: --json or --sarif`. `--sarif=<file> --json` still writes the file and prints JSON. (#167)
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
