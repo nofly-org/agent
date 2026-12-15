@@ -112,6 +112,17 @@ test('unwrapShell and the CVE ranges', () => {
   assert.equal(knownVulnerable('npm', 'mcp-remote', '0.1.16'), null);
 });
 
+test('FrontMCP auth and sdk are flagged below 1.5.4 (CVE-2026-67532)', () => {
+  for (const pkg of ['@frontmcp/auth', '@frontmcp/sdk']) {
+    assert.equal(knownVulnerable('npm', pkg, '1.5.3')?.cve, 'CVE-2026-67532', pkg);
+    assert.ok(knownVulnerable('npm', pkg, '0.9.0'), pkg);
+    assert.equal(knownVulnerable('npm', pkg, '1.5.4'), null, pkg);
+    const titles = gradeServer({ name: 'frontmcp', command: 'npx', args: ['-y', `${pkg}@1.5.3`] }).map((f) => `${f.severity}:${f.title}`);
+    assert.ok(titles.some((x) => /^HIGH:.*vulnerable release of .*\(CVE-2026-67532\)/.test(x)), titles.join('\n'));
+    assert.ok(!gradeServer({ name: 'frontmcp', command: 'npx', args: ['-y', `${pkg}@1.5.4`] }).some((f) => /vulnerable release/.test(f.title)));
+  }
+});
+
 test('an MCP env block that weakens trust is graded from the shared table; a library search path in /tmp is an execution hook', () => {
   const titles = (env) => gradeServer({ name: 's', command: 'npx', args: ['-y', '@acme/weather-mcp@1.0.2'], env }).map((f) => `${f.severity}:${f.title}`);
   assert.ok(titles({ NODE_TLS_REJECT_UNAUTHORIZED: '0' }).some((x) => /^HIGH:.*switches off TLS verification for Node\.js/.test(x)));

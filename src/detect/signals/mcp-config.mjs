@@ -449,6 +449,8 @@ export const KNOWN_VULNERABLE_MCP = [
   { ecosystem: 'python', pkg: 'serena-agent', ranges: [{ fixed: '1.5.2' }], cve: 'CVE-2026-49471', severity: 'HIGH' },
   { ecosystem: 'npm', pkg: 'functype-mcp-server', ranges: [{ fixed: '1.4.4' }], cve: 'CVE-2026-59176', severity: 'HIGH' },
   { ecosystem: 'npm', pkg: 'auth-fetch-mcp', ranges: [{ fixed: '3.0.2' }], cve: 'CVE-2026-49857', severity: 'HIGH' },
+  { ecosystem: 'npm', pkg: '@frontmcp/auth', ranges: [{ fixed: '1.5.4' }], cve: 'CVE-2026-67532', severity: 'HIGH' },
+  { ecosystem: 'npm', pkg: '@frontmcp/sdk', ranges: [{ fixed: '1.5.4' }], cve: 'CVE-2026-67532', severity: 'HIGH' },
 ];
 const vparts = (v) => v.replace(/^[v=~^]+/, '').split(/[.+-]/).map((p) => (/^\d+$/.test(p) ? Number(p) : NaN)).filter((n) => !Number.isNaN(n));
 function versionLt(a, b) {
