@@ -10,6 +10,7 @@ import { localGate } from '../detect/guard-signals.mjs';
 import { mcpIndexAlert, mcpLookup, mcpLookupId, parseEnvKV, splitCommandLine, worstMcpVerdict } from '../mcp/lookup.mjs';
 import { printAlternatives } from '../models/lookup.mjs';
 import { withMcpAdvisories } from '../gate/advisories.mjs';
+import { maskDeep, maskSecrets } from '../detect/secret-mask.mjs';
 
 const MAX_FINDINGS_SHOWN = 6;
 const RUNNER_NAMES = /^(npx|bunx|pnpx|uvx|uv|node|deno|bun|python3?|py|docker|podman|sh|bash|zsh|ruby|go|cargo|dotnet)$/i;
@@ -188,9 +189,41 @@ export async function cmdMcpAdd(flags, positional, configFile) {
   console.log(`\n  ${green(existed ? '✓ Updated' : '✓ Added')} MCP server ${bold(name)} ${dim(`→ ${relative}`)}${outcomeNote(verdict)}\n`);
 }
 
+const SECRET_QUERY_PARAM = /key|token|secret|passw(?:or)?d|auth|signature|sig$|credential/i;
+
+// A URL as it may be shown: the userinfo password and secret-looking query values are replaced.
+function redactUrl(raw) {
+  let url;
+  try {
+    url = new URL(String(raw));
+  } catch {
+    return maskSecrets(String(raw)).text;
+  }
+  if (url.password) url.password = '****';
+  for (const name of [...new Set(url.searchParams.keys())]) {
+    if (SECRET_QUERY_PARAM.test(name)) url.searchParams.set(name, '****');
+  }
+  return maskSecrets(url.toString()).text;
+}
+
+const hideValues = (map) => (isMap(map) ? Object.fromEntries(Object.keys(map).map((k) => [k, '****'])) : map);
+
+// What `mcp list --config` may print for one server: env and header values hidden, URLs redacted,
+// anything else that looks like a credential masked. Names, commands and hosts are kept.
+function listableServer(entry) {
+  if (!isMap(entry)) return entry;
+  const out = { ...entry };
+  if ('env' in out) out.env = hideValues(out.env);
+  if ('headers' in out) out.headers = hideValues(out.headers);
+  if (typeof out.url === 'string') out.url = redactUrl(out.url);
+  if (typeof out.serverUrl === 'string') out.serverUrl = redactUrl(out.serverUrl);
+  return maskDeep(out);
+}
+
 export function cmdMcpList(flags, configFile) {
   const config = readConfigForList(configFile);
-  const servers = [config.mcpServers, config.servers].find(isMap) ?? {};
+  const raw = [config.mcpServers, config.servers].find(isMap) ?? {};
+  const servers = Object.fromEntries(Object.entries(raw).map(([name, entry]) => [name, listableServer(entry)]));
   const names = Object.keys(servers);
 
   if (flags.json) {
