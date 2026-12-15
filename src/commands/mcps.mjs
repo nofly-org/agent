@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
-import { EXIT_USAGE } from '../core/exit-codes.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 import { clampInt } from '../core/numbers.mjs';
 import { SEV_COLOR, bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { advisoriesDisabled } from '../detect/signals/mcp-advisories.mjs';
@@ -199,8 +199,7 @@ export async function cmdMcps(flags, positional) {
   const { url } = resolveSettings(loadConfig());
   const target = path.resolve(positional[0] || flags.path || '.');
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} Not found: ${positional[0] || flags.path}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(positional[0] || flags.path);
   }
   const machine = !flags['no-machine'];
   const isFile = fs.statSync(target).isFile();

@@ -5,7 +5,7 @@ import { MAX_ARTIFACT_BYTES, SKIP_DIRS } from '../artifacts/matchers.mjs';
 import { api, currentUsername } from '../core/api-client.mjs';
 import { guardTimeoutMs } from '../core/circuit-breaker.mjs';
 import { getMachineId, loadConfig, resolveSettings } from '../core/config.mjs';
-import { EXIT_USAGE } from '../core/exit-codes.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 import { localGate } from '../detect/guard-signals.mjs';
 import { SEV_COLOR, VERDICT_COLOR, bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { isInstructionPath } from '../detect/signals/instruction-paths.mjs';
@@ -148,8 +148,7 @@ function resolveMemoryTargets(positional, flags) {
   }
   const target = path.resolve(String(argument));
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} Not found: ${argument}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(argument);
   }
   return fs.statSync(target).isDirectory()
     ? { target, files: walkMemoryFiles(target) }
