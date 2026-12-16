@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Fewer offline HIGH rows on temp-folder deletes.** A recursive delete of a folder written `${DIR:?}` (the unset guard ShellCheck recommends) is now read as `$DIR`, and a folder first set to `""` and later to `$(mktemp -d)` counts as a temp folder. Both used to block as a protected-path delete; a guard on `$HOME` or on a folder the caller names still does.
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)

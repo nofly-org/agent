@@ -544,8 +544,9 @@ export function scratchRootVars(text        )              {
     grew = false;
     for (const [name, vals] of values) {
       if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
+      if (!vals.some((v) => v !== '')) continue;
       const scratch = vals.every((v) => {
-        if (MKTEMP_VALUE_RE.test(v)) return true;
+        if (v === '' || MKTEMP_VALUE_RE.test(v)) return true;
         const c = SCRATCH_CHILD_RE.exec(v);
         return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(v);
       });
@@ -609,7 +610,10 @@ function continuationJoins(text        )                          {
   return out;
 }
 
+const UNSET_GUARD_G = /\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g;
+
 export function rmTargetClass(line        , prose              , local              , scratch              , logical             )                                         {
+  line = line.replace(UNSET_GUARD_G, '$${$1}');
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   if (rmRunsInContainer(line) || (logical && rmRunsInContainer(logical.joined, logical.at))) return 'local';
   const m = /\brm(?=\s)(?<!\brm\s+(?:--?[a-zA-Z][\w-]*\s+)*?--?(?:[a-zA-Z][\w-]*-)?rm)(?=\s+--?[a-zA-Z][\w-]*\s)(?=(?<!\brm[^\S\n\r\u2028\u2029]+--?[a-zA-Z][\w-]*[^\S\n\r\u2028\u2029][^\n\r\u2028\u2029]*?rm)|[^\S\n\r\u2028\u2029]*(?:--?[a-zA-Z][\w-]*(?![\w-])[^\S\n\r\u2028\u2029]*)*[\n\r\u2028\u2029])\s+((?:--?[a-zA-Z][\w-]*\s+(?!\s))+)(?!--?[a-zA-Z][\w-]*\s)(.*)$/.exec(line);

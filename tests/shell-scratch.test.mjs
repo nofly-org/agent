@@ -57,3 +57,18 @@ test('an empty exec() and a cadence in parentheses evaluate nothing', () => {
     'Cadence:\nExec (weekly) — Leadership (monthly) — Board (quarterly)\n',
   ]) assert.equal(loud(text, EVAL, true), false, text);
 });
+
+test('a folder declared empty and later set by mktemp, or a temp folder behind an unset guard, is scratch work', () => {
+  for (const text of [
+    'UI_TMP=""\nui_start() {\n  UI_TMP="$(mktemp -d)"\n}\nui_stop() {\n  if [[ -n "$UI_TMP" ]]; then\n    ' + RM + ' "$UI_TMP"\n  fi\n}\n',
+    'export TMP="$BATS_TMPDIR"/ruby-build-test\nteardown() {\n  ' + RM + ' "${TMP:?}"\n}\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+});
+
+test('an unset guard on the home folder or a folder the caller names is still a protected-path delete', () => {
+  for (const text of [
+    RM + ' "${HOME:?}/"\n',
+    'd="$1"\n' + RM + ' "${d:?}/"\n',
+    'd=""\nd="$HOME"\n' + RM + ' "$d"\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});
