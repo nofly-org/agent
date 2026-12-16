@@ -6,9 +6,18 @@ import { walkWorkspace } from './workspace.mjs';
 const NPM_AI = new Set([
   'openai', 'ai', 'langchain', 'llamaindex', 'ollama', 'replicate', 'cohere-ai',
   'groq-sdk', 'together-ai', 'openrouter', 'mistralai', 'chromadb',
+  'genkit', 'langsmith', 'langfuse', 'langfuse-langchain', 'portkey-ai', 'llamaindex', 'modelfusion',
+  'node-llama-cpp', 'onnxruntime-node', 'cohere', 'voyageai', 'elevenlabs', 'fireworks-ai',
+  'mem0ai', 'braintrust', 'promptfoo', 'autoevals',
 ]);
 
-const NPM_AI_PREFIX = ['@anthropic-ai/', '@google/generative-ai', '@google/genai', '@ai-sdk/', '@langchain/', '@llamaindex/', '@mistralai/', '@huggingface/', '@pinecone-database/', '@qdrant/'];
+const NPM_AI_PREFIX = [
+  '@anthropic-ai/', '@google/generative-ai', '@google/genai', '@google/adk', '@ai-sdk/', '@langchain/', '@llamaindex/',
+  '@mistralai/', '@huggingface/', '@pinecone-database/', '@qdrant/', '@openai/', '@mastra/', '@genkit-ai/',
+  '@modelcontextprotocol/sdk', '@azure/openai', '@azure-rest/ai-inference', '@azure/ai-projects', '@azure/ai-agents',
+  '@aws-sdk/client-bedrock', '@google-cloud/vertexai', '@vercel/ai', '@xenova/transformers', '@mlc-ai/',
+  '@arizeai/', '@traceloop/', '@helicone/', '@letta-ai/', '@cerebras/', '@fal-ai/', '@elevenlabs/', '@deepgram/',
+];
 
 const PY_AI = [
   'openai', 'anthropic', 'google-generativeai', 'google-genai', 'langchain',
@@ -18,6 +27,16 @@ const PY_AI = [
   'vllm', 'crewai', 'autogen', 'pyautogen', 'haystack-ai', 'instructor', 'dspy',
   'dspy-ai', 'semantic-kernel', 'replicate', 'together', 'chromadb', 'qdrant-client',
   'pinecone-client', 'pinecone', 'faiss-cpu', 'faiss-gpu', 'tiktoken',
+  'langgraph', 'langsmith', 'langfuse', 'openai-agents', 'google-adk', 'pydantic-ai', 'pydantic-ai-slim',
+  'smolagents', 'agno', 'phidata', 'letta', 'letta-client', 'mem0ai', 'autogen-agentchat', 'autogen-core',
+  'autogen-ext', 'ag2', 'camel-ai', 'llama-cpp-python', 'diffusers', 'peft', 'trl', 'accelerate', 'bitsandbytes',
+  'mlx-lm', 'mlx', 'unsloth', 'deepspeed', 'mcp', 'fastmcp', 'langchain-aws', 'langchain-google-genai',
+  'langchain-google-vertexai', 'langchain-ollama', 'langchain-mistralai', 'langchain-groq', 'google-cloud-aiplatform',
+  'vertexai', 'azure-ai-inference', 'azure-ai-projects', 'azure-ai-agents', 'azure-ai-ml', 'azure-ai-contentsafety',
+  'azure-search-documents', 'ibm-watsonx-ai', 'voyageai', 'together', 'fireworks-ai', 'cerebras-cloud-sdk',
+  'deepeval', 'ragas', 'promptfoo', 'arize-phoenix', 'openinference-instrumentation', 'traceloop-sdk',
+  'guardrails-ai', 'nemoguardrails', 'llm-guard', 'presidio-analyzer', 'outlines', 'marvin', 'magentic',
+  'browser-use', 'e2b', 'e2b-code-interpreter', 'open-interpreter', 'gradio', 'streamlit-chat', 'chainlit',
 ];
 
 const VECTOR_LIBS = {
@@ -100,11 +119,27 @@ function npmAiDeps(pkg) {
   return hits;
 }
 
+const PY_DECLARED_ONLY = new Set(['mcp', 'mlx', 'trl', 'accelerate', 'outlines', 'marvin', 'magentic', 'letta', 'agno', 'ragas', 'e2b', 'peft', 'unsloth', 'deepspeed', 'gradio', 'vertexai', 'smolagents', 'fastmcp']);
+const NOT_A_DEPENDENCY_LINE = /^\s*(?:keywords|description|classifiers|name|summary|readme|authors|#)/i;
+
+export function pyDeclares(text, pkg) {
+  const re = new RegExp(`(?:^[ \\t]*|["'])${escRe(pkg)}(?:\\[[^\\]\\n]*\\])?[ \\t]*(?:[=<>~!;@]|["']|$)`, 'gim');
+  let m;
+  while ((m = re.exec(text))) {
+    const lineStart = text.lastIndexOf('\n', m.index) + 1;
+    const lineEnd = text.indexOf('\n', m.index);
+    if (!NOT_A_DEPENDENCY_LINE.test(text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd))) return true;
+  }
+  return false;
+}
+
 function pyAiDeps(text) {
   const hits = [];
   for (const pkg of PY_AI) {
     const re = new RegExp(`(^|[^a-z0-9_.-])${escRe(pkg)}([^a-z0-9_.-]|$)`, 'im');
-    if (re.test(text)) hits.push({ name: pkg, spec: pySpecFor(text, pkg) });
+    if (!re.test(text)) continue;
+    if (PY_DECLARED_ONLY.has(pkg) && !pyDeclares(text, pkg)) continue;
+    hits.push({ name: pkg, spec: pySpecFor(text, pkg) });
   }
   return hits;
 }

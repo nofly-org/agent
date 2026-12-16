@@ -7,6 +7,12 @@ export const NPM_AGENT_PACKAGES = {
   codex: '@openai/codex',
   gemini: '@google/gemini-cli',
   qoder: '@qoder-ai/qodercli',
+  'qwen-code': '@qwen-code/qwen-code',
+  copilot: '@github/copilot',
+  amp: '@sourcegraph/amp',
+  opencode: 'opencode-ai',
+  crush: '@charmland/crush',
+  augment: '@augmentcode/auggie',
 };
 
 export const OLLAMA_PACKAGE = { ecosystem: 'go', name: 'github.com/ollama/ollama' };

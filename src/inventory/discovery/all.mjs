@@ -1,5 +1,11 @@
 import { clampAsset } from '../../core/wire-limits.mjs';
+import { discoverAiApps } from './ai-apps.mjs';
+import { discoverAiClis } from './ai-clis.mjs';
 import { discoverAiDependencies, discoverAiUsageInCode } from './ai-dependencies.mjs';
+import { discoverAiServices } from './ai-services.mjs';
+import { discoverAiWorkflows } from './ai-workflows.mjs';
+import { discoverBrowserExtensions } from './browser-extensions.mjs';
+import { discoverLocalModels } from './local-models.mjs';
 import { discoverAiTools } from './ai-tools.mjs';
 import { discoverCloudClis } from './cloud-clis.mjs';
 import { discoverCodingAgents } from './coding-agents.mjs';
@@ -49,6 +55,12 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...(extensions ? fromSource('jetbrains-plugins', () => discoverJetbrainsPlugins({ home, onCap: (c) => failures.push(c) })) : []),
     ...(own ? fromSource('model-keys', () => discoverModelKeys()) : []),
     ...fromSource('cloud-clis', () => discoverCloudClis({ home })),
+    ...fromSource('ai-apps', () => discoverAiApps({ home, own })),
+    ...fromSource('ai-clis', () => discoverAiClis({ home })),
+    ...(extensions ? fromSource('browser-extensions', () => discoverBrowserExtensions({ home, onCap: (c) => failures.push(c) })) : []),
+    ...fromSource('local-models', () => discoverLocalModels({ home, files, onCap: (c) => failures.push(c) })),
+    ...fromSource('ai-workflows', () => discoverAiWorkflows(files)),
+    ...fromSource('ai-services', () => discoverAiServices(files)),
   ];
 
   const clamped = all.map(clampAsset);

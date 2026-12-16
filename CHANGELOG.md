@@ -6,6 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`nofly scan` finds far more AI on a machine.** Alongside coding agents and MCP servers it now lists: AI desktop
+  apps (chat, meeting notes, dictation, AI terminals, agentic browsers, image generation) with their version; AI
+  command-line tools installed with npm, pipx, uv, Homebrew, Cargo, Go or `gh` (`llm`, `aichat`, `fabric`, `repomix`,
+  `promptfoo`, `huggingface-cli` and more); AI browser extensions in Chrome, Edge, Brave, Arc, Vivaldi, Opera and
+  Firefox with their host access, sensitive permissions, store and enabled state; local models in Ollama, LM Studio,
+  GPT4All, Jan and the Hugging Face cache, with format, size, quantization and whether loading the file runs code;
+  agent workflows (LangGraph, CrewAI, AutoGen, Prompt Flow, Google ADK); AI services in Compose files, LiteLLM and
+  Kong gateway configs, and model or observability endpoints set in `.env` files; Copilot, Cursor, Windsurf, Kiro,
+  Cline, Roo, Continue, Amazon Q, Junie and Prompty rule and prompt files with their kind and front matter; and the
+  account each coding agent is signed in to (email and plan, never a token). Compose environment values, gateway keys
+  and endpoint credentials never leave the machine: only key names, counts and the host are sent.
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
