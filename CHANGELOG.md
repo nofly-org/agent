@@ -33,6 +33,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Smart Connections, Text Generator and any plugin whose name or description names an AI model or vendor) and for
   plugins that open the vault to agents (MCP Tools, Local REST API), with whether each is enabled, how many provider
   keys its settings hold and which model hosts it calls. The keys themselves are never sent.
+- **Jupyter AI and the Docker MCP Toolkit are read.** Jupyter AI is reported with the models and providers it uses,
+  the names of the provider keys stored in its config and the hosts it calls. Every MCP server enabled in Docker's MCP
+  Toolkit is reported with its catalog entry: the image and whether it is pinned to a digest, the remote host, the
+  names of the secrets it needs and the tools it offers and has switched on.
 
 ### Fixed
 - **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,

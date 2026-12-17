@@ -1,6 +1,7 @@
 import { clampAsset } from '../../core/wire-limits.mjs';
 import { discoverAgentShortcuts, discoverScheduledAgents } from './agent-launchers.mjs';
 import { discoverAiApps } from './ai-apps.mjs';
+import { discoverDockerMcpToolkit, discoverJupyterAi } from './ai-configs.mjs';
 import { discoverAiClis } from './ai-clis.mjs';
 import { discoverAiDependencies, discoverAiUsageInCode } from './ai-dependencies.mjs';
 import { discoverAiServices } from './ai-services.mjs';
@@ -66,6 +67,8 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...fromSource('agent-shortcuts', () => discoverAgentShortcuts({ home })),
     ...fromSource('scheduled-agents', () => discoverScheduledAgents({ home })),
     ...fromSource('note-plugins', () => discoverNotePlugins({ home })),
+    ...fromSource('jupyter-ai', () => discoverJupyterAi({ home })),
+    ...fromSource('docker-mcp-toolkit', () => discoverDockerMcpToolkit({ home })),
   ];
 
   const clamped = all.map(clampAsset);
