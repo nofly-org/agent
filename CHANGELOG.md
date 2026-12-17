@@ -37,6 +37,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   MCP SDKs and vector database clients. Only direct dependencies are read; indirect Go requirements, Maven
   dependency management, build plugins, exclusions and package caches are not. Every name was checked against its
   own registry, and a committed snapshot pins the result.
+- **`nofly scan` reads Swift packages and C/C++ builds.** `Package.swift` and `Package.resolved` report Swift packages
+  for OpenAI, Anthropic, Gemini, Ollama, LangChain, MLX, WhisperKit, swift-transformers, llama.cpp, whisper.cpp and the
+  MCP Swift SDK, named by repository. `CMakeLists.txt` (`find_package`, `FetchContent`, `ExternalProject`, CPM),
+  `vcpkg.json`, `conanfile.txt`, `conanfile.py` and `.gitmodules` report LibTorch, ONNX Runtime, OpenVINO, ncnn,
+  llama.cpp, whisper.cpp, GGML, MLC LLM and others. SwiftPM `.build`, Xcode `DerivedData` and CMake `_deps` folders
+  are skipped, so a dependency's own dependencies are not reported as yours.
 - **`nofly scan` reads iOS `Podfile`s.** Pods for on-device models (TensorFlow Lite, MediaPipe Tasks including its
   LLM inference, ONNX Runtime, LibTorch, Google ML Kit) and cloud AI SDKs (Firebase AI, the OpenAI and ChatGPT
   clients) are reported with their version requirement. A subspec counts as its pod, and the `Pods` folder is not

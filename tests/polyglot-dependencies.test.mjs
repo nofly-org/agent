@@ -10,6 +10,7 @@ import {
   POLYGLOT_MCP_CLIENT,
   POLYGLOT_VECTOR,
   declaredPackages,
+  gitIdentity,
   isPolyglotAi,
   isPolyglotMcpClient,
   polyglotEcosystemOf,
@@ -49,9 +50,11 @@ test('manifest names map to their ecosystems, and other files do not', () => {
     'go.mod': 'go', 'Cargo.toml': 'cargo', 'pom.xml': 'maven', 'build.gradle': 'maven', 'build.gradle.kts': 'maven',
     'libs.versions.toml': 'maven', Gemfile: 'rubygems', 'gems.rb': 'rubygems', 'composer.json': 'composer',
     'pubspec.yaml': 'pub', 'App.csproj': 'nuget', 'Lib.fsproj': 'nuget', 'packages.config': 'nuget', Podfile: 'cocoapods',
+    'Package.swift': 'swiftpm', 'Package.resolved': 'swiftpm', 'CMakeLists.txt': 'cpp', 'vcpkg.json': 'cpp', 'conanfile.txt': 'cpp',
+    'conanfile.py': 'cpp', '.gitmodules': 'cpp',
   };
   for (const [base, eco] of Object.entries(map)) assert.equal(polyglotEcosystemOf(base), eco, base);
-  for (const base of ['go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'pubspec.lock', 'settings.gradle', 'App.csproj.user', 'pom.xml.bak', 'Podfile.lock', 'Manifest.lock']) {
+  for (const base of ['go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'pubspec.lock', 'settings.gradle', 'App.csproj.user', 'pom.xml.bak', 'Podfile.lock', 'Manifest.lock', 'Package.swift.bak', 'CMakeCache.txt', 'vcpkg-configuration.json', 'conan.lock']) {
     assert.equal(polyglotEcosystemOf(base), null, base);
   }
 });
@@ -288,15 +291,22 @@ test('a workspace walk reports AI libraries, vector stores and MCP clients from 
   put(root, 'svc/vendor/github.com/x/go.mod', 'module y\nrequire github.com/sashabaranov/go-openai v1.41.2\n');
   put(root, 'ios/Podfile', "target 'App' do\n  pod 'FirebaseAI', '12.13.0'\n  pod 'Alamofire'\nend\n");
   put(root, 'ios/Pods/Local/Podfile', "pod 'OpenAISwift'\n");
+  put(root, 'mac/Package.swift', 'let package = Package(name: "M", dependencies: [.package(url: "https://github.com/MacPaw/OpenAI.git", from: "0.4.0"), .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.9.0")])\n');
+  put(root, 'mac/Package.resolved', JSON.stringify({ pins: [{ identity: 'openai', location: 'https://github.com/MacPaw/OpenAI.git', state: { version: '0.4.1' } }], version: 2 }));
+  put(root, 'mac/.build/checkouts/OpenAI/Package.swift', 'let package = Package(name: "O", dependencies: [.package(url: "https://github.com/mattt/ollama-swift", from: "1.0.0")])\n');
+  put(root, 'edge/CMakeLists.txt', 'find_package(Torch REQUIRED)\nfind_package(OpenCV REQUIRED)\n');
+  put(root, 'edge/build/_deps/llama-src/CMakeLists.txt', 'find_package(ggml REQUIRED)\n');
   const walk = walkWorkspace([root]);
-  assert.equal(walk.polyglot.length, 8);
+  assert.equal(walk.polyglot.length, 11);
 
   const deps = discoverAiDependencies([root], walk);
   const ids = deps.map((a) => a.identifier).sort();
   assert.deepEqual(ids, [
-    'dep:cargo:async-openai', 'dep:cocoapods:FirebaseAI', 'dep:composer:mcp/sdk', 'dep:go:github.com/anthropics/anthropic-sdk-go', 'dep:go:github.com/modelcontextprotocol/go-sdk',
-    'dep:maven:dev.langchain4j:langchain4j', 'dep:nuget:OpenAI', 'dep:rubygems:anthropic',
+    'dep:cargo:async-openai', 'dep:cocoapods:FirebaseAI', 'dep:composer:mcp/sdk', 'dep:cpp:torch', 'dep:go:github.com/anthropics/anthropic-sdk-go', 'dep:go:github.com/modelcontextprotocol/go-sdk',
+    'dep:maven:dev.langchain4j:langchain4j', 'dep:nuget:OpenAI', 'dep:rubygems:anthropic', 'dep:swiftpm:github.com/macpaw/openai',
+    'dep:swiftpm:github.com/modelcontextprotocol/swift-sdk',
   ]);
+  assert.deepEqual(deps.find((a) => a.identifier === 'dep:swiftpm:github.com/macpaw/openai').metadata.specs.sort(), ['0.4.1', 'from 0.4.0']);
   const maven = deps.find((a) => a.metadata.ecosystem === 'maven');
   assert.deepEqual(maven.metadata.specs, ['1.8.0']);
   assert.equal(maven.type, 'AI_LIBRARY');
@@ -305,7 +315,99 @@ test('a workspace walk reports AI libraries, vector stores and MCP clients from 
   assert.deepEqual(engines, [['chroma', true], ['lancedb', false], ['milvus', true], ['qdrant', true]]);
 
   const clients = discoverMcpClients([root], walk).map((a) => a.identifier).sort();
-  assert.deepEqual(clients, ['mcp-client:composer:mcp/sdk', 'mcp-client:go:github.com/modelcontextprotocol/go-sdk']);
+  assert.deepEqual(clients, ['mcp-client:composer:mcp/sdk', 'mcp-client:go:github.com/modelcontextprotocol/go-sdk', 'mcp-client:swiftpm:github.com/modelcontextprotocol/swift-sdk']);
+});
+
+test('Package.swift and Package.resolved: Swift packages are named by repository, with their requirement', () => {
+  const manifest = [
+    '// swift-tools-version:5.9',
+    'import PackageDescription',
+    'let package = Package(',
+    '  name: "Chat",',
+    '  dependencies: [',
+    '    .package(url: "https://github.com/MacPaw/OpenAI.git", from: "0.4.0"),',
+    '    // .package(url: "https://github.com/jamesrochabrun/SwiftAnthropic", from: "1.0.0"),',
+    '    /* .package(url: "https://github.com/mattt/ollama-swift", from: "1.0.0"), */',
+    '    .package(url: "https://github.com/apple/swift-argument-parser", .upToNextMinor(from: "1.3.0")),',
+    '    .package(url: "git@github.com:ml-explore/mlx-swift-examples.git", branch: "main"),',
+    '    .package(url: "https://github.com/argmaxinc/WhisperKit.git", exact: "0.9.4"),',
+    '    .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", "0.7.0"..<"0.9.0"),',
+    '    .package(url: "https://github.com/huggingface/swift-transformers", revision: "0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e"),',
+    '    .package(path: "../LocalKit"),',
+    '  ],',
+    '  targets: [.target(name: "Chat", dependencies: [.product(name: "OpenAI", package: "OpenAI")])]',
+    ')',
+  ].join('\n');
+  assert.deepEqual(names('Package.swift', manifest), [
+    'github.com/macpaw/openai', 'github.com/apple/swift-argument-parser', 'github.com/ml-explore/mlx-swift-examples',
+    'github.com/argmaxinc/whisperkit', 'github.com/modelcontextprotocol/swift-sdk', 'github.com/huggingface/swift-transformers',
+  ]);
+  assert.equal(specOf('Package.swift', manifest, 'github.com/macpaw/openai'), 'from 0.4.0');
+  assert.equal(specOf('Package.swift', manifest, 'github.com/apple/swift-argument-parser'), 'minor from 1.3.0');
+  assert.equal(specOf('Package.swift', manifest, 'github.com/argmaxinc/whisperkit'), '0.9.4');
+  assert.equal(specOf('Package.swift', manifest, 'github.com/modelcontextprotocol/swift-sdk'), '0.7.0..<0.9.0');
+  assert.equal(specOf('Package.swift', manifest, 'github.com/ml-explore/mlx-swift-examples'), 'branch main');
+  assert.equal(specOf('Package.swift', manifest, 'github.com/huggingface/swift-transformers'), 'revision 0f9e8d7c6b5a');
+  for (const n of ['github.com/macpaw/openai', 'github.com/argmaxinc/whisperkit', 'github.com/ml-explore/mlx-swift-examples', 'github.com/huggingface/swift-transformers']) assert.ok(isPolyglotAi('swiftpm', n), n);
+  assert.equal(isPolyglotAi('swiftpm', 'github.com/apple/swift-argument-parser'), false);
+  assert.ok(isPolyglotMcpClient('swiftpm', 'github.com/modelcontextprotocol/swift-sdk'));
+
+  const v2 = JSON.stringify({ pins: [
+    { identity: 'openai', kind: 'remoteSourceControl', location: 'https://github.com/MacPaw/OpenAI.git', state: { revision: '8c3d1f0a4b7e9d2c6a5f3e1b0d9c8a7f6e5d4c3b', version: '0.4.1' } },
+    { identity: 'swift-transformers', kind: 'remoteSourceControl', location: 'https://github.com/huggingface/swift-transformers', state: { revision: '0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e', branch: 'main' } },
+    { identity: 'acme.tokens', kind: 'registry', location: '', state: { version: '1.0.0' } },
+  ], version: 2 });
+  assert.deepEqual(declaredPackages('Package.resolved', v2), [
+    { name: 'github.com/macpaw/openai', spec: '0.4.1' }, { name: 'github.com/huggingface/swift-transformers', spec: 'branch main' }, { name: 'acme.tokens', spec: '1.0.0' },
+  ]);
+  const v1 = JSON.stringify({ object: { pins: [{ package: 'WhisperKit', repositoryURL: 'https://github.com/argmaxinc/WhisperKit', state: { version: '0.9.4' } }] }, version: 1 });
+  assert.deepEqual(declaredPackages('Package.resolved', v1), [{ name: 'github.com/argmaxinc/whisperkit', spec: '0.9.4' }]);
+  assert.deepEqual(declaredPackages('Package.resolved', 'not json'), []);
+  for (const near of ['github.com/macpaw/openai-fork', 'github.com/someone/openai', 'github.com/firebase/firebase-ios-sdk']) assert.equal(isPolyglotAi('swiftpm', near), false, near);
+});
+
+test('C and C++ manifests: CMake, vcpkg, Conan and submodules name AI runtimes, other libraries do not', () => {
+  const cmake = [
+    'cmake_minimum_required(VERSION 3.20)',
+    'find_package(Torch 2.1 REQUIRED)',
+    'find_package(OpenCV REQUIRED)',
+    'find_package(onnxruntime 1.18.1 EXACT CONFIG)',
+    '# find_package(OpenVINO REQUIRED)',
+    '#[[ find_package(ncnn) ]]',
+    'include(FetchContent)',
+    'FetchContent_Declare(',
+    '  llama',
+    '  GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git',
+    '  GIT_TAG        b4567',
+    ')',
+    'FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)',
+    'CPMAddPackage("gh:ggerganov/whisper.cpp@1.7.1")',
+    'CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 10.2.1)',
+    'ExternalProject_Add(mlc GIT_REPOSITORY https://github.com/mlc-ai/mlc-llm GIT_TAG 3f2a9c1d7e4b)',
+  ].join('\n');
+  assert.deepEqual(declaredPackages('CMakeLists.txt', cmake), [
+    { name: 'torch', spec: '>= 2.1' }, { name: 'opencv', spec: null }, { name: 'onnxruntime', spec: '1.18.1' },
+    { name: 'github.com/ggml-org/llama.cpp', spec: 'b4567' }, { name: 'github.com/nlohmann/json', spec: null },
+    { name: 'github.com/mlc-ai/mlc-llm', spec: '3f2a9c1d7e4b' }, { name: 'github.com/ggerganov/whisper.cpp', spec: '1.7.1' }, { name: 'github.com/fmtlib/fmt', spec: '10.2.1' },
+  ]);
+  const vcpkg = JSON.stringify({ name: 'app', dependencies: ['fmt', { name: 'onnxruntime', 'version>=': '1.17.0' }, 'openvino'], overrides: [{ name: 'openvino', version: '2024.4.0' }] });
+  assert.deepEqual(declaredPackages('vcpkg.json', vcpkg), [{ name: 'fmt', spec: null }, { name: 'onnxruntime', spec: '>= 1.17.0' }, { name: 'openvino', spec: '2024.4.0' }]);
+  assert.deepEqual(declaredPackages('vcpkg.json', '{'), []);
+  const conanTxt = '[requires]\nncnn/20240410\nzlib/1.3.1 # compression\nonnxruntime/[>=1.17 <2]\n\n[tool_requires]\ncmake/3.29.0\n\n[generators]\nCMakeDeps\n';
+  assert.deepEqual(declaredPackages('conanfile.txt', conanTxt), [{ name: 'ncnn', spec: '20240410' }, { name: 'zlib', spec: '1.3.1' }, { name: 'onnxruntime', spec: '>=1.17 <2' }]);
+  const conanPy = 'from conan import ConanFile\nclass App(ConanFile):\n    requires = "onnxruntime/1.18.1", "boost/1.85.0"\n    def requirements(self):\n        self.requires("openvino/2024.4.0@acme/stable")\n        self.tool_requires("cmake/3.29.0")\n        # self.requires("ncnn/20240410")\n';
+  assert.deepEqual(declaredPackages('conanfile.py', conanPy), [{ name: 'onnxruntime', spec: '1.18.1' }, { name: 'boost', spec: '1.85.0' }, { name: 'openvino', spec: '2024.4.0' }]);
+  const modules = '[submodule "third_party/llama.cpp"]\n\tpath = third_party/llama.cpp\n\turl = https://github.com/ggerganov/llama.cpp\n[submodule "fmt"]\n\turl = git@github.com:fmtlib/fmt.git\n[submodule "local"]\n\turl = ../shared\n';
+  assert.deepEqual(names('.gitmodules', modules), ['github.com/ggerganov/llama.cpp', 'github.com/fmtlib/fmt']);
+  for (const n of ['torch', 'onnxruntime', 'openvino', 'ncnn', 'llama', 'ggml', 'whisper', 'github.com/ggml-org/llama.cpp', 'github.com/ggerganov/whisper.cpp', 'github.com/mlc-ai/mlc-llm', 'github.com/pytorch/pytorch']) assert.ok(isPolyglotAi('cpp', n), n);
+  for (const n of ['opencv', 'boost', 'zlib', 'fmt', 'github.com/fmtlib/fmt', 'github.com/nlohmann/json', 'torchvision', 'llamas', 'onnx', 'tensorflow', 'github.com/ggml-org/llama.cpp-extras']) assert.equal(isPolyglotAi('cpp', n), false, n);
+});
+
+test('a repository URL is named host/owner/repo however it is written', () => {
+  const same = ['https://github.com/MacPaw/OpenAI.git', 'https://github.com/MacPaw/OpenAI', 'git@github.com:MacPaw/OpenAI.git', 'ssh://git@github.com/macpaw/openai', 'github.com/macpaw/openai/', 'https://github.com/MacPaw/OpenAI/archive/refs/tags/0.4.1.tar.gz'];
+  for (const u of same) assert.equal(gitIdentity(u), 'github.com/macpaw/openai', u);
+  assert.equal(gitIdentity('https://gitlab.example.com/group/sub/project.git'), 'gitlab.example.com/group/sub/project');
+  for (const u of ['../local', 'https://example.com', '', null, 'file:///tmp/repo']) assert.equal(gitIdentity(u), null, String(u));
 });
 
 test('package caches in the home folder are not read as projects', () => {

@@ -11,6 +11,13 @@ const MANIFEST_ECOSYSTEM = {
   'pubspec.yaml': 'pub',
   'packages.config': 'nuget',
   podfile: 'cocoapods',
+  'package.swift': 'swiftpm',
+  'package.resolved': 'swiftpm',
+  'cmakelists.txt': 'cpp',
+  'vcpkg.json': 'cpp',
+  'conanfile.txt': 'cpp',
+  'conanfile.py': 'cpp',
+  '.gitmodules': 'cpp',
 };
 
 export function polyglotEcosystemOf(base) {
@@ -113,6 +120,28 @@ export const POLYGLOT_AI = {
     family: ['googlemlkit'],
     prefix: ['tensorflowlite', 'mediapipetasks', 'onnxruntime-'],
   },
+  swiftpm: {
+    exact: [
+      'github.com/macpaw/openai', 'github.com/jamesrochabrun/swiftopenai', 'github.com/adamrushy/openaiswift',
+      'github.com/dylanshine/openai-kit', 'github.com/alfianlosari/chatgptswift', 'github.com/jamesrochabrun/swiftanthropic',
+      'github.com/google/generative-ai-swift', 'github.com/google-gemini/generative-ai-swift',
+      'github.com/ggml-org/llama.cpp', 'github.com/ggerganov/llama.cpp', 'github.com/ggml-org/whisper.cpp', 'github.com/ggerganov/whisper.cpp',
+      'github.com/argmaxinc/whisperkit', 'github.com/ml-explore/mlx-swift', 'github.com/ml-explore/mlx-swift-examples',
+      'github.com/huggingface/swift-transformers',
+      'github.com/kevinhermawan/ollamakit', 'github.com/mattt/ollama-swift', 'github.com/buhe/langchain-swift',
+      'github.com/modelcontextprotocol/swift-sdk',
+    ],
+  },
+  cpp: {
+    exact: [
+      'github.com/ggml-org/llama.cpp', 'github.com/ggerganov/llama.cpp', 'github.com/ggml-org/whisper.cpp', 'github.com/ggerganov/whisper.cpp',
+      'github.com/ggml-org/ggml', 'github.com/ggerganov/ggml', 'github.com/microsoft/onnxruntime', 'github.com/pytorch/pytorch',
+      'github.com/tensorflow/tensorflow', 'github.com/openvinotoolkit/openvino', 'github.com/nvidia/tensorrt', 'github.com/tencent/ncnn',
+      'github.com/alibaba/mnn', 'github.com/google/mediapipe', 'github.com/google-ai-edge/mediapipe', 'github.com/mlc-ai/mlc-llm',
+      'github.com/olrea/openai-cpp', 'github.com/d7ead/liboai',
+      'llama', 'ggml', 'whisper', 'torch', 'onnxruntime', 'openvino', 'ncnn',
+    ],
+  },
 };
 
 export const POLYGLOT_VECTOR = {
@@ -181,6 +210,7 @@ export const POLYGLOT_MCP_CLIENT = {
   rubygems: ['mcp', 'ruby-mcp-client', 'ruby_llm-mcp'],
   composer: ['mcp/sdk', 'php-mcp/client', 'logiscape/mcp-sdk-php'],
   pub: ['mcp_dart', 'dart_mcp'],
+  swiftpm: ['github.com/modelcontextprotocol/swift-sdk'],
 };
 
 export function canonicalPackage(eco, name) {
@@ -451,6 +481,149 @@ function podfile(text) {
   return [...out.values()];
 }
 
+export function gitIdentity(url) {
+  const m = String(url ?? '').trim().match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/\s]+@)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)(?::\d+)?[:/]+([^?#\s]+)/);
+  if (!m) return null;
+  const host = m[1].toLowerCase();
+  let parts = m[2].replace(/\.git\/*$/i, '').split('/').filter(Boolean);
+  if (host === 'github.com' || host === 'gitlab.com' || host === 'bitbucket.org') parts = parts.slice(0, 2);
+  parts = parts.map((p) => p.replace(/\.git$/i, ''));
+  if (parts.length < 2 || parts.some((p) => !/^[A-Za-z0-9_.-]+$/.test(p))) return null;
+  return `${host}/${parts.join('/').toLowerCase()}`;
+}
+
+const SWIFT_PACKAGE = /\.package\s*\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g;
+
+function swiftRequirement(args) {
+  let m;
+  if ((m = args.match(/\bexact\s*:\s*"([^"]+)"/) || args.match(/\.exact\s*\(\s*"([^"]+)"/))) return m[1];
+  if ((m = args.match(/\.upToNextMinor\s*\(\s*from\s*:\s*"([^"]+)"/))) return `minor from ${m[1]}`;
+  if ((m = args.match(/\bfrom\s*:\s*"([^"]+)"/))) return `from ${m[1]}`;
+  if ((m = args.match(/"([^"]+)"\s*\.\.([.<])\s*"([^"]+)"/))) return `${m[1]}..${m[2]}${m[3]}`;
+  if ((m = args.match(/\bbranch\s*:\s*"([^"]+)"/))) return `branch ${m[1]}`;
+  if ((m = args.match(/\brevision\s*:\s*"([0-9a-fA-F]{7,40})"/))) return `revision ${m[1].slice(0, 12)}`;
+  return null;
+}
+
+function packageSwift(text) {
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, '').split(/\r?\n/).filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  const out = new Map();
+  for (const m of code.matchAll(SWIFT_PACKAGE)) {
+    const args = m[1];
+    const url = args.match(/\burl\s*:\s*"([^"]+)"/)?.[1];
+    const id = args.match(/\bid\s*:\s*"([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)"/)?.[1];
+    const name = url ? gitIdentity(url) : id ? id.toLowerCase() : null;
+    if (name && !out.has(name)) out.set(name, { name, spec: swiftRequirement(args) });
+  }
+  return [...out.values()];
+}
+
+function packageResolved(text) {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const pins = Array.isArray(json?.pins) ? json.pins : Array.isArray(json?.object?.pins) ? json.object.pins : [];
+  const out = new Map();
+  for (const pin of pins) {
+    const location = pin?.location ?? pin?.repositoryURL;
+    const name = gitIdentity(location) ?? (pin?.kind === 'registry' && typeof pin?.identity === 'string' ? pin.identity.toLowerCase() : null);
+    if (!name || out.has(name)) continue;
+    const st = pin?.state ?? {};
+    const spec = typeof st.version === 'string' && st.version ? st.version
+      : typeof st.branch === 'string' && st.branch ? `branch ${st.branch}`
+      : typeof st.revision === 'string' && st.revision ? `revision ${st.revision.slice(0, 12)}` : null;
+    out.set(name, { name, spec });
+  }
+  return [...out.values()];
+}
+
+const cmakeArg = (block, key) => block.match(new RegExp(`\\b${key}\\s+"?([^\\s")]+)"?`))?.[1] ?? null;
+
+function cmakeLists(text) {
+  const code = text.replace(/#\[(=*)\[[\s\S]*?\]\1\]/g, '').replace(/#[^\n]*/g, '');
+  const out = new Map();
+  const put = (name, spec) => {
+    if (name && !out.has(name)) out.set(name, { name, spec: spec || null });
+  };
+  for (const m of code.matchAll(/\bfind_package\s*\(\s*([A-Za-z0-9_.+-]+)([^)]*)\)/gi)) {
+    const v = m[2].match(/^\s*(\d+(?:\.\d+)*)/)?.[1];
+    put(m[1].toLowerCase(), v ? (/\bEXACT\b/.test(m[2]) ? v : `>= ${v}`) : null);
+  }
+  for (const m of code.matchAll(/\b(?:FetchContent_Declare|ExternalProject_Add)\s*\(([^)]*)\)/gi)) {
+    const repo = cmakeArg(m[1], 'GIT_REPOSITORY') ?? cmakeArg(m[1], 'URL');
+    put(gitIdentity(repo), cmakeArg(m[1], 'GIT_TAG'));
+  }
+  for (const m of code.matchAll(/\bCPMAddPackage\s*\(([^)]*)\)/gi)) {
+    const short = m[1].match(/^\s*"?gh:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:#([^"@\s]+))?(?:@([^"\s]+))?"?\s*$/);
+    if (short) {
+      put(gitIdentity(`github.com/${short[1]}`), short[3] ?? short[2]);
+      continue;
+    }
+    const gh = cmakeArg(m[1], 'GITHUB_REPOSITORY');
+    put(gh ? gitIdentity(`github.com/${gh}`) : gitIdentity(cmakeArg(m[1], 'GIT_REPOSITORY') ?? cmakeArg(m[1], 'URL')), cmakeArg(m[1], 'GIT_TAG') ?? cmakeArg(m[1], 'VERSION'));
+  }
+  return [...out.values()];
+}
+
+function vcpkgJson(text) {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const pinned = new Map((Array.isArray(json?.overrides) ? json.overrides : []).filter((o) => typeof o?.name === 'string').map((o) => [o.name.toLowerCase(), o.version ?? o['version-string'] ?? o['version-semver'] ?? null]));
+  const out = new Map();
+  for (const d of Array.isArray(json?.dependencies) ? json.dependencies : []) {
+    const name = (typeof d === 'string' ? d : d?.name)?.toLowerCase();
+    if (!name || out.has(name)) continue;
+    const min = typeof d === 'object' ? d['version>='] : null;
+    out.set(name, { name, spec: pinned.get(name) ?? (min ? `>= ${min}` : null) });
+  }
+  return [...out.values()];
+}
+
+const CONAN_REF = /["']([A-Za-z0-9_.+-]+)\/(\[[^\]"']*\]|[^@"'#\s]+)(?:@[^"']*)?["']/g;
+
+function conanfile(base, text) {
+  const out = new Map();
+  const put = (name, version) => {
+    const n = name.toLowerCase();
+    if (!out.has(n)) out.set(n, { name: n, spec: /^\[/.test(version) ? version.replace(/^\[|\]$/g, '').trim() || null : version });
+  };
+  if (base === 'conanfile.txt') {
+    let inRequires = false;
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.replace(/#.*$/, '').trim();
+      if (/^\[.*\]$/.test(line)) {
+        inRequires = line === '[requires]';
+        continue;
+      }
+      const m = inRequires && line.match(/^([A-Za-z0-9_.+-]+)\/(\[[^\]]*\]|[^@\s]+)/);
+      if (m) put(m[1], m[2]);
+    }
+    return [...out.values()];
+  }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, '');
+    if (!/(?:^|[^\w])requires\b/.test(line)) continue;
+    for (const m of line.matchAll(CONAN_REF)) put(m[1], m[2]);
+  }
+  return [...out.values()];
+}
+
+function gitmodules(text) {
+  const out = new Map();
+  for (const m of text.matchAll(/^\s*url\s*=\s*(\S+)/gm)) {
+    const name = gitIdentity(m[1]);
+    if (name && !out.has(name)) out.set(name, { name, spec: null });
+  }
+  return [...out.values()];
+}
+
 export function declaredPackages(base, text) {
   const b = String(base).toLowerCase();
   const eco = polyglotEcosystemOf(b);
@@ -464,5 +637,11 @@ export function declaredPackages(base, text) {
   if (eco === 'composer') return composerJson(text);
   if (eco === 'pub') return pubspec(text);
   if (eco === 'cocoapods') return podfile(text);
+  if (b === 'package.swift') return packageSwift(text);
+  if (b === 'package.resolved') return packageResolved(text);
+  if (b === 'cmakelists.txt') return cmakeLists(text);
+  if (b === 'vcpkg.json') return vcpkgJson(text);
+  if (b === 'conanfile.txt' || b === 'conanfile.py') return conanfile(b, text);
+  if (b === '.gitmodules') return gitmodules(text);
   return dotnetProject(text);
 }

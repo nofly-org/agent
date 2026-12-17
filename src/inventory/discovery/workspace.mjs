@@ -12,6 +12,7 @@ const IGNORE_DIRS = new Set([
   'bin', 'obj', '.gradle', '.idea', 'coverage', '.pytest_cache', '.mypy_cache',
   'Pods', '.terraform', '.expo', 'tmp', 'temp', '.turbo', '.parcel-cache',
   '.svelte-kit', 'bower_components', '.pnpm-store', 'site-packages', '.yarn', '.dart_tool',
+  '.build', 'DerivedData', 'SourcePackages', '_deps', 'vcpkg_installed',
 ]);
 
 function workspaceParents(HOME) {
