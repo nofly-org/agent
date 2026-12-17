@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { discoverAiDependencies, vectorLibInfo } from '../src/inventory/discovery/ai-dependencies.mjs';
 
 const SNAPSHOT = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'npm-ai-packages.json'), 'utf8'));
-const FLOOR = 0.74;
-const EXCLUDED_CEILING = 76;
+const FLOOR = 0.71;
+const EXCLUDED_CEILING = 141;
 
 function recognised(names) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-npm-ai-'));
@@ -26,7 +26,7 @@ const names = SNAPSHOT.top.map((r) => r.name);
 const hits = recognised(names);
 
 test('the npm snapshot is the most-downloaded AI-keyword packages, sorted', () => {
-  assert.equal(names.length, 300);
+  assert.equal(names.length, 500);
   assert.equal(new Set(names).size, names.length);
   for (let i = 1; i < SNAPSHOT.top.length; i++) assert.ok(SNAPSHOT.top[i - 1].weekly >= SNAPSHOT.top[i].weekly);
 });
@@ -49,12 +49,12 @@ test('recognition of the top npm AI packages stays at or above its floor', () =>
   assert.ok(Object.keys(SNAPSHOT.excluded).length <= EXCLUDED_CEILING);
 });
 
-test('the split MCP SDK, agent SDKs and on-device speech models are dependencies', () => {
-  const want = ['@modelcontextprotocol/core', '@modelcontextprotocol/server', '@modelcontextprotocol/client', '@modelcontextprotocol/node', '@modelcontextprotocol/express', '@tanstack/ai', '@tanstack/ai-react', '@effect/ai', '@effect/ai-anthropic', '@copilotkit/runtime', '@opentelemetry/instrumentation-openai', 'sherpa-onnx-linux-x64', 'agents', 'deepagents'];
+test('the split MCP SDK, MCP servers, AI SDK providers, agent SDKs and on-device models are dependencies', () => {
+  const want = ['firecrawl-mcp', '@perplexity-ai/mcp-server', '@shopify/dev-mcp', 'ai-sdk-ollama', '@jerome-benoit/sap-ai-provider', '@ruvector/ruvllm', '@modelcontextprotocol/core', '@modelcontextprotocol/server', '@modelcontextprotocol/client', '@modelcontextprotocol/node', '@modelcontextprotocol/express', '@tanstack/ai', '@tanstack/ai-react', '@effect/ai', '@effect/ai-anthropic', '@copilotkit/runtime', '@opentelemetry/instrumentation-openai', 'sherpa-onnx-linux-x64', 'agents', 'deepagents'];
   assert.deepEqual(want.filter((n) => !recognised([n]).has(n)), []);
 });
 
 test('neighbours of the new names are not dependencies', () => {
-  const quiet = ['@tanstack/react-query', '@tanstack/aim', '@effect/schema', '@effect/aiko', 'agentsmith', 'agents-cli-x', '@modelcontextprotocolx/sdk', 'sherpa', 'tokenlens-lite', '@opentelemetry/instrumentation-http', '@copilot/kit', 'firecrawler'];
+  const quiet = ['mcpx', 'webmcp', 'amcp-core', '@scope/mcpserver', 'ai-sdkx', 'my-ai-providers', 'openaix', '@tanstack/react-query', '@tanstack/aim', '@effect/schema', '@effect/aiko', 'agentsmith', 'agents-cli-x', '@modelcontextprotocolx/sdk', 'sherpa', 'tokenlens-lite', '@opentelemetry/instrumentation-http', '@copilot/kit', 'firecrawler'];
   assert.deepEqual([...recognised(quiet)], []);
 });

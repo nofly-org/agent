@@ -24,7 +24,15 @@ const NPM_AI = new Set([
   '@clerk/mcp-tools', '@better-auth/mcp', '@storybook/mcp', '@storybook/addon-mcp', '@payloadcms/plugin-mcp',
   'pi-mcp-adapter', 'dsh-windows-mcp', 'agent-device', 'rea-agents', '@devframes/agentic', '@tanstack/openai-base',
   '@tanstack/ai', '@effect/ai',
+  'browser-use-sdk', 'retell-client-js-sdk', '@factory/droid-sdk', '@fly/sprites', 'pi-subagents', 'judgeval',
+  'langfuse-vercel', '@amplitude/ai', '@temporalio/vercel-ai-sdk', '@workflow/ai', 'agentdb', 'fastembed', 'openvino-node',
+  'langbase', 'oh-my-opencode', '@a2ui/agent', '@vercel/agent-eval', '@nationaldesignstudio/rampart-edge',
+  '@jongleberry/vurst-prompt', '@stll/folio-agents', '@remotion/install-whisper-cpp', 'n8n-nodes-elevenlabs',
+  'n8n-nodes-palatine-speech', 'context-mode', 'tokenjuice', 'cc-session-io', '@hasna/todos', 'agentic-flow',
+  '@samchon/openapi', '@docling/docling-core', 'use-webmcp-tool', '@bastani/atomic-ai', '@bastani/atomic-agent-core',
+  '@hyperbrowser/sdk', 'supergateway',
 ]);
+const NPM_AI_NAME = /(?:^|[/._-])mcp(?:[/._-]|$)|(?:^|[/-])ai-sdk-|-ai-provider(?:-|$)/;
 
 const NPM_AI_PREFIX = [
   '@anthropic-ai/', '@google/generative-ai', '@google/genai', '@google/adk', '@ai-sdk/', '@langchain/', '@llamaindex/',
@@ -35,6 +43,8 @@ const NPM_AI_PREFIX = [
   '@openrouter/', '@voltagent/', '@e2b/', '@cohere-ai/', '@together-ai/',
   '@tanstack/ai-', '@copilotkit/', '@assistant-ui/', '@earendil-works/pi-', '@oh-my-pi/', '@effect/ai-', '@strands-agents/',
   '@agentclientprotocol/', '@mcp-b/', '@tokenlens/', '@promptbook/', '@opencode-ai/', 'sherpa-onnx',
+  '@ruvector/', 'ruvector', '@lmnr-ai/', '@claude-flow/shared', '@supermemory/', '@braintrust/', '@sailresearch/',
+  '@noetic-tools/', '@metaharness/', '@microsoft/agents-a365-', '@react-native-ai/', 'openai-',
 ];
 
 const PY_AI = [
@@ -147,7 +157,7 @@ function npmAiDeps(pkg) {
   const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}), ...(pkg.peerDependencies || {}), ...(pkg.optionalDependencies || {}) };
   const hits = [];
   for (const [name, spec] of Object.entries(deps)) {
-    if (NPM_AI.has(name) || NPM_AI_PREFIX.some((p) => name.startsWith(p))) {
+    if (NPM_AI.has(name) || NPM_AI_PREFIX.some((p) => name.startsWith(p)) || NPM_AI_NAME.test(name)) {
       hits.push({ name, spec: typeof spec === 'string' ? spec : null });
     }
   }

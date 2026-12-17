@@ -30,7 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the
   OpenTelemetry OpenAI instrumentation, on-device sherpa-onnx speech models and published MCP servers such as
   Context7, Desktop Commander and the Notion, Sentry and Azure servers are now dependencies. A committed snapshot of
-  the 300 most-downloaded npm packages under AI keywords keeps recognition at or above 74%, and each package left out
+  the 500 most-downloaded npm packages under AI keywords keeps recognition at or above 71%, and each package left out
   names its reason.
 - **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
   Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding

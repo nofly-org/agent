@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'tests', 'data', 'npm-ai-packages.json');
 const KEYWORDS = ['llm', 'openai', 'anthropic', 'claude', 'ai-sdk', 'langchain', 'gpt', 'chatgpt', 'generative-ai', 'genai', 'embeddings', 'vector-database', 'vector-search', 'rag', 'ai-agents', 'agents', 'mcp', 'model-context-protocol', 'ollama', 'gemini', 'mistral', 'huggingface', 'llamaindex', 'ai'];
-const TOP = 300;
+const TOP = 500;
 
 async function page(keyword, from) {
   for (let attempt = 0; attempt < 5; attempt++) {
