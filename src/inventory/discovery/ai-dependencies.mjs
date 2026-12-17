@@ -60,6 +60,12 @@ const VECTOR_LIBS = {
   pymilvus: { engine: 'milvus', hosted: true },
   '@lancedb/lancedb': { engine: 'lancedb', hosted: false },
   '@zilliz/milvus2-sdk-node': { engine: 'milvus', hosted: true },
+  turbopuffer: { engine: 'turbopuffer', hosted: true },
+  '@turbopuffer/turbopuffer': { engine: 'turbopuffer', hosted: true },
+  pyvespa: { engine: 'vespa', hosted: true },
+  marqo: { engine: 'marqo', hosted: true },
+  'sqlite-vec': { engine: 'sqlite-vec', hosted: false },
+  usearch: { engine: 'usearch', hosted: false },
 };
 
 export function vectorLibInfo(pkg) {
@@ -74,10 +80,12 @@ const isVectorLib = (pkg) => !!vectorLibInfo(pkg);
 export const PY_VECTOR = [
   'chromadb', 'faiss-cpu', 'faiss-gpu', 'lancedb', 'pgvector', 'qdrant-client',
   'pinecone-client', 'pinecone', 'weaviate-client', 'pymilvus',
+  'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch',
 ];
 
 export const VECTOR_ENV = {
   PINECONE_API_KEY: { engine: 'pinecone', kind: 'key' },
+  TURBOPUFFER_API_KEY: { engine: 'turbopuffer', kind: 'key' },
   PINECONE_ENVIRONMENT: { engine: 'pinecone', kind: 'endpoint' },
   PINECONE_HOST: { engine: 'pinecone', kind: 'endpoint' },
   PINECONE_INDEX: { engine: 'pinecone', kind: 'endpoint' },

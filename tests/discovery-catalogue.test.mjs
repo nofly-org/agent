@@ -8,6 +8,7 @@ import { discoverAiClis } from '../src/inventory/discovery/ai-clis.mjs';
 import { discoverAiDependencies, vectorLibInfo } from '../src/inventory/discovery/ai-dependencies.mjs';
 import { browserRoots, classifyAiExtension } from '../src/inventory/discovery/browser-extensions.mjs';
 import { discoverLocalRuntimes } from '../src/inventory/discovery/local-runtimes.mjs';
+import { discoverVectorStores } from '../src/inventory/discovery/vector-stores.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-catalogue-'));
 const put = (root, rel, body = '') => {
@@ -125,4 +126,60 @@ test('newer agent frameworks are read as dependencies, and a generic word must b
   assert.deepEqual(condaNames, ['together (pip)', 'transformers (pip)']);
   assert.equal(vectorLibInfo('@lancedb/lancedb').engine, 'lancedb');
   assert.equal(vectorLibInfo('lancedb-utils'), null);
+});
+
+test('a dictation app, an agentic browser and a chat client are found, and look-alike names are not', () => {
+  const home = tmp();
+  put(home, 'Applications/Spokenly.app/Contents/Info.plist', plist('2.1.0'));
+  put(home, 'Applications/BrowserOS.app/Contents/Info.plist', plist('0.30.0'));
+  put(home, 'Applications/NextChat.app/Contents/Info.plist', plist('2.16.0'));
+  put(home, 'Applications/Spokes.app/Contents/Info.plist', plist('1.0'));
+  put(home, 'Applications/Browser.app/Contents/Info.plist', plist('1.0'));
+  put(home, 'Applications/Next.app/Contents/Info.plist', plist('1.0'));
+  const by = Object.fromEntries(discoverAiApps({ home, own: false, platform: 'darwin' }).map((a) => [a.name, a]));
+  assert.deepEqual(Object.keys(by).sort(), ['BrowserOS', 'NextChat', 'Spokenly']);
+  assert.equal(by.Spokenly.metadata.category, 'voice-dictation');
+  assert.equal(by.BrowserOS.metadata.categoryLabel, 'Agentic Browser');
+  assert.equal(by.NextChat.metadata.version, '2.16.0');
+});
+
+test('SWE-agent and ToolHive are found with their version, and a package with a longer name is not', () => {
+  const home = tmp();
+  put(home, 'pipx/sweagent/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.1.0' } }));
+  put(home, 'pipx/sweagent-viewer/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.0' } }));
+  fs.mkdirSync(path.join(home, 'Cellar', 'thv', '0.2.3'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'Cellar', 'thv-helper', '1.0'), { recursive: true });
+  const roots = { ...noRoots, pipx: [path.join(home, 'pipx')], brew: [path.join(home, 'Cellar')] };
+  const by = Object.fromEntries(discoverAiClis({ roots }).map((a) => [a.vendor, a]));
+  assert.deepEqual(Object.keys(by).sort(), ['swe-agent', 'toolhive']);
+  assert.equal(by['swe-agent'].metadata.version, '1.1.0');
+  assert.equal(by.toolhive.metadata.version, '0.2.3');
+  assert.equal(by.toolhive.metadata.role, 'mcp-tooling');
+});
+
+test('a TabbyAPI checkout is found by its folder, and a folder with a similar name is not', () => {
+  const home = tmp();
+  fs.mkdirSync(path.join(home, 'tabbyAPI'));
+  assert.deepEqual(discoverLocalRuntimes({ home, processes: [] }).map((a) => a.vendor), ['tabbyapi']);
+  const other = tmp();
+  fs.mkdirSync(path.join(other, 'tabbyAPI-backup'));
+  assert.deepEqual(discoverLocalRuntimes({ home: other, processes: [] }), []);
+});
+
+test('more vector database clients are read from manifests and settings, and near names are not', () => {
+  const root = tmp();
+  const req = put(root, 'requirements.txt', 'turbopuffer==0.5.0\npyvespa>=0.50\nsqlite-vec==0.1.6\nmarqo==3.13\n');
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { '@turbopuffer/turbopuffer': '^0.10.0', usearch: '^2.0.0' } }));
+  const near = put(root, 'near/requirements.txt', 'marqo-utils==1.0\nsqlite-vector==0.1\npyvespa-tools==1\nturbopuffered==2\n');
+  const engines = (walk) => discoverVectorStores([root], { vector: [], manifests: [], env: [], ...walk }).map((a) => a.metadata.engine).sort();
+  assert.deepEqual(engines({ manifests: [{ file: req }, { file: pkg }] }), ['marqo', 'sqlite-vec', 'turbopuffer', 'usearch', 'vespa']);
+  assert.deepEqual(engines({ manifests: [{ file: near }] }), []);
+  const key = put(root, 'app/.env', 'TURBOPUFFER_API_KEY=tpuf_Zq8wL2nVx4Rk7Ty1Pm3Hs6Bd\n');
+  const cloud = discoverVectorStores([root], { vector: [], manifests: [], env: [{ file: key }] });
+  assert.equal(cloud.length, 1);
+  assert.equal(cloud[0].metadata.engine, 'turbopuffer');
+  assert.equal(cloud[0].metadata.hasApiKey, true);
+  assert.ok(!JSON.stringify(cloud).includes('tpuf_Zq8'), 'the key value never leaves the machine');
+  const region = put(root, 'other/.env', 'TURBOPUFFER_REGION=gcp-us-central1\n');
+  assert.deepEqual(discoverVectorStores([root], { vector: [], manifests: [], env: [{ file: region }] }), []);
 });
