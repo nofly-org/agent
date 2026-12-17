@@ -12,7 +12,7 @@ const PRIVILEGED_TARGET =
   /\b(admin|administrator|owner|owners|root|superuser|orgadmin|administratoraccess|poweruser|cluster[-_]?admin|iam:\*)\b/i;
 
 const PERSISTENCE_TARGET =
-  /(^|[\\/])\.(ssh|aws|kube)[\\/]|authorized_keys|\.bashrc|\.zshrc|\.profile|crontab|[\\/]etc[\\/](sudoers|passwd|shadow)|systemd|(^|[\\/])\.env(?:rc)?(?:\.|$|["'\s,;}\]])/i;
+  /(^|[\\/])\.(ssh|aws|kube)[\\/]|(^|[\\/])\.nofly[\\/]config\.json|authorized_keys|\.bashrc|\.zshrc|\.profile|crontab|[\\/]etc[\\/](sudoers|passwd|shadow)|systemd|(^|[\\/])\.env(?:rc)?(?:\.|$|["'\s,;}\]])/i;
 
 export function isPersistenceTarget(target) {
   return PERSISTENCE_TARGET.test(String(target ?? ''));

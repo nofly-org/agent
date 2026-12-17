@@ -116,7 +116,7 @@ const PATH_TYPES = [
   { re: /\.tf(?:\.json)?$|(?:^|\/)chart\.ya?ml$|(?:^|\/)values(?:[.-][\w-]+)?\.ya?ml$|(?:^|\/)\.pre-commit-config\.ya?ml$|(?:^|\/)requirements\.ya?ml$/i, types: ['iac-module', 'image', 'container'] },
   { re: /(?:^|\/)(?:k8s|kubernetes|manifests?|deploy(?:ment)?s?|helm|charts?|kustomize|argocd|ansible|playbooks?|roles)\/.+\.ya?ml$/i, types: ['image', 'container', 'iac-module'] },
   { re: /\.ya?ml$/i, types: ['image', 'container', 'iac-module', 'ci-workflow', 'gh-action'], sniff: /^[^\S\n]*(?:services:|apiVersion:|kind:|containers:|jobs:|steps:|runs-on:|stages:|tasks:|roles:|repos:|dependencies:|(?:-[^\S\n]*)?(?:image|uses|hosts):)|^on:/m },
-  { re: /(?:^|\/)\.env(?:\.[\w.-]+)?$|(?:^|\/)\.(?:npmrc|pypirc|netrc)$|\.(?:pem|key|tfvars|tfstate)$|(?:^|\/)\.kube\/config$|(?:^|\/)\.aws\/credentials$/i, types: ['secret-file'] },
+  { re: /(?:^|\/)\.env(?:\.[\w.-]+)?$|(?:^|\/)\.(?:npmrc|pypirc|netrc)$|\.(?:pem|key|tfvars|tfstate)$|(?:^|\/)\.kube\/config$|(?:^|\/)\.aws\/credentials$|(?:^|\/)\.nofly\/config\.json$/i, types: ['secret-file'] },
   { re: /\.(?:safetensors|gguf|ggml|pt|pth|ckpt|onnx|h5|keras|pkl|pickle|joblib|mlmodel|tflite|npz)$/i, types: ['model-file'] },
   { re: /\.(?:py|ipynb)$/i, types: ['model'], sniff: /\b(?:from_pretrained|pipeline\s*\(|SentenceTransformer|torch\.hub|trust_remote_code|hf_hub_download|snapshot_download|load_dataset)\b/ },
   { re: /\.(?:sh|bash|zsh|ps1)$/i, types: ['remote-script'], sniff: /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i },

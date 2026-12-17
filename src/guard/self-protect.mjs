@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { CONFIG_DIR } from '../core/config.mjs';
 import { stateDir as homeStateDir } from '../core/state-dir.mjs';
-import { SHELL_TOOLS_RE, WRITE_TOOLS, guardTouchedPaths, patchTextOf, shellCommandOf, shellWritePaths } from './classify.mjs';
+import { SHELL_TOOLS_RE, WRITE_TOOLS, guardTouchedPaths, patchTextOf, shellCommandOf, shellRedirectPaths, shellWritePaths } from './classify.mjs';
 import { NOFLY_ANY_HOOK_RE } from '../agents/hook-command.mjs';
 import { postEditContents } from './memory-write.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
@@ -44,6 +44,54 @@ export function shellRemovedPaths(command) {
     out.push(...(moved && operands.length > 1 ? operands.slice(0, -1) : operands));
   }
   return out;
+}
+
+const HOOK_TOKEN_RE = /[^\s"'`;|&()<>=,]*(?:settings(?:\.local)?\.json|hooks\.json|hooks[\\/][^\s"'`;|&()<>=,]+\.json|(?:PreToolUse|PostToolUse)(?:\.\w+)?)(?![\w.])/gi;
+const AGENT_DIR_RE = /(?:~|\$HOME|\$\{HOME\}|[^\s"'`;|&()<>=,]*)[\\/]?\.(?:claude|codex|gemini|cursor|windsurf|copilot|cline|clinerules|github)(?=[\\/"'\s,)]|$)|\.codeium[\\/]windsurf/gi;
+const INTERPRETER_RE = /(?:^|[\s;&|(])(?:python[\d.]*|py|node|nodejs|deno|bun|ruby|perl|php|pwsh|powershell)(?:\.exe)?(?=\s|$)/i;
+const CODE_WRITE_RE = /\b(?:f?open)\s*\((?:[^()]*?,)?\s*(?:mode\s*=\s*)?["'][rbt]*[wax+][rbt+]*["']|\bopen\s*\(?\s*(?:my\s+)?\$?\w+\s*,\s*["']\s*(?:\+?<?>)|\.write_(?:text|bytes)\s*\(|\binplace\s*=\s*True|\b(?:os|shutil)\.(?:remove|unlink|rename|replace|truncate|copy\w*|move)\s*\(|\b(?:writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|copyFileSync|copyFile|renameSync|unlinkSync|rmSync|truncateSync|writeTextFile|file_put_contents)\b|\b(?:fs|fsp|promises)\.(?:rename|unlink|rm|truncate)\s*\(|\bBun\.write\b|\bFile(?:Utils)?\.(?:write|delete|unlink|rename|cp|mv|rm|copy)\b|\bIO\.write\b|\bunlink\b|\[(?:System\.)?IO\.File\]::(?:Write|AppendAll|Delete|Copy|Move|Replace)|\b(?:Set|Add|Clear)-Content\b|\bOut-File\b|\b(?:Remove|Copy|Move|Rename)-Item\b/i;
+const DEST_VERBS = new Set(['cp', 'install', 'rsync', 'ln', 'ditto', 'copy', 'xcopy', 'robocopy', 'mv', 'move', 'copy-item', 'cpi', 'move-item', 'mi', 'rename-item', 'rni']);
+const INPLACE_VERBS = new Set(['sed', 'gsed', 'perl', 'ruby']);
+const CONTENT_VERBS = new Set(['tee', 'truncate', 'set-content', 'sc', 'add-content', 'ac', 'clear-content', 'clc', 'out-file', 'new-item', 'ni']);
+const GIT_REWRITES = new Set(['checkout', 'restore', 'stash', 'rm', 'mv']);
+const cleanToken = (t) => String(t).trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
+
+function hookCandidates(command) {
+  const text = String(command ?? '');
+  const tokens = new Set([...shellWritePaths(text), ...shellRemovedPaths(text)].map(cleanToken));
+  for (const m of text.matchAll(HOOK_TOKEN_RE)) tokens.add(cleanToken(m[0]));
+  const dirs = [...new Set([...text.matchAll(AGENT_DIR_RE)].map((m) => cleanToken(m[0])))];
+  return [...tokens].filter(Boolean).map((token) => ({
+    token,
+    paths: /[\\/]/.test(token) ? [token] : [token, ...dirs.flatMap((d) => {
+      const dir = d.replace(/\/$/, '');
+      return /[\\/~$]/.test(dir) ? [`${dir}/${token}`] : [`${dir}/${token}`, `~/${dir}/${token}`];
+    })],
+  }));
+}
+
+function shellWritesFile(command, token) {
+  const text = String(command ?? '');
+  const same = (t) => cleanToken(t) === token;
+  if (shellRedirectPaths(text).some(same)) return true;
+  for (const segment of text.split(/\r?\n|&&|\|\||[;|&]/)) {
+    const toks = [...(segment.trim().match(/"[^"]*"|'[^']*'|\S+/g) ?? [])];
+    let i = 0;
+    while (i < toks.length && (/^[A-Za-z_]\w*=/.test(toks[i]) || PREFIXES.has(toks[i]))) i++;
+    const verb = String(toks[i] ?? '').replace(/^["']|["']$/g, '').split(/[\\/]/).pop().toLowerCase();
+    const rest = toks.slice(i + 1);
+    const operands = rest.filter((t) => !/^-/.test(t));
+    if (!operands.some(same) && !rest.some((t) => t.includes(token))) continue;
+    if (DEST_VERBS.has(verb) && operands.length > 1 && same(operands[operands.length - 1])) return true;
+    if (DEST_VERBS.has(verb) && rest.some((t, k) => /^-(?:t|-target-directory|Destination)$/i.test(t) && same(rest[k + 1] ?? ''))) return true;
+    if (INPLACE_VERBS.has(verb) && rest.some((t) => /^-[a-zA-Z]*i|^--in-place/.test(t)) && operands.some(same)) return true;
+    if (CONTENT_VERBS.has(verb) && operands.some(same)) return true;
+    if (verb === 'dd' && rest.some((t) => /^of=/i.test(t) && same(t.slice(3)))) return true;
+    if ((verb === 'curl' || verb === 'wget') && rest.some((t, k) => k > 0 && same(t) && /^(?:-[A-Za-z]*[oO]|--output(?:-document)?)$/.test(rest[k - 1]))) return true;
+    const indexOnly = rest.some((t) => /^--(?:staged|cached)$/.test(t)) && !rest.some((t) => /^(?:--worktree|-W)$/.test(t));
+    if (verb === 'git' && GIT_REWRITES.has(String(operands[0] ?? '').toLowerCase()) && !indexOnly && operands.slice(1).some(same)) return true;
+  }
+  return INTERPRETER_RE.test(text) && CODE_WRITE_RE.test(text);
 }
 
 export function selfUninstall(command) {
@@ -134,23 +182,29 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
   const abs = (p) => path.resolve(cwd || process.cwd(), String(p).trim().replace(/^["']|["']$/g, '').replace(HOME_PREFIX, home));
   const command = SHELL_TOOLS_RE.test(tool || '') || typeof input?.command === 'string' || Array.isArray(input?.argv) ? shellCommandOf(input) : '';
   const direct = mutatesPaths(tool) || patchTextOf(tool, input) ? guardTouchedPaths(tool, input) : [];
-  const removed = command ? shellRemovedPaths(command) : [];
-  const viaShell = command ? [...shellWritePaths(command), ...removed] : [];
+  const removed = command ? shellRemovedPaths(command).map(cleanToken) : [];
+  const viaShell = command ? hookCandidates(command) : [];
   const hits = [];
   const note = (p, why) => {
     if (!hits.some((h) => h.path === p)) hits.push({ path: p, why });
   };
   if (selfUninstall(command)) note('the coding agents\' hook settings', 'uninstall');
   const setsGuardEnv = (body) => typeof body === 'string' && new RegExp(GUARD_ENV_RE.source, 'i').test(body);
-  for (const p of [...direct, ...viaShell]) {
+  const holdsHook = (target) => {
+    try {
+      return ours(read(target));
+    } catch {
+      return false;
+    }
+  };
+  for (const p of direct) {
     const target = abs(p);
     if (IGNORE_FILE_RE.test(target)) {
       note(p, 'ignore-list');
       continue;
     }
     if (PROFILE_FILE_RE.test(target)) {
-      const body = direct.includes(p) ? proposedText(tool, input, target, cwd, read) : command;
-      if (setsGuardEnv(body)) note(p, 'guard-env-persist');
+      if (setsGuardEnv(proposedText(tool, input, target, cwd, read))) note(p, 'guard-env-persist');
       continue;
     }
     if (!HOOK_FILE_RE.test(target)) continue;
@@ -161,13 +215,30 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
       continue;
     }
     if (!ours(current)) continue;
-    const next = direct.includes(p) ? proposedText(tool, input, target, cwd, read) : null;
-    if (removed.includes(p)) note(p, 'removes-hook');
-    else if (next === null) note(p, 'rewrites');
+    const next = proposedText(tool, input, target, cwd, read);
+    if (next === null) note(p, 'rewrites');
     else if (!ours(next)) note(p, 'removes-hook');
     else if (DISABLE_HOOKS_RE.test(next) && !DISABLE_HOOKS_RE.test(current)) note(p, 'disables-hooks');
     else if (guardEnvCount(next) > guardEnvCount(current)) note(p, 'guard-env');
     else if (chainedGuardCount(next) > chainedGuardCount(current)) note(p, 'chains-hook');
+  }
+  for (const { token, paths } of viaShell) {
+    const gone = removed.includes(token);
+    for (const candidate of paths) {
+      const target = abs(candidate);
+      if (IGNORE_FILE_RE.test(target)) {
+        if (gone || shellWritesFile(command, token)) note(token, 'ignore-list');
+        continue;
+      }
+      if (PROFILE_FILE_RE.test(target)) {
+        if (setsGuardEnv(command)) note(token, 'guard-env-persist');
+        continue;
+      }
+      if (!HOOK_FILE_RE.test(target) || !holdsHook(target)) continue;
+      if (gone) note(token, 'removes-hook');
+      else if (shellWritesFile(command, token)) note(token, 'rewrites');
+      break;
+    }
   }
   return hits.length ? { paths: hits.map((h) => h.path).slice(0, 5), why: hits[0].why } : null;
 }
