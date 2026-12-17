@@ -24,6 +24,20 @@ Please include:
 If you can, avoid including real secrets in your report - a redacted or synthetic
 repro is enough.
 
+## Detection bypasses
+
+A way to get something past a rule NoFly already has is a vulnerability, and we
+want those reports. Examples: a command, file or tool result that NoFly should
+block or flag but lets through; the same payload written another way so that a
+rule no longer matches; or a tool call that switches NoFly's hooks off without
+the user noticing.
+
+Report it privately as above, never in a public issue or pull request. Include
+the agent (Claude Code, Cursor and so on), what NoFly saw (the command, file or
+tool result), what it decided, and what you expected. We fix it, add your input
+to the test suite so the rule cannot quietly regress, and credit you in the
+release notes unless you ask us not to.
+
 ## What to expect
 
 - We aim to acknowledge a report within **3 business days**.
@@ -40,7 +54,7 @@ data, crash in a way that breaks a CI gate, or silently pass content it should
 have flagged (a detection bypass).
 
 Out of scope: the hosted NoFly platform and backend APIs (report those through
-your account / the platform's own channel), and issues that require a
+your account / the platform's own channel), and issues that require an
 already-compromised machine or a modified copy of the CLI.
 
 ## Supported versions
