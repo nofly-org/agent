@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { PY_VECTOR, VECTOR_ENV, vectorLibInfo } from './ai-dependencies.mjs';
 import { readJson, readText } from './fs-read.mjs';
-import { declaredPackages, polyglotEcosystemOf, polyglotVectorInfo } from './polyglot-dependencies.mjs';
+import { declaredPackages, polyglotManifestText, polyglotEcosystemOf, polyglotVectorInfo } from './polyglot-dependencies.mjs';
 import { walkWorkspace } from './workspace.mjs';
 
 const MAX_ENV_BYTES = 100_000;
@@ -91,7 +91,7 @@ function pythonVectorLibraries(file) {
 function polyglotVectorLibraries(file) {
   const base = path.basename(file);
   const eco = polyglotEcosystemOf(base);
-  const text = readText(file, 200_000);
+  const text = polyglotManifestText(file);
   if (!eco || text == null) return [];
   return declaredPackages(base, text).map((hit) => polyglotVectorInfo(eco, hit.name)).filter(Boolean);
 }

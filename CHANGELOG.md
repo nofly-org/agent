@@ -43,6 +43,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `vcpkg.json`, `conanfile.txt`, `conanfile.py` and `.gitmodules` report LibTorch, ONNX Runtime, OpenVINO, ncnn,
   llama.cpp, whisper.cpp, GGML, MLC LLM and others. SwiftPM `.build`, Xcode `DerivedData` and CMake `_deps` folders
   are skipped, so a dependency's own dependencies are not reported as yours.
+- **`nofly scan` reads the Swift packages an Xcode project adds.** Each `project.pbxproj` reports its remote Swift
+  packages by repository with their requirement (exact, up to next major or minor, range, branch or revision), so an
+  iOS or macOS app that adds OpenAI, WhisperKit or the MCP Swift SDK through Xcode rather than `Package.swift` is
+  found. A large project is read from its end, where Xcode writes those references; local packages are not read.
 - **`nofly scan` reads iOS `Podfile`s.** Pods for on-device models (TensorFlow Lite, MediaPipe Tasks including its
   LLM inference, ONNX Runtime, LibTorch, Google ML Kit) and cloud AI SDKs (Firebase AI, the OpenAI and ChatGPT
   clients) are reported with their version requirement. A subspec counts as its pod, and the `Pods` folder is not

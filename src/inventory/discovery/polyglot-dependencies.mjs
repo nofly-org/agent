@@ -1,3 +1,5 @@
+import { readText, readTextTail } from './fs-read.mjs';
+
 const MANIFEST_ECOSYSTEM = {
   'go.mod': 'go',
   'cargo.toml': 'cargo',
@@ -13,12 +15,17 @@ const MANIFEST_ECOSYSTEM = {
   podfile: 'cocoapods',
   'package.swift': 'swiftpm',
   'package.resolved': 'swiftpm',
+  'project.pbxproj': 'swiftpm',
   'cmakelists.txt': 'cpp',
   'vcpkg.json': 'cpp',
   'conanfile.txt': 'cpp',
   'conanfile.py': 'cpp',
   '.gitmodules': 'cpp',
 };
+
+export function polyglotManifestText(file) {
+  return /(?:^|[\\/])project\.pbxproj$/i.test(String(file)) ? readTextTail(file, 400_000) : readText(file, 200_000);
+}
 
 export function polyglotEcosystemOf(base) {
   const b = String(base).toLowerCase();
@@ -542,6 +549,30 @@ function packageResolved(text) {
 
 const cmakeArg = (block, key) => block.match(new RegExp(`\\b${key}\\s+"?([^\\s")]+)"?`))?.[1] ?? null;
 
+const PBX_KIND = {
+  exactVersion: (r) => r.version,
+  upToNextMajorVersion: (r) => (r.minimumVersion ? `from ${r.minimumVersion}` : null),
+  upToNextMinorVersion: (r) => (r.minimumVersion ? `minor from ${r.minimumVersion}` : null),
+  versionRange: (r) => (r.minimumVersion && r.maximumVersion ? `${r.minimumVersion}..<${r.maximumVersion}` : null),
+  branch: (r) => (r.branch ? `branch ${r.branch}` : null),
+  revision: (r) => (/^[0-9a-f]{7,40}$/i.test(r.revision ?? '') ? `revision ${r.revision.slice(0, 12)}` : null),
+};
+
+const pbxValue = (block, key) => block.match(new RegExp(`\\b${key}\\s*=\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\\s]+))\\s*;`))?.slice(1).find((v) => v !== undefined) ?? null;
+
+function pbxproj(text) {
+  const out = new Map();
+  for (const m of text.matchAll(/\bisa\s*=\s*XCRemoteSwiftPackageReference\s*;((?:[^{}]|\{[^{}]*\})*)/g)) {
+    const block = m[1];
+    const name = gitIdentity(pbxValue(block, 'repositoryURL'));
+    if (!name || out.has(name)) continue;
+    const req = block.match(/\brequirement\s*=\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+    const fields = Object.fromEntries(['kind', 'version', 'minimumVersion', 'maximumVersion', 'branch', 'revision'].map((k) => [k, pbxValue(req, k)]));
+    out.set(name, { name, spec: PBX_KIND[fields.kind]?.(fields) ?? null });
+  }
+  return [...out.values()];
+}
+
 function cmakeLists(text) {
   const code = text.replace(/#\[(=*)\[[\s\S]*?\]\1\]/g, '').replace(/#[^\n]*/g, '');
   const out = new Map();
@@ -639,6 +670,7 @@ export function declaredPackages(base, text) {
   if (eco === 'cocoapods') return podfile(text);
   if (b === 'package.swift') return packageSwift(text);
   if (b === 'package.resolved') return packageResolved(text);
+  if (b === 'project.pbxproj') return pbxproj(text);
   if (b === 'cmakelists.txt') return cmakeLists(text);
   if (b === 'vcpkg.json') return vcpkgJson(text);
   if (b === 'conanfile.txt' || b === 'conanfile.py') return conanfile(b, text);

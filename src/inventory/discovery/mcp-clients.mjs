@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { MAX_SPECS, pySpecFor } from './ai-dependencies.mjs';
 import { readJson, readText } from './fs-read.mjs';
-import { declaredPackages, isPolyglotMcpClient, polyglotEcosystemOf } from './polyglot-dependencies.mjs';
+import { declaredPackages, polyglotManifestText, isPolyglotMcpClient, polyglotEcosystemOf } from './polyglot-dependencies.mjs';
 import { walkWorkspace } from './workspace.mjs';
 
 const NPM_MCP_CLIENT = new Set(['mcp-use', 'mcp-client']);
@@ -55,7 +55,7 @@ export function discoverMcpClients(roots = [process.cwd()], files = null) {
   for (const { file } of walk.polyglot ?? []) {
     const base = path.basename(file);
     const eco = polyglotEcosystemOf(base);
-    const text = readText(file, 200_000);
+    const text = polyglotManifestText(file);
     if (!eco || text == null) continue;
     for (const hit of declaredPackages(base, text)) if (isPolyglotMcpClient(eco, hit.name)) add(eco, hit.name, file, hit.spec);
   }

@@ -366,6 +366,90 @@ test('Package.swift and Package.resolved: Swift packages are named by repository
   for (const near of ['github.com/macpaw/openai-fork', 'github.com/someone/openai', 'github.com/firebase/firebase-ios-sdk']) assert.equal(isPolyglotAi('swiftpm', near), false, near);
 });
 
+const pbxRemote = (id, name, url, req) => [
+  `\t\t${id} /* XCRemoteSwiftPackageReference "${name}" */ = {`,
+  '\t\t\tisa = XCRemoteSwiftPackageReference;',
+  `\t\t\trepositoryURL = "${url}";`,
+  '\t\t\trequirement = {',
+  ...Object.entries(req).map(([k, v]) => `\t\t\t\t${k} = ${v};`),
+  '\t\t\t};',
+  '\t\t};',
+];
+const pbxProject = (remotes, filler = []) => [
+  '// !$*UTF8*$!',
+  '{',
+  '\tarchiveVersion = 1;',
+  '\tobjects = {',
+  '/* Begin PBXBuildFile section */',
+  '\t\tA1B2C3D4E5F6071829304A01 /* OpenAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6071829304A10 /* OpenAI */; };',
+  ...filler,
+  '/* End PBXBuildFile section */',
+  '/* Begin XCLocalSwiftPackageReference section */',
+  '\t\tA1B2C3D4E5F6071829304A20 /* XCLocalSwiftPackageReference "../LocalKit" */ = {',
+  '\t\t\tisa = XCLocalSwiftPackageReference;',
+  '\t\t\trelativePath = ../LocalKit;',
+  '\t\t};',
+  '/* End XCLocalSwiftPackageReference section */',
+  '/* Begin XCRemoteSwiftPackageReference section */',
+  ...remotes.flat(),
+  '/* End XCRemoteSwiftPackageReference section */',
+  '/* Begin XCSwiftPackageProductDependency section */',
+  '\t\tA1B2C3D4E5F6071829304A10 /* OpenAI */ = {',
+  '\t\t\tisa = XCSwiftPackageProductDependency;',
+  '\t\t\tpackage = A1B2C3D4E5F6071829304A30 /* XCRemoteSwiftPackageReference "OpenAI" */;',
+  '\t\t\tproductName = OpenAI;',
+  '\t\t};',
+  '/* End XCSwiftPackageProductDependency section */',
+  '\t};',
+  '\trootObject = A1B2C3D4E5F6071829304AFF /* Project object */;',
+  '}',
+  '',
+].join('\n');
+
+test('project.pbxproj: the Swift packages an Xcode project adds are read with their requirement, local packages and other objects are not', () => {
+  const project = pbxProject([
+    pbxRemote('A1B2C3D4E5F6071829304A30', 'OpenAI', 'https://github.com/MacPaw/OpenAI', { kind: 'upToNextMajorVersion', minimumVersion: '0.4.0' }),
+    pbxRemote('A1B2C3D4E5F6071829304A31', 'WhisperKit', 'https://github.com/argmaxinc/WhisperKit.git', { kind: 'exactVersion', version: '0.9.4' }),
+    pbxRemote('A1B2C3D4E5F6071829304A32', 'swift-sdk', 'https://github.com/modelcontextprotocol/swift-sdk', { kind: 'versionRange', minimumVersion: '0.7.0', maximumVersion: '0.9.0' }),
+    pbxRemote('A1B2C3D4E5F6071829304A33', 'swift-transformers', 'https://github.com/huggingface/swift-transformers', { kind: 'branch', branch: 'main' }),
+    pbxRemote('A1B2C3D4E5F6071829304A34', 'mlx-swift', 'git@github.com:ml-explore/mlx-swift.git', { kind: 'revision', revision: '4e7a9c1d2b8f6e3a5c0d9b7f1e2a8c6d4b3f5a90' }),
+    pbxRemote('A1B2C3D4E5F6071829304A35', 'swift-argument-parser', 'https://github.com/apple/swift-argument-parser', { kind: 'upToNextMinorVersion', minimumVersion: '1.3.0' }),
+    pbxRemote('A1B2C3D4E5F6071829304A36', 'OpenAI', 'https://github.com/MacPaw/OpenAI.git', { kind: 'upToNextMajorVersion', minimumVersion: '0.4.0' }),
+  ]);
+  assert.equal(polyglotEcosystemOf('project.pbxproj'), 'swiftpm');
+  assert.equal(polyglotEcosystemOf('project.pbxproj.orig'), null);
+  assert.deepEqual(names('project.pbxproj', project), [
+    'github.com/macpaw/openai', 'github.com/argmaxinc/whisperkit', 'github.com/modelcontextprotocol/swift-sdk',
+    'github.com/huggingface/swift-transformers', 'github.com/ml-explore/mlx-swift', 'github.com/apple/swift-argument-parser',
+  ]);
+  assert.equal(specOf('project.pbxproj', project, 'github.com/macpaw/openai'), 'from 0.4.0');
+  assert.equal(specOf('project.pbxproj', project, 'github.com/argmaxinc/whisperkit'), '0.9.4');
+  assert.equal(specOf('project.pbxproj', project, 'github.com/modelcontextprotocol/swift-sdk'), '0.7.0..<0.9.0');
+  assert.equal(specOf('project.pbxproj', project, 'github.com/huggingface/swift-transformers'), 'branch main');
+  assert.equal(specOf('project.pbxproj', project, 'github.com/ml-explore/mlx-swift'), 'revision 4e7a9c1d2b8f');
+  assert.equal(specOf('project.pbxproj', project, 'github.com/apple/swift-argument-parser'), 'minor from 1.3.0');
+  assert.deepEqual(declaredPackages('project.pbxproj', pbxProject([])), []);
+  const mentioned = pbxProject([]).replace('productName = OpenAI;', 'productName = OpenAI; comments = "XCRemoteSwiftPackageReference repositoryURL = https://github.com/MacPaw/OpenAI";');
+  assert.deepEqual(declaredPackages('project.pbxproj', mentioned), []);
+  const unknownKind = pbxProject([pbxRemote('A1B2C3D4E5F6071829304A37', 'OpenAI', 'https://github.com/MacPaw/OpenAI', { kind: 'somethingNew', minimumVersion: '1.0.0' })]);
+  assert.deepEqual(declaredPackages('project.pbxproj', unknownKind), [{ name: 'github.com/macpaw/openai', spec: null }]);
+});
+
+test('a large Xcode project is read from its end, where Xcode writes its package references', () => {
+  const root = tmp();
+  const filler = Array.from({ length: 9000 }, (_, i) => `\t\t${(0xa000000 + i).toString(16).toUpperCase().padStart(24, '0')} /* File${i}.swift in Sources */ = {isa = PBXBuildFile; fileRef = ${(0xb000000 + i).toString(16).toUpperCase().padStart(24, '0')} /* File${i}.swift */; };`);
+  const big = pbxProject([pbxRemote('A1B2C3D4E5F6071829304A30', 'OpenAI', 'https://github.com/MacPaw/OpenAI', { kind: 'upToNextMajorVersion', minimumVersion: '0.4.0' })], filler);
+  assert.ok(big.length > 600_000, `the project is ${big.length} bytes`);
+  put(root, 'ios/Chat.xcodeproj/project.pbxproj', big);
+  put(root, 'ios/Chat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', JSON.stringify({ pins: [{ identity: 'openai', kind: 'remoteSourceControl', location: 'https://github.com/MacPaw/OpenAI', state: { version: '0.4.2' } }], version: 2 }));
+  put(root, 'ios/DerivedData/Chat/SourcePackages/checkouts/OpenAI/Package.swift', 'let package = Package(name: "O", dependencies: [.package(url: "https://github.com/mattt/ollama-swift", from: "1.0.0")])\n');
+  const walk = walkWorkspace([root]);
+  assert.equal(walk.polyglot.length, 2);
+  const deps = discoverAiDependencies([root], walk);
+  assert.deepEqual(deps.map((a) => a.identifier), ['dep:swiftpm:github.com/macpaw/openai']);
+  assert.deepEqual(deps[0].metadata.specs.sort(), ['0.4.2', 'from 0.4.0']);
+});
+
 test('C and C++ manifests: CMake, vcpkg, Conan and submodules name AI runtimes, other libraries do not', () => {
   const cmake = [
     'cmake_minimum_required(VERSION 3.20)',

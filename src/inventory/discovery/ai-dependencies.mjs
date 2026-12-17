@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { AI_USAGE_CATEGORY_LABEL, isAiUsageScannable, rollupAiUsage, scanAiUsage } from '../../detect/ai-usage.mjs';
 import { readJson, readText } from './fs-read.mjs';
-import { declaredPackages, isPolyglotAi, polyglotEcosystemOf } from './polyglot-dependencies.mjs';
+import { declaredPackages, polyglotManifestText, isPolyglotAi, polyglotEcosystemOf } from './polyglot-dependencies.mjs';
 import { walkWorkspace } from './workspace.mjs';
 
 const NPM_AI = new Set([
@@ -301,7 +301,7 @@ export function discoverAiDependencies(roots = [process.cwd()], files = null) {
   for (const { file } of walk.polyglot ?? []) {
     const base = path.basename(file);
     const eco = polyglotEcosystemOf(base);
-    const text = readText(file, 200_000);
+    const text = polyglotManifestText(file);
     if (!eco || text == null) continue;
     for (const hit of declaredPackages(base, text)) if (isPolyglotAi(eco, hit.name)) add(eco, hit.name, file, hit.spec);
   }
