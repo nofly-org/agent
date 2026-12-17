@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { textSignals, matchesShellSignal, scratchRootVars } from '../src/detect/signals/shell.mjs';
+import { textSignals, matchesShellSignal, scratchRootVars, subdirBoundVars } from '../src/detect/signals/shell.mjs';
 
 const RM = 'rm -rf';
 const PROTECTED = /protected path/;
@@ -74,4 +74,28 @@ test('an empty start or an unset guard never clears a path below the folder or a
     RM + ' "${HOME:?}"\n',
     RM + ' "${TARGET:?no target}"\n',
   ]) assert.equal(loud(text, PROTECTED), true, text);
+});
+
+test('a variable set to a named folder under another one is deleted as that folder, not a protected path', () => {
+  for (const text of [
+    'PYENV_ROOT="${1:?Usage: make-fixture.sh <pyenv-root>}"\nVERSIONS_DIR="${PYENV_ROOT}/versions"\n' + RM + ' "$VERSIONS_DIR"\nmkdir -p "$VERSIONS_DIR"\n',
+    'BUILD="$ROOT/build/out"\n' + RM + ' "$BUILD"\n',
+    'export CACHE_DIR="${WORKSPACE}/.cache"; ' + RM + ' "${CACHE_DIR}"\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  assert.deepEqual([...subdirBoundVars('ROOT="$1"\nOUT="${ROOT}/dist"\n')], ['OUT']);
+});
+
+test('a named folder under home, root, a system folder or a moving value is still a protected-path delete', () => {
+  for (const text of [
+    'P="$HOME"\nX="$P/.ssh"\n' + RM + ' "$X"\n',
+    'P=~\nX="${P}/Documents"\n' + RM + ' "$X"\n',
+    'P=/\nX="$P/boot2"\n' + RM + ' "$X"\n',
+    'X="${HOME}/.aws"\n' + RM + ' "$X"\n',
+    'X="${ROOT}/etc"\n' + RM + ' "$X"\n',
+    'X="${ROOT}/../.."\n' + RM + ' "$X"\n',
+    'X="${ROOT}/build"\nX=/\n' + RM + ' "$X"\n',
+    'X="${ROOT}/build"\nread -r X\n' + RM + ' "$X"\n',
+    'X="${ROOT}/build"\nfor X in / /etc; do ' + RM + ' "$X"; done\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+  assert.deepEqual([...subdirBoundVars('P="$HOME"\nX="$P/.ssh"\n')], []);
 });

@@ -502,9 +502,29 @@ export function literalRelativeVars(text        )              {
   }
   const out = new Set        ();
   for (const [name, ok] of safe) {
-    if (!ok || HOME_VAR_RE.test(name)) continue;
-    if (new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text)) continue;
+    if (!ok || HOME_VAR_RE.test(name) || reassignedAtRuntime(text, name)) continue;
     out.add(name);
+  }
+  return out;
+}
+
+function reassignedAtRuntime(text        , name        )          {
+  return new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
+}
+
+const HOME_OR_ROOT_BOUND_RE = /(?:^|[\s;&|(])(?:(?:local|export|readonly|declare)\s+(?:-\w+\s+)*)?([A-Za-z_]\w{0,63})=["']?(?:~|\$\{?(?:HOME|USERPROFILE)\}?|(?=\/))\/?["']?(?=[\s;&|)]|$)/gm;
+
+export function subdirBoundVars(text        )              {
+  const homeOrRoot = new Set([...text.matchAll(HOME_OR_ROOT_BOUND_RE)].map((m) => m[1]));
+  const safe = new Map                 ();
+  for (const m of text.matchAll(VAR_ASSIGN_RE)) {
+    const value = m[2].replace(/^(["'])([\s\S]*)\1$/, '$2');
+    const parent = VAR_SUBDIR_RM_RE.exec(value)?.[1];
+    safe.set(m[1], (safe.get(m[1]) ?? true) && !!parent && varSubdirTarget(value) && !homeOrRoot.has(parent));
+  }
+  const out = new Set        ();
+  for (const [name, ok] of safe) {
+    if (ok && !HOME_VAR_RE.test(name) && !reassignedAtRuntime(text, name)) out.add(name);
   }
   return out;
 }
@@ -1155,7 +1175,7 @@ function fixedLookupEvals(text        )              {
 
 export function textSignals(text        , prose         , tier                , own                  )                {
   const assigned = prose ? new Set([...text.matchAll(ROOT_ASSIGN_RE)].map((m) => m[1])) : undefined;
-  const local = literalRelativeVars(text);
+  const local = new Set([...literalRelativeVars(text), ...subdirBoundVars(text)]);
   const scratch = scratchRootVars(text);
   const loopVars = fixedLoopVars(text);
   const lookups = fixedLookupEvals(text);

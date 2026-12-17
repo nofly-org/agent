@@ -94,6 +94,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   names of the secrets it needs and the tools it offers and has switched on.
 
 ### Fixed
+- **An `rm -rf` of a folder a script names under its own root is no longer called a protected-path delete.** `OUT="${ROOT}/dist"` then `rm -rf "$OUT"` now reads like `rm -rf "${ROOT}/dist"` written out. A root set to `~`, `$HOME` or `/`, a system folder, `..`, or a value the script changes later still blocks.
 - **A Hugging Face TGI server is no longer reported as Text Generation WebUI**, and an English word such as
   "together" or "transformers" in a manifest comment is no longer read as an AI library unless it is declared.
 - **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,
