@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` knows more AI tools by name.** New desktop apps (Enchanted, Ollamac, MindMac, ChatWise, Witsy,
+  HuggingChat, Elephas, Notion, the Void and PearAI editors, Topaz, Descript, Mochi Diffusion, Pinokio), command-line
+  tools (OpenHands, Cline, Continue, Kilo Code, Jules, Qodo, iFlow, Mistral Vibe, CrewAI, LangGraph, Smithery,
+  FastMCP, mcp-proxy, Modal, garak, PyRIT, DeepEval, Inspect, LM Evaluation Harness, WhisperX, Piper), running model
+  servers (TGI, llama.cpp, Triton, whisper.cpp) and image or training front-ends (SwarmUI, Forge, Kohya SS). Browser
+  extensions are now read in Chrome, Edge and Brave beta, dev and canary channels and in Opera GX, and more AI
+  vendors are named from extension titles. Newer agent frameworks (Strands, BeeAI, Claude Agent SDK, Weave, AgentOps,
+  Opik, Llama Stack) are read as dependencies, including from conda `environment.yml` lists.
 - **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
   Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding
   agents (with whether approvals are off), or that writes commit messages with OpenCommit, AI Commits or AICommit2.
@@ -43,6 +51,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   names of the secrets it needs and the tools it offers and has switched on.
 
 ### Fixed
+- **A Hugging Face TGI server is no longer reported as Text Generation WebUI**, and an English word such as
+  "together" or "transformers" in a manifest comment is no longer read as an AI library unless it is declared.
 - **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,
   and a folder that starts as `""` and is then made by `mktemp -d` may be deleted by its own name. A path below such
   a folder, `"${HOME:?}"` and any other variable still read High.

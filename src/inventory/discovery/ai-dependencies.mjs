@@ -9,6 +9,8 @@ const NPM_AI = new Set([
   'genkit', 'langsmith', 'langfuse', 'langfuse-langchain', 'portkey-ai', 'llamaindex', 'modelfusion',
   'node-llama-cpp', 'onnxruntime-node', 'cohere', 'voyageai', 'elevenlabs', 'fireworks-ai',
   'mem0ai', 'braintrust', 'promptfoo', 'autoevals',
+  'tiktoken', 'js-tiktoken', '@dqbd/tiktoken', 'gpt-tokenizer', 'ollama-ai-provider', 'assemblyai', 'e2b',
+  '@inngest/agent-kit', '@browserbasehq/stagehand',
 ]);
 
 const NPM_AI_PREFIX = [
@@ -17,6 +19,7 @@ const NPM_AI_PREFIX = [
   '@modelcontextprotocol/sdk', '@azure/openai', '@azure-rest/ai-inference', '@azure/ai-projects', '@azure/ai-agents',
   '@aws-sdk/client-bedrock', '@google-cloud/vertexai', '@vercel/ai', '@xenova/transformers', '@mlc-ai/',
   '@arizeai/', '@traceloop/', '@helicone/', '@letta-ai/', '@cerebras/', '@fal-ai/', '@elevenlabs/', '@deepgram/',
+  '@openrouter/', '@voltagent/', '@e2b/', '@cohere-ai/', '@together-ai/',
 ];
 
 const PY_AI = [
@@ -37,6 +40,10 @@ const PY_AI = [
   'deepeval', 'ragas', 'promptfoo', 'arize-phoenix', 'openinference-instrumentation', 'traceloop-sdk',
   'guardrails-ai', 'nemoguardrails', 'llm-guard', 'presidio-analyzer', 'outlines', 'marvin', 'magentic',
   'browser-use', 'e2b', 'e2b-code-interpreter', 'open-interpreter', 'gradio', 'streamlit-chat', 'chainlit',
+  'strands-agents', 'beeai-framework', 'claude-agent-sdk', 'langchain-core', 'llama-index-core', 'langgraph-sdk',
+  'weave', 'agentops', 'opik', 'zep-cloud', 'xai-sdk', 'llama-stack', 'llama-stack-client', 'gpt4all', 'ctransformers',
+  'sglang', 'onnxruntime-genai', 'deepgram-sdk', 'assemblyai', 'elevenlabs', 'faster-whisper', 'openai-whisper',
+  'garak', 'pyrit', 'inspect-ai', 'lm-eval',
 ];
 
 const VECTOR_LIBS = {
@@ -51,6 +58,8 @@ const VECTOR_LIBS = {
   'weaviate-client': { engine: 'weaviate', hosted: true },
   'weaviate-ts-client': { engine: 'weaviate', hosted: true },
   pymilvus: { engine: 'milvus', hosted: true },
+  '@lancedb/lancedb': { engine: 'lancedb', hosted: false },
+  '@zilliz/milvus2-sdk-node': { engine: 'milvus', hosted: true },
 };
 
 export function vectorLibInfo(pkg) {
@@ -119,11 +128,11 @@ function npmAiDeps(pkg) {
   return hits;
 }
 
-const PY_DECLARED_ONLY = new Set(['mcp', 'mlx', 'trl', 'accelerate', 'outlines', 'marvin', 'magentic', 'letta', 'agno', 'ragas', 'e2b', 'peft', 'unsloth', 'deepspeed', 'gradio', 'vertexai', 'smolagents', 'fastmcp']);
+const PY_DECLARED_ONLY = new Set(['together', 'guidance', 'instructor', 'replicate', 'transformers', 'cohere', 'weave', 'opik', 'garak', 'pyrit', 'mcp', 'mlx', 'trl', 'accelerate', 'outlines', 'marvin', 'magentic', 'letta', 'agno', 'ragas', 'e2b', 'peft', 'unsloth', 'deepspeed', 'gradio', 'vertexai', 'smolagents', 'fastmcp']);
 const NOT_A_DEPENDENCY_LINE = /^\s*(?:keywords|description|classifiers|name|summary|readme|authors|#)/i;
 
 export function pyDeclares(text, pkg) {
-  const re = new RegExp(`(?:^[ \\t]*|["'])${escRe(pkg)}(?:\\[[^\\]\\n]*\\])?[ \\t]*(?:[=<>~!;@]|["']|$)`, 'gim');
+  const re = new RegExp(`(?:^[ \\t]*(?:-[ \\t]+)?|["'])${escRe(pkg)}(?:\\[[^\\]\\n]*\\])?[ \\t]*(?:[=<>~!;@]|["']|$)`, 'gim');
   let m;
   while ((m = re.exec(text))) {
     const lineStart = text.lastIndexOf('\n', m.index) + 1;
