@@ -554,13 +554,18 @@ export function scratchRootVars(text        )              {
       grew = true;
     }
   }
+  out.bareOnly = new Set();
+  for (const [name, vals] of values) {
+    if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
+    if (vals.some((v) => MKTEMP_VALUE_RE.test(v)) && vals.every((v) => v === '' || MKTEMP_VALUE_RE.test(v))) out.bareOnly.add(name);
+  }
   return out;
 }
 
 function scratchTarget(target        , scratch             )          {
   const t = target.replace(/^["'`]{1,8}|["'`.,;:)]{1,8}$/g, '');
   const m = SCRATCH_CHILD_RE.exec(t);
-  return !!m && scratch.has(m[1]) && !/\/\.\.?(?:\/|$)/.test(t);
+  return !!m && (scratch.has(m[1]) || (!m[2] && !!scratch.bareOnly?.has(m[1]))) && !/\/\.\.?(?:\/|$)/.test(t);
 }
 
 const CONTAINER_SHELL_RE = /\b(?:(?:docker|podman|nerdctl)\s+(?:container\s+)?(exec|run)\b([^\n;&|]*?(?<!\s))|kubectl\s+exec\b[^\n;&|]*?\s--)\s+(?:\/bin\/)?(?:ba|z|k|da|a)?sh\s+-\w*c\s+(["'])((?:(?!\3)[^\n])*)\3/gi;
@@ -610,6 +615,7 @@ function continuationJoins(text        )                          {
 }
 
 export function rmTargetClass(line        , prose              , local              , scratch              , logical             )                                         {
+  line = line.replace(/\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g, (_, name) => `\${${name}}`);
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   if (rmRunsInContainer(line) || (logical && rmRunsInContainer(logical.joined, logical.at))) return 'local';
   const m = /\brm(?=\s)(?<!\brm\s+(?:--?[a-zA-Z][\w-]*\s+)*?--?(?:[a-zA-Z][\w-]*-)?rm)(?=\s+--?[a-zA-Z][\w-]*\s)(?=(?<!\brm[^\S\n\r\u2028\u2029]+--?[a-zA-Z][\w-]*[^\S\n\r\u2028\u2029][^\n\r\u2028\u2029]*?rm)|[^\S\n\r\u2028\u2029]*(?:--?[a-zA-Z][\w-]*(?![\w-])[^\S\n\r\u2028\u2029]*)*[\n\r\u2028\u2029])\s+((?:--?[a-zA-Z][\w-]*\s+(?!\s))+)(?!--?[a-zA-Z][\w-]*\s)(.*)$/.exec(line);
@@ -1154,7 +1160,7 @@ export function textSignals(text        , prose         , tier                , 
   const loopVars = fixedLoopVars(text);
   const lookups = fixedLookupEvals(text);
   const joins = continuationJoins(text);
-  if (!assigned && !local.size && !scratch.size && !loopVars.size && !lookups.size && !joins.size && !tier) return DANGEROUS_SHELL;
+  if (!assigned && !local.size && !scratch.size && !scratch.bareOnly?.size && !loopVars.size && !lookups.size && !joins.size && !tier) return DANGEROUS_SHELL;
   const out                = [];
   const expand = tier ? shellVarExpander(text) : (s        ) => s;
   const variants = tier ? shellVarVariants(text) : undefined;

@@ -57,3 +57,21 @@ test('an empty exec() and a cadence in parentheses evaluate nothing', () => {
     'Cadence:\nExec (weekly) — Leadership (monthly) — Board (quarterly)\n',
   ]) assert.equal(loud(text, EVAL, true), false, text);
 });
+
+test('a folder that starts empty and is then made by mktemp, deleted by its own name, is scratch work', () => {
+  for (const text of [
+    'UI_TMP=""\nsetup() {\n  UI_TMP="$(mktemp -d)"\n}\ncleanup() {\n  if [[ -n "$UI_TMP" ]]; then\n    ' + RM + ' "$UI_TMP"\n  fi\n}\n',
+    'export TMP="$BATS_TMPDIR"/ruby-build-test\nteardown() {\n  rm -fr "${TMP:?}"\n}\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  assert.deepEqual([...scratchRootVars('X=""\nX="$(mktemp -d)"\n').bareOnly], ['X']);
+});
+
+test('an empty start or an unset guard never clears a path below the folder or a protected one', () => {
+  for (const text of [
+    'UI_TMP=""\nUI_TMP="$(mktemp -d)"\n' + RM + ' "$UI_TMP/etc"\n',
+    'UI_TMP=""\nUI_TMP="$HOME"\n' + RM + ' "$UI_TMP"\n',
+    'UI_TMP=""\nUI_TMP="$(mktemp -d)"\nread -r UI_TMP\n' + RM + ' "$UI_TMP"\n',
+    RM + ' "${HOME:?}"\n',
+    RM + ' "${TARGET:?no target}"\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});

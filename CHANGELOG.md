@@ -18,6 +18,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Cline, Roo, Continue, Amazon Q, Junie and Prompty rule and prompt files with their kind and front matter; and the
   account each coding agent is signed in to (email and plan, never a token). Compose environment values, gateway keys
   and endpoint credentials never leave the machine: only key names, counts and the host are sent.
+- **Continue's model endpoints and data destinations are reported.** The model `apiBase`, a request proxy,
+  `verifySsl: false` and a `data` destination in `~/.continue` and a project's `.continue` (config and block files)
+  are sent as the key, kind and host, with the data level. The URL, its path and any credential in it stay on the
+  machine.
+
+### Fixed
+- **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,
+  and a folder that starts as `""` and is then made by `mktemp -d` may be deleted by its own name. A path below such
+  a folder, `"${HOME:?}"` and any other variable still read High.
 
 ## [0.3.64] - 2026-12-14
 
