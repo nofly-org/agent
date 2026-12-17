@@ -22,6 +22,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `verifySsl: false` and a `data` destination in `~/.continue` and a project's `.continue` (config and block files)
   are sent as the key, kind and host, with the data level. The URL, its path and any credential in it stay on the
   machine.
+- **Shortcuts and schedules that run coding agents without approvals are found.** A shell alias, function, fish
+  abbreviation or PowerShell function that starts Claude Code, Codex, Gemini CLI, Qwen Code, Aider, Cursor Agent,
+  Amp, Copilot CLI, Kiro, Droid, Crush, Kimi or Open Interpreter with its approvals switched off (and `GOOSE_MODE=auto`)
+  is reported with the flags it passes. A Launch Agent, systemd unit, crontab line or Windows scheduled task that runs
+  one of those agents, directly or through a script it calls, is reported with its schedule and whether it runs
+  headless with approvals off. Only the agent, the flags, the shortcut or job name and the file are sent; the command
+  line and anything set on it stay on the machine.
 
 ### Fixed
 - **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,

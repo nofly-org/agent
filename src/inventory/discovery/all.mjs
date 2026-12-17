@@ -1,4 +1,5 @@
 import { clampAsset } from '../../core/wire-limits.mjs';
+import { discoverAgentShortcuts, discoverScheduledAgents } from './agent-launchers.mjs';
 import { discoverAiApps } from './ai-apps.mjs';
 import { discoverAiClis } from './ai-clis.mjs';
 import { discoverAiDependencies, discoverAiUsageInCode } from './ai-dependencies.mjs';
@@ -61,6 +62,8 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...fromSource('local-models', () => discoverLocalModels({ home, files, onCap: (c) => failures.push(c) })),
     ...fromSource('ai-workflows', () => discoverAiWorkflows(files)),
     ...fromSource('ai-services', () => discoverAiServices(files)),
+    ...fromSource('agent-shortcuts', () => discoverAgentShortcuts({ home })),
+    ...fromSource('scheduled-agents', () => discoverScheduledAgents({ home })),
   ];
 
   const clamped = all.map(clampAsset);
