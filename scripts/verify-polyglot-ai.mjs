@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { POLYGLOT_AI, POLYGLOT_MCP_CLIENT, POLYGLOT_VECTOR } from '../src/inventory/discovery/polyglot-dependencies.mjs';
 
@@ -64,6 +65,25 @@ const EXAMPLES = {
     'mozex/anthropic-': 'mozex/anthropic-php',
   },
   pub: { langchain: 'langchain' },
+  cocoapods: { googlemlkit: 'GoogleMLKit', tensorflowlite: 'TensorFlowLiteSwift', mediapipetasks: 'MediaPipeTasksGenAI', 'onnxruntime-': 'onnxruntime-objc' },
+};
+
+const POD_CASE = {
+  firebaseai: 'FirebaseAI',
+  firebasevertexai: 'FirebaseVertexAI',
+  firebasemlmodeldownloader: 'FirebaseMLModelDownloader',
+  openai: 'OpenAI',
+  openaiswift: 'OpenAISwift',
+  openaikit: 'OpenAIKit',
+  chatgptswift: 'ChatGPTSwift',
+  libtorch: 'LibTorch',
+  'libtorch-lite': 'LibTorch-Lite',
+  'libtorch-lite-nightly': 'LibTorch-Lite-Nightly',
+};
+
+const podShard = (n) => {
+  const h = createHash('md5').update(n).digest('hex');
+  return `https://cdn.cocoapods.org/all_pods_versions_${h[0]}_${h[1]}_${h[2]}.txt`;
 };
 
 const goPath = (m) => m.replace(/[A-Z]/g, (c) => `!${c.toLowerCase()}`);
@@ -78,12 +98,14 @@ const REGISTRY = {
   rubygems: (n) => `https://rubygems.org/api/v1/gems/${n}.json`,
   composer: (n) => `https://repo.packagist.org/p2/${n.toLowerCase()}.json`,
   pub: (n) => `https://pub.dev/api/packages/${n}`,
+  cocoapods: podShard,
 };
 
 async function published(eco, name) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const res = await fetch(REGISTRY[eco](name), { headers: { 'user-agent': 'nofly-agent catalogue check' } });
+      if (res.status === 200 && eco === 'cocoapods') return (await res.text()).split('\n').some((l) => l.startsWith(`${name}/`));
       if (res.status === 200) return true;
       if (res.status === 404 || res.status === 410) return false;
     } catch {}
@@ -104,7 +126,7 @@ const missing = [];
 for (const [eco, names] of Object.entries(wanted)) {
   found[eco] = [];
   for (const name of names) {
-    const query = eco === 'go' ? PUBLISHED_AS[name] ?? name : name;
+    const query = eco === 'go' ? PUBLISHED_AS[name] ?? name : eco === 'cocoapods' ? POD_CASE[name] ?? name : name;
     if (await published(eco, query)) found[eco].push(name);
     else missing.push(`${eco}:${name}`);
   }

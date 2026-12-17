@@ -10,6 +10,7 @@ const MANIFEST_ECOSYSTEM = {
   'composer.json': 'composer',
   'pubspec.yaml': 'pub',
   'packages.config': 'nuget',
+  podfile: 'cocoapods',
 };
 
 export function polyglotEcosystemOf(base) {
@@ -103,6 +104,14 @@ export const POLYGLOT_AI = {
       'chat_gpt_sdk', 'genkit', 'llama_cpp_dart', 'fllama', 'flutter_ai_toolkit', 'whisper_flutter_new',
     ],
     family: ['langchain'],
+  },
+  cocoapods: {
+    exact: [
+      'firebaseai', 'firebasevertexai', 'firebasemlmodeldownloader', 'openai', 'openaiswift', 'openaikit', 'chatgptswift',
+      'libtorch', 'libtorch-lite', 'libtorch-lite-nightly',
+    ],
+    family: ['googlemlkit'],
+    prefix: ['tensorflowlite', 'mediapipetasks', 'onnxruntime-'],
   },
 };
 
@@ -430,6 +439,18 @@ function dotnetProject(text) {
   return out;
 }
 
+function podfile(text) {
+  const out = new Map();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/(^|\s)#.*$/, '');
+    const m = line.match(/^\s*pod\s*\(?\s*["']([A-Za-z0-9_.+-]+)(?:\/[^"']*)?["']((?:\s*,\s*["'][^"']*["'])*)/);
+    if (!m || out.has(m[1])) continue;
+    const reqs = [...m[2].matchAll(/["']([^"']*)["']/g)].map((r) => r[1].trim()).filter(Boolean);
+    out.set(m[1], { name: m[1], spec: reqs.length ? reqs.join(', ') : null });
+  }
+  return [...out.values()];
+}
+
 export function declaredPackages(base, text) {
   const b = String(base).toLowerCase();
   const eco = polyglotEcosystemOf(b);
@@ -442,5 +463,6 @@ export function declaredPackages(base, text) {
   if (eco === 'rubygems') return gemfile(text);
   if (eco === 'composer') return composerJson(text);
   if (eco === 'pub') return pubspec(text);
+  if (eco === 'cocoapods') return podfile(text);
   return dotnetProject(text);
 }

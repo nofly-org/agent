@@ -37,6 +37,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   MCP SDKs and vector database clients. Only direct dependencies are read; indirect Go requirements, Maven
   dependency management, build plugins, exclusions and package caches are not. Every name was checked against its
   own registry, and a committed snapshot pins the result.
+- **`nofly scan` reads iOS `Podfile`s.** Pods for on-device models (TensorFlow Lite, MediaPipe Tasks including its
+  LLM inference, ONNX Runtime, LibTorch, Google ML Kit) and cloud AI SDKs (Firebase AI, the OpenAI and ChatGPT
+  clients) are reported with their version requirement. A subspec counts as its pod, and the `Pods` folder is not
+  read. Every pod name was checked against the CocoaPods registry.
 - **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
   (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
   TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the

@@ -220,6 +220,18 @@
       "pinecone",
       "tflite_flutter",
       "whisper_flutter_new"
+    ],
+    "cocoapods": [
+      "chatgptswift",
+      "firebaseai",
+      "firebasemlmodeldownloader",
+      "firebasevertexai",
+      "libtorch",
+      "libtorch-lite",
+      "libtorch-lite-nightly",
+      "openai",
+      "openaikit",
+      "openaiswift"
     ]
   },
   "examples": {
@@ -281,6 +293,12 @@
     },
     "pub": {
       "langchain": "langchain"
+    },
+    "cocoapods": {
+      "googlemlkit": "GoogleMLKit",
+      "tensorflowlite": "TensorFlowLiteSwift",
+      "mediapipetasks": "MediaPipeTasksGenAI",
+      "onnxruntime-": "onnxruntime-objc"
     }
   }
 }

@@ -48,10 +48,10 @@ test('manifest names map to their ecosystems, and other files do not', () => {
   const map = {
     'go.mod': 'go', 'Cargo.toml': 'cargo', 'pom.xml': 'maven', 'build.gradle': 'maven', 'build.gradle.kts': 'maven',
     'libs.versions.toml': 'maven', Gemfile: 'rubygems', 'gems.rb': 'rubygems', 'composer.json': 'composer',
-    'pubspec.yaml': 'pub', 'App.csproj': 'nuget', 'Lib.fsproj': 'nuget', 'packages.config': 'nuget',
+    'pubspec.yaml': 'pub', 'App.csproj': 'nuget', 'Lib.fsproj': 'nuget', 'packages.config': 'nuget', Podfile: 'cocoapods',
   };
   for (const [base, eco] of Object.entries(map)) assert.equal(polyglotEcosystemOf(base), eco, base);
-  for (const base of ['go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'pubspec.lock', 'settings.gradle', 'App.csproj.user', 'pom.xml.bak']) {
+  for (const base of ['go.sum', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'pubspec.lock', 'settings.gradle', 'App.csproj.user', 'pom.xml.bak', 'Podfile.lock', 'Manifest.lock']) {
     assert.equal(polyglotEcosystemOf(base), null, base);
   }
 });
@@ -246,6 +246,36 @@ flutter:
   for (const quiet of ['langchainx', 'http', 'flutter', 'firebase_auth']) assert.equal(isPolyglotAi('pub', quiet), false, quiet);
 });
 
+test('Podfile: pods are read once by their root name with their requirement, comments and other lines are not', () => {
+  const podfile = [
+    "platform :ios, '16.0'",
+    "source 'https://cdn.cocoapods.org/'",
+    "target 'App' do",
+    '  use_frameworks!',
+    "  pod 'FirebaseAI', '12.13.0'",
+    "  pod 'TensorFlowLiteSwift', '~> 2.17.0', :subspecs => ['Metal']",
+    "  pod 'GoogleMLKit/FaceDetection', '7.0.0'",
+    "  pod 'GoogleMLKit/TextRecognition', '7.0.0'",
+    "  pod 'onnxruntime-objc'",
+    "  pod 'LibTorch-Lite', :git => 'https://example.invalid/libtorch.git'",
+    "  # pod 'OpenAISwift'",
+    "  pod 'Alamofire' # pod 'ChatGPTSwift'",
+    "  pod 'MediaPipeTasksGenAI', '= 0.10.24'",
+    'end',
+  ].join('\n');
+  assert.deepEqual(names('Podfile', podfile), ['FirebaseAI', 'TensorFlowLiteSwift', 'GoogleMLKit', 'onnxruntime-objc', 'LibTorch-Lite', 'Alamofire', 'MediaPipeTasksGenAI']);
+  assert.equal(specOf('Podfile', podfile, 'FirebaseAI'), '12.13.0');
+  assert.equal(specOf('Podfile', podfile, 'TensorFlowLiteSwift'), '~> 2.17.0');
+  assert.equal(specOf('Podfile', podfile, 'LibTorch-Lite'), null);
+  assert.equal(specOf('Podfile', podfile, 'MediaPipeTasksGenAI'), '= 0.10.24');
+  for (const pod of ['FirebaseAI', 'FirebaseVertexAI', 'TensorFlowLiteSwift', 'TensorFlowLiteTaskVision', 'GoogleMLKit', 'onnxruntime-objc', 'onnxruntime-training-c', 'LibTorch-Lite', 'MediaPipeTasksGenAI', 'OpenAISwift', 'ChatGPTSwift']) {
+    assert.ok(isPolyglotAi('cocoapods', pod), pod);
+  }
+  for (const pod of ['Alamofire', 'Firebase', 'FirebaseAuth', 'FirebaseAnalytics', 'GoogleMLKitten', 'onnx', 'TensorFlow', 'LibTorchExtras', 'MediaPipe', 'OpenAIClone2', 'MLKitchen']) {
+    assert.equal(isPolyglotAi('cocoapods', pod), false, pod);
+  }
+});
+
 test('a workspace walk reports AI libraries, vector stores and MCP clients from every new ecosystem', () => {
   const root = tmp();
   put(root, 'svc/go.mod', 'module x\n\nrequire (\n\tgithub.com/anthropics/anthropic-sdk-go v1.19.0\n\tgithub.com/modelcontextprotocol/go-sdk v1.1.0\n\tgithub.com/qdrant/go-client v1.15.2\n)\n');
@@ -256,13 +286,15 @@ test('a workspace walk reports AI libraries, vector stores and MCP clients from 
   put(root, 'php/composer.json', JSON.stringify({ require: { 'mcp/sdk': '^0.1' } }));
   put(root, 'app/pubspec.yaml', 'name: a\ndependencies:\n  chromadb: ^0.3.0\n');
   put(root, 'svc/vendor/github.com/x/go.mod', 'module y\nrequire github.com/sashabaranov/go-openai v1.41.2\n');
+  put(root, 'ios/Podfile', "target 'App' do\n  pod 'FirebaseAI', '12.13.0'\n  pod 'Alamofire'\nend\n");
+  put(root, 'ios/Pods/Local/Podfile', "pod 'OpenAISwift'\n");
   const walk = walkWorkspace([root]);
-  assert.equal(walk.polyglot.length, 7);
+  assert.equal(walk.polyglot.length, 8);
 
   const deps = discoverAiDependencies([root], walk);
   const ids = deps.map((a) => a.identifier).sort();
   assert.deepEqual(ids, [
-    'dep:cargo:async-openai', 'dep:composer:mcp/sdk', 'dep:go:github.com/anthropics/anthropic-sdk-go', 'dep:go:github.com/modelcontextprotocol/go-sdk',
+    'dep:cargo:async-openai', 'dep:cocoapods:FirebaseAI', 'dep:composer:mcp/sdk', 'dep:go:github.com/anthropics/anthropic-sdk-go', 'dep:go:github.com/modelcontextprotocol/go-sdk',
     'dep:maven:dev.langchain4j:langchain4j', 'dep:nuget:OpenAI', 'dep:rubygems:anthropic',
   ]);
   const maven = deps.find((a) => a.metadata.ecosystem === 'maven');
