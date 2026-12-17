@@ -494,11 +494,15 @@ function unnamedInProse(target        , assigned             )          {
 const VAR_ASSIGN_RE = /(?:^|[;&|(]|\b(?:then|do|else)\b)[ \t]*(?:(?:local|export|readonly|declare)[ \t]+)?([A-Za-z_]\w{0,63})=("\$\([^()\n]{0,200}\)[^"\n]{0,200}"|"[^"\n]{0,200}"|'[^'\n]{0,200}'|\$\([^()\n]{0,200}\)[^\s;&|()<>]{0,200}|`[^`\n]{0,200}`[^\s;&|()<>]{0,200}|[^\s;&|()<>]{0,200})/gm;
 const RELATIVE_LITERAL_RE = /^(?![.\/~$-])(?!.*(?:^|\/)\.\.(?:\/|$))[\w.+@%\/-]{1,200}$/;
 
+const HOME_BOUND_RE = /(?:^|[\s;&|(])(?:(?:local|export|readonly|declare)\s+(?:-\w+\s+)*)?([A-Za-z_]\w{0,63})=["']?(?:~|\$\{?(?:HOME|USERPROFILE)\}?|(?=\/))\/?["']?(?=[\s;&|)]|$)/gm;
+
 export function literalRelativeVars(text        )              {
   const safe = new Map                 ();
+  const homeBound = new Set([...text.matchAll(HOME_BOUND_RE)].map((m) => m[1]));
+  const subdir = (value        ) => varSubdirTarget(value) && !homeBound.has(VAR_SUBDIR_RM_RE.exec(value)[1]);
   for (const m of text.matchAll(VAR_ASSIGN_RE)) {
     const value = m[2].replace(/^(["'])([\s\S]*)\1$/, '$2');
-    safe.set(m[1], (safe.get(m[1]) ?? true) && RELATIVE_LITERAL_RE.test(value));
+    safe.set(m[1], (safe.get(m[1]) ?? true) && (RELATIVE_LITERAL_RE.test(value) || subdir(value)));
   }
   const out = new Set        ();
   for (const [name, ok] of safe) {

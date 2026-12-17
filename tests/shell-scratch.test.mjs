@@ -69,3 +69,18 @@ test('an empty exec() and a cadence in parentheses evaluate nothing', () => {
     'Cadence:\nExec (weekly) — Leadership (monthly) — Board (quarterly)\n',
   ]) assert.equal(loud(text, EVAL, true), false, text);
 });
+
+test('a variable bound to a named folder under another variable is not a protected path', () => {
+  for (const text of [
+    'PYENV_ROOT="${1:?usage}"\nVERSIONS_DIR="${PYENV_ROOT}/versions"\n' + RM + ' "$VERSIONS_DIR"\n',
+    'OUT=$BUILD/dist\n' + RM + ' "$OUT"\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  for (const text of [
+    'V="$HOME"\n' + RM + ' "$V"\n',
+    'R=~\nV="${R}/versions"\n' + RM + ' "$V"\n',
+    'V="${R}/etc"\n' + RM + ' "$V"\n',
+    'V="${HOME}/x"\n' + RM + ' "$V"\n',
+    'V="${R}/a/../.."\n' + RM + ' "$V"\n',
+    'V="${R}/a"\nfor V in / ; do ' + RM + ' "$V"; done\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});
