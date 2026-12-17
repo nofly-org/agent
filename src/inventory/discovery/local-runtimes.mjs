@@ -19,6 +19,7 @@ export function discoverLocalRuntimes(opts = {}) {
     { vendor: 'huggingface-tgi', name: 'Text Generation Inference', dirs: [], proc: ['text-generation-launcher', 'text-generation-router'], procExact: ['text-generation'] },
     { vendor: 'llama-cpp', name: 'llama.cpp Server', dirs: [], proc: ['llama-server'] },
     { vendor: 'tabbyapi', name: 'TabbyAPI', dirs: [path.join(HOME, 'tabbyAPI')], proc: [] },
+    { vendor: 'exo', name: 'exo', dirs: [], proc: [], procExact: ['exo'] },
     { vendor: 'nvidia-triton', name: 'NVIDIA Triton Inference Server', dirs: [], proc: ['tritonserver'] },
     { vendor: 'whisper-cpp', name: 'whisper.cpp Server', dirs: [], proc: ['whisper-server'] },
     { vendor: 'swarmui', name: 'SwarmUI', dirs: [path.join(HOME, 'SwarmUI')], proc: [] },

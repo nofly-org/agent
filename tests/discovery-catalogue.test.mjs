@@ -100,6 +100,8 @@ test('a TGI server and Text Generation WebUI are told apart by their processes',
   assert.deepEqual(names(['/users/a/text-generation-webui/installer_files/env/bin/python3']), ['textgen']);
   assert.deepEqual(names(['llama-server', 'tritonserver']), ['llama-cpp', 'nvidia-triton']);
   assert.deepEqual(names(['text-generation-cli', 'llama', 'python3']), []);
+  assert.deepEqual(names(['exo']), ['exo']);
+  assert.deepEqual(names(['exo-open', 'exocortex', '/usr/bin/exo-helper']), []);
 });
 
 test('image and training front-ends are found by their install folder', () => {

@@ -16,8 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   vendors are named from extension titles. Newer agent frameworks (Strands, BeeAI, Claude Agent SDK, Weave, AgentOps,
   Opik, Llama Stack) are read as dependencies, including from conda `environment.yml` lists.
 - **`nofly scan` finds more AI apps and vector databases.** Spokenly, BrowserOS, NextChat, SWE-agent, ToolHive and
-  TabbyAPI are found, and turbopuffer, Vespa, Marqo, sqlite-vec and USearch clients are read from manifests, with a
-  `TURBOPUFFER_API_KEY` setting reported by name only.
+  TabbyAPI are found, a running exo node is found by its process, and turbopuffer, Vespa, Marqo, sqlite-vec and
+  USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only.
 - **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
   Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding
   agents (with whether approvals are off), or that writes commit messages with OpenCommit, AI Commits or AICommit2.
