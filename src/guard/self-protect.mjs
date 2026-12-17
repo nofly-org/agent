@@ -124,8 +124,8 @@ function shellStateWrites(command, opts) {
     for (const t of tokens) {
       if (!t) continue;
       const underHome = homeHint && (/^[\\/]\.nofly(?![\w.-])/.test(t) ? `~${t}` : !/^(?:[\\/~$%]|[A-Za-z]:)/.test(t) ? `~/${t.replace(/^\.\//, '')}` : null);
-      const inside = insideGuardState(t, opts) || (!!underHome && insideGuardState(underHome, opts));
-      if (inside && (removed.includes(t) || fanned || shellWritesFile(text, t))) hits.push(t);
+      const shown = insideGuardState(t, opts) ? t : underHome && insideGuardState(underHome, opts) ? underHome : null;
+      if (shown && (removed.includes(t) || fanned || shellWritesFile(text, t))) hits.push(shown);
     }
   }
   return hits;
