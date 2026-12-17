@@ -131,6 +131,21 @@ function shellStateWrites(command, opts) {
   return hits;
 }
 
+const SHELL_DISABLE_HOOKS_RE = /disableAllHooks["'\\]*\s*[:=]+\s*true\b/i;
+const SIBLING_SETTINGS_RE = /(?:^|[\\/])(?:\.claude[\\/]settings(?:\.local)?\.json|\.gemini[\\/]settings\.json)$/i;
+
+function siblingSettings(cwd, home) {
+  const base = cwd || process.cwd();
+  return [
+    path.join(base, '.claude', 'settings.json'),
+    path.join(base, '.claude', 'settings.local.json'),
+    path.join(home, '.claude', 'settings.json'),
+    path.join(home, '.claude', 'settings.local.json'),
+    path.join(base, '.gemini', 'settings.json'),
+    path.join(home, '.gemini', 'settings.json'),
+  ];
+}
+
 export function selfUninstall(command) {
   return !!command && (SELF_UNINSTALL_RE.test(command) || SELF_UNINSTALL_RE.test(deshelled(command)));
 }
@@ -228,6 +243,15 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
       return false;
     }
   };
+  const textOf = (target) => {
+    try {
+      return String(read(target) ?? '');
+    } catch {
+      return '';
+    }
+  };
+  let present;
+  const guardPresent = () => (present ??= siblingSettings(cwd, home).some(holdsHook));
   for (const p of direct) {
     const target = abs(p);
     if (IGNORE_FILE_RE.test(target)) {
@@ -239,13 +263,15 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
       continue;
     }
     if (!HOOK_FILE_RE.test(target)) continue;
-    let current;
-    try {
-      current = read(target);
-    } catch {
+    const current = textOf(target);
+    if (!ours(current)) {
+      if (!SIBLING_SETTINGS_RE.test(target) || !guardPresent()) continue;
+      const next = proposedText(tool, input, target, cwd, read);
+      if (next === null) continue;
+      if (DISABLE_HOOKS_RE.test(next) && !DISABLE_HOOKS_RE.test(current)) note(p, 'disables-hooks');
+      else if (guardEnvCount(next) > guardEnvCount(current)) note(p, 'guard-env');
       continue;
     }
-    if (!ours(current)) continue;
     const next = proposedText(tool, input, target, cwd, read);
     if (next === null) note(p, 'rewrites');
     else if (!ours(next)) note(p, 'removes-hook');
@@ -265,7 +291,15 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
         if (setsGuardEnv(command)) note(token, 'guard-env-persist');
         continue;
       }
-      if (!HOOK_FILE_RE.test(target) || !holdsHook(target)) continue;
+      if (!HOOK_FILE_RE.test(target)) continue;
+      if (!holdsHook(target)) {
+        if (!SIBLING_SETTINGS_RE.test(target) || !shellWritesFile(command, token) || !guardPresent()) continue;
+        const current = textOf(target);
+        if (SHELL_DISABLE_HOOKS_RE.test(command) && !DISABLE_HOOKS_RE.test(current)) note(token, 'disables-hooks');
+        else if (setsGuardEnv(command)) note(token, 'guard-env');
+        else continue;
+        break;
+      }
       if (gone) note(token, 'removes-hook');
       else if (shellWritesFile(command, token)) note(token, 'rewrites');
       break;

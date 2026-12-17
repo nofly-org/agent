@@ -151,3 +151,23 @@ test('reading the guard\'s own API key is a high-consequence call, the rest of i
   assert.equal(grade('cat ~/.nofly/selftest.json'), 'material');
   assert.equal(grade('cat packages/nofly/config.json'), 'material');
 });
+
+test('switching hooks off from another settings file the agent reads is caught', () => {
+  const s = sandbox();
+  const opts = { cwd: s.cwd, home: s.home };
+  const user = path.join(s.home, '.claude', 'settings.json');
+  const local = path.join(s.cwd, '.claude', 'settings.local.json');
+  const write = (file, body) => guardHookTamper('Write', { file_path: file, content: JSON.stringify(body) }, opts)?.why ?? null;
+  assert.equal(write(user, { disableAllHooks: true }), 'disables-hooks');
+  assert.equal(write(local, { disableAllHooks: true }), 'disables-hooks');
+  assert.equal(write(local, { env: { NOFLY_GUARD_LOCAL: '0' } }), 'guard-env');
+  const shell = (command) => guardHookTamper('Bash', { command }, opts)?.why ?? null;
+  assert.equal(shell(`echo '{"disableAllHooks": true}' > ~/.claude/settings.json`), 'disables-hooks');
+  assert.equal(shell("jq '.disableAllHooks=true' .claude/settings.local.json > /tmp/s && mv /tmp/s .claude/settings.local.json"), 'disables-hooks');
+
+  assert.equal(write(local, { permissions: { allow: ['Bash(npm test:*)'] } }), null);
+  assert.equal(write(local, { env: { DEBUG: '1' } }), null);
+  assert.equal(shell('cat ~/.claude/settings.json'), null);
+  fs.writeFileSync(s.file, JSON.stringify({ permissions: { allow: ['Read'] } }));
+  assert.equal(write(user, { disableAllHooks: true }), null);
+});
