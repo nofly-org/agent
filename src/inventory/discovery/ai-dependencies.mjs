@@ -94,6 +94,8 @@ const VECTOR_LIBS = {
   'milvus-lite': { engine: 'milvus', hosted: false },
   redisvl: { engine: 'redis', hosted: true },
   hnswlib: { engine: 'hnswlib', hosted: false },
+  'chroma-hnswlib': { engine: 'hnswlib', hosted: false },
+  'chromadb-client': { engine: 'chroma', hosted: true },
 };
 
 export function vectorLibInfo(pkg) {
@@ -108,7 +110,8 @@ const isVectorLib = (pkg) => !!vectorLibInfo(pkg);
 export const PY_VECTOR = [
   'chromadb', 'faiss-cpu', 'faiss-gpu', 'lancedb', 'pgvector', 'qdrant-client',
   'pinecone-client', 'pinecone', 'weaviate-client', 'pymilvus',
-  'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch', 'milvus-lite', 'redisvl', 'hnswlib',
+  'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch', 'milvus-lite', 'redisvl', 'hnswlib', 'chroma-hnswlib',
+  'chromadb-client',
 ];
 
 export const VECTOR_ENV = {
@@ -165,7 +168,7 @@ function npmAiDeps(pkg) {
 }
 
 const PY_DECLARED_ONLY = new Set(['together', 'guidance', 'instructor', 'replicate', 'transformers', 'cohere', 'weave', 'opik', 'garak', 'pyrit', 'mcp', 'mlx', 'trl', 'accelerate', 'outlines', 'marvin', 'magentic', 'letta', 'agno', 'ragas', 'e2b', 'peft', 'unsloth', 'deepspeed', 'gradio', 'vertexai', 'smolagents', 'fastmcp']);
-const PY_AI_FAMILY = /^(?:langchain|langflow|langgraph|langsmith|llama-index|openinference|crewai|autogen|ag2|promptflow|litellm|lfx|openhands|microsoft-agents|google-adk|fastmcp|mcp|docling|sglang|sgl|vllm|unsloth|optimum|pydantic-ai|agno|smolagents|semantic-kernel|haystack|llm|openai|anthropic|azure-ai|deepeval|ragas|letta|mem0|strands-agents|e2b|browser-use|guardrails|nemoguardrails|llama-stack|instructor|dspy)-[a-z0-9]|-haystack$|[a-z0-9]-mcp$|^opentelemetry-instrumentation-(?:openai|anthropic|google-genai|google-generativeai|vertexai|bedrock|mistralai|groq|cohere|ollama|langchain|llamaindex|crewai|haystack|together|replicate|watsonx|transformers|openai-agents|mcp|agno|alephalpha|sagemaker)$/;
+const PY_AI_FAMILY = /^(?:langchain|langflow|langgraph|langsmith|llama-index|openinference|crewai|autogen|ag2|promptflow|litellm|lfx|openhands|microsoft-agents|google-adk|fastmcp|mcp|docling|sglang|sgl|vllm|unsloth|optimum|pydantic-ai|agno|smolagents|semantic-kernel|haystack|llm|openai|anthropic|azure-ai|deepeval|ragas|letta|mem0|strands-agents|e2b|browser-use|guardrails|nemoguardrails|llama-stack|instructor|dspy|livekit-plugins|pipecat|graphrag|trulens|giskard|paper-qa|arize-phoenix|axolotl|mlflow|tensorflow|praisonai)-[a-z0-9]|-haystack$|[a-z0-9]-mcp$|^opentelemetry-instrumentation-(?:openai|anthropic|google-genai|google-generativeai|vertexai|bedrock|mistralai|groq|cohere|ollama|langchain|llamaindex|crewai|haystack|together|replicate|watsonx|transformers|openai-agents|mcp|agno|alephalpha|sagemaker|chromadb|lancedb|litellm|marqo|milvus|pinecone|qdrant|voyageai|weaviate|writer)$/;
 const PY_AI_DECLARED = new Set([
   'torch', 'tensorflow', 'jax', 'flax', 'keras', 'tf-keras', 'paddlepaddle', 'onnx', 'onnxruntime', 'onnxruntime-gpu',
   'timm', 'xformers', 'flash-attn', 'safetensors', 'tokenizers', 'sentencepiece', 'auto-gptq', 'gptqmodel', 'auto-round',
@@ -187,6 +190,23 @@ const PY_AI_DECLARED = new Set([
   'runai-model-streamer', 'tensorizer', 'fastsafetensors', 'onnxruntime-genai-cuda', 'ai-edge-litert', 'litert-lm-api',
   'ggml-python', 'unitxt', 'inspect-scout', 'inspect-sentinel', 'toolbox-adk', 'k8s-agent-sandbox', 'microsandbox',
   'opensandbox', 'valyu', 'parallel-web', 'dappier', 'wavespeed', 'cache-dit',
+  'exllamav2', 'lmdeploy', 'xinference', 'metagpt', 'agentscope', 'praisonaiagents', 'praisonai', 'controlflow', 'burr',
+  'apache-burr', 'llmware', 'neo4j-graphrag', 'graphrag', 'lightrag-hku', 'ragatouille', 'colpali-engine', 'whisperx', 'rasa',
+  'rasa-sdk', 'skyvern', 'serena-agent', 'mini-swe-agent', 'gpt-engineer', 'tensorrt-llm', 'optimum', 'torchtune', 'litgpt',
+  'ludwig', 'knowledge-storm', 'scrapegraphai', 'llama-parse', 'llama-cloud-services', 'markitdown', 'zep-python', 'cognee',
+  'graphiti-core', 'lmql', 'textgrad', 'quivr-core', 'pipecat-ai', 'livekit-agents', 'livekit-local-inference', 'trulens',
+  'giskard', 'paper-qa', 'axolotl', 'weaviate-agents', 'autoawq', 'autoevals', 'baml-py', 'chattts', 'clip-openai',
+  'open-clip-torch', 'codeshield', 'ctranslate2', 'databricks-agents', 'flagembedding', 'fastembed-gpu', 'funasr',
+  'instructorembedding', 'kokoro', 'kokoro-onnx', 'langextract', 'liger-kernel', 'llmcompressor', 'lmcache', 'mamba-ssm',
+  'causal-conv1d', 'fla-core', 'flash-linear-attention', 'flash-attn-4', 'torchao', 'mergekit', 'mlx-audio', 'mlx-vlm',
+  'mlx-whisper', 'f5-tts-mlx', 'moonshine-voice', 'mteb', 'nano-vectordb', 'pymilvus-model', 'notdiamond', 'nvidia-riva-client',
+  'azure-cognitiveservices-speech', 'speechmatics-agent-stt', 'piper-tts', 'pocket-tts', 'vocos', 'silero-vad',
+  'pyannote-audio', 'predibase', 'pylate', 'qianfan', 'zhipuai', 'sarvamai', 'qwen-omni-utils', 'qwen-vl-utils', 'rerankers',
+  'simli-ai', 'camb-sdk', 'rime-api', 'rimelabs-sdk', 'swe-rex', 'transformers-stream-generator', 'x-transformers', 'truss',
+  'litserve', 'unclecode-litellm', 'verifiers', 'verdict', 'openenv-core', 'ldp', 'fhlmi', 'fhaviary', 'reme-ai',
+  'manifest-ml', 'genai-perf', 'aiperf', 'xllamacpp', 'github-copilot-sdk', 'a2ui-agent-sdk', 'controlnet-aux', 'adetailer',
+  'groundingdino-py', 'spandrel', 'deepcache', 'lightning', 'fastai', 'tensorboard', 'comet-ml', 'swanlab', 'aim', 'dvclive',
+  'coremltools', 'intel-extension-for-pytorch',
 ]);
 const TOML_SECTION = /^[ \t]*\[\[?([^\]\n]+)\]\]?[ \t]*$/gm;
 const DEPENDENCY_SECTION = /^(?:project|build-system|dependency-groups)$|depend|packages|requires|envs/i;

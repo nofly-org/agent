@@ -61,53 +61,171 @@
   "marvin",
   "superduper",
   "r2r",
-  "nemoguardrails"
+  "nemoguardrails",
+  "transformers",
+  "sentence-transformers",
+  "diffusers",
+  "peft",
+  "trl",
+  "accelerate",
+  "huggingface-hub",
+  "openai",
+  "anthropic",
+  "google-genai",
+  "mistralai",
+  "cohere",
+  "groq",
+  "ollama",
+  "llama-cpp-python",
+  "gpt4all",
+  "exllamav2",
+  "lmdeploy",
+  "xinference",
+  "qdrant-client",
+  "chromadb",
+  "weaviate-client",
+  "pymilvus",
+  "lancedb",
+  "arize-phoenix",
+  "langfuse",
+  "langsmith",
+  "traceloop-sdk",
+  "opik",
+  "weave",
+  "agentops",
+  "mlflow",
+  "garak",
+  "pyrit",
+  "llm-guard",
+  "guardrails-ai",
+  "trulens",
+  "giskard",
+  "autogen-ext",
+  "metagpt",
+  "agentscope",
+  "praisonaiagents",
+  "controlflow",
+  "burr",
+  "llmware",
+  "neo4j-graphrag",
+  "graphrag",
+  "lightrag-hku",
+  "ragatouille",
+  "colpali-engine",
+  "whisperx",
+  "faster-whisper",
+  "pipecat-ai",
+  "livekit-agents",
+  "rasa",
+  "skyvern",
+  "mcp-server-git",
+  "mcp-server-fetch",
+  "mcp-server-time",
+  "serena-agent",
+  "mini-swe-agent",
+  "gpt-engineer",
+  "llama-stack",
+  "tensorrt-llm",
+  "optimum",
+  "onnxruntime-genai",
+  "axolotl",
+  "torchtune",
+  "litgpt",
+  "ludwig",
+  "paper-qa",
+  "knowledge-storm",
+  "scrapegraphai",
+  "crawl4ai",
+  "firecrawl-py",
+  "llama-parse",
+  "markitdown",
+  "zep-python",
+  "cognee",
+  "graphiti-core",
+  "lmql",
+  "textgrad",
+  "pyautogen",
+  "quivr-core",
+  "promptfoo",
+  "presidio-analyzer"
  ],
  "ai": [
   "a2a-sdk",
+  "a2ui-agent-sdk",
   "accelerate",
   "aci-sdk",
+  "adetailer",
   "ag-ui-protocol",
   "ag2",
   "agent-client-protocol",
   "agentops",
   "agentql",
+  "agno",
   "agno-infra",
   "ai-edge-litert",
+  "aim",
+  "aiperf",
   "anthropic",
   "any-llm-sdk",
+  "apache-burr",
   "arize-phoenix",
+  "arize-phoenix-client",
+  "arize-phoenix-evals",
+  "arize-phoenix-otel",
+  "arize-phoenix-sqlean",
   "astrapy",
   "aurelio-sdk",
   "auto-gptq",
   "auto-round",
+  "autoawq",
+  "autoevals",
   "autogen-agentchat",
   "autogen-core",
   "aws-bedrock-token-generator",
   "aws-sdk-bedrock-runtime",
+  "axolotl-contribs-lgpl",
+  "axolotl-contribs-mit",
+  "axolotl-cut-cross-entropy",
+  "axolotl-ringmaster",
   "azure-ai-agents",
   "azure-ai-contentsafety",
+  "azure-ai-contentunderstanding",
   "azure-ai-documentintelligence",
   "azure-ai-inference",
   "azure-ai-ml",
   "azure-ai-projects",
+  "azure-ai-textanalytics",
+  "azure-cognitiveservices-speech",
   "azure-search-documents",
+  "baml-py",
   "bedrock-agentcore",
   "bitsandbytes",
   "browserbase",
+  "burr",
   "cache-dit",
+  "camb-sdk",
   "cartesia",
   "cassio",
+  "causal-conv1d",
   "cerebras-cloud-sdk",
   "chainlit",
+  "chattts",
+  "chroma-hnswlib",
   "chromadb",
+  "chromadb-client",
   "chunkr-ai",
   "claude-agent-sdk",
+  "clip-openai",
+  "codeshield",
   "cohere",
   "colbert-ai",
+  "colpali-engine",
+  "comet-ml",
   "composio-core",
   "compressed-tensors",
   "contextual-client",
+  "controlnet-aux",
+  "coremltools",
   "crawl4ai",
   "crewai",
   "crewai-cli",
@@ -115,44 +233,68 @@
   "crewai-files",
   "crewai-tools",
   "ctransformers",
+  "ctranslate2",
   "cursor-sdk",
   "dappier",
   "dashscope",
+  "databricks-agents",
   "datasets",
   "daytona",
   "daytona-sdk",
+  "deepcache",
+  "deepeval",
+  "deepgram-sdk",
+  "deepspeed",
   "diffusers",
   "docling",
   "docling-core",
   "docling-slim",
   "dspy",
   "dspy-ai",
+  "dvclive",
   "e2b",
   "e2b-code-interpreter",
   "elevenlabs",
   "evaluate",
   "exa-py",
+  "f5-tts-mlx",
   "faiss-cpu",
   "fal-client",
+  "fastai",
   "fastapi-mcp",
   "fastembed",
+  "fastembed-gpu",
   "faster-whisper",
   "fastmcp",
   "fastmcp-events",
   "fastmcp-slim",
   "fastmcp-tasks",
   "fastsafetensors",
+  "fhaviary",
+  "fhlmi",
   "firecrawl",
   "firecrawl-py",
   "fireworks-ai",
   "fish-audio-sdk",
+  "fla-core",
+  "flagembedding",
   "flash-attn",
+  "flash-attn-4",
+  "flash-linear-attention",
   "flashinfer-python",
   "flax",
+  "funasr",
+  "genai-perf",
   "genai-prices",
   "gepa",
   "ggml-python",
   "gguf",
+  "giskard-agents",
+  "giskard-checks",
+  "giskard-llm",
+  "giskard-scan",
+  "github-copilot-sdk",
+  "google-adk",
   "google-adk-community",
   "google-antigravity",
   "google-cloud-agentplatform",
@@ -166,7 +308,20 @@
   "gptqmodel",
   "gradio",
   "gradio-client",
+  "graphrag",
+  "graphrag-cache",
+  "graphrag-chunking",
+  "graphrag-common",
+  "graphrag-input",
+  "graphrag-llm",
+  "graphrag-storage",
+  "graphrag-vectors",
   "groq",
+  "groundingdino-py",
+  "guardrails-ai-types",
+  "guardrails-api",
+  "guardrails-hub-types",
+  "guardrails-jsonformer",
   "haystack-ai",
   "hf-gradio",
   "hf-transfer",
@@ -179,8 +334,13 @@
   "inspect-scout",
   "inspect-sentinel",
   "instructor",
+  "instructorembedding",
+  "intel-extension-for-pytorch",
   "jax",
   "k8s-agent-sandbox",
+  "keras",
+  "kokoro",
+  "kokoro-onnx",
   "lancedb",
   "langchain",
   "langchain-anthropic",
@@ -194,20 +354,25 @@
   "langchain-core",
   "langchain-dashscope",
   "langchain-deepseek",
+  "langchain-experimental",
   "langchain-fireworks",
   "langchain-gigachat",
   "langchain-google-genai",
   "langchain-google-vertexai",
   "langchain-groq",
   "langchain-huggingface",
+  "langchain-litellm",
   "langchain-meta",
   "langchain-mistralai",
+  "langchain-nvidia-ai-endpoints",
   "langchain-ollama",
   "langchain-openai",
   "langchain-perplexity",
+  "langchain-qdrant",
   "langchain-text-splitters",
   "langchain-together",
   "langchain-xai",
+  "langextract",
   "langflow-base",
   "langfuse",
   "langgraph",
@@ -216,6 +381,8 @@
   "langgraph-prebuilt",
   "langgraph-sdk",
   "langsmith",
+  "langsmith-pyo3",
+  "ldp",
   "lfx-amazon",
   "lfx-anthropic",
   "lfx-arxiv",
@@ -253,6 +420,8 @@
   "lfx-valkey",
   "lfx-vllm",
   "lfx-whatsapp",
+  "liger-kernel",
+  "lightning",
   "linkup-sdk",
   "litellm",
   "litellm-enterprise",
@@ -260,23 +429,135 @@
   "litellm-proxy-extras",
   "literalai",
   "litert-lm-api",
+  "litserve",
+  "livekit-agents",
+  "livekit-local-inference",
+  "livekit-plugins-aircaps",
+  "livekit-plugins-anam",
+  "livekit-plugins-anthropic",
+  "livekit-plugins-assemblyai",
+  "livekit-plugins-asyncai",
+  "livekit-plugins-atmee",
+  "livekit-plugins-avatario",
+  "livekit-plugins-avatartalk",
+  "livekit-plugins-aws",
+  "livekit-plugins-azure",
+  "livekit-plugins-baseten",
+  "livekit-plugins-bey",
+  "livekit-plugins-bithuman",
+  "livekit-plugins-bland",
+  "livekit-plugins-boson-ai",
+  "livekit-plugins-boson-avatar",
+  "livekit-plugins-cambai",
+  "livekit-plugins-cartesia",
+  "livekit-plugins-cerebras",
+  "livekit-plugins-clova",
+  "livekit-plugins-deepgram",
+  "livekit-plugins-did",
+  "livekit-plugins-elevenlabs",
+  "livekit-plugins-fal",
+  "livekit-plugins-finesse",
+  "livekit-plugins-fireworksai",
+  "livekit-plugins-fishaudio",
+  "livekit-plugins-fonadalabs",
+  "livekit-plugins-gladia",
+  "livekit-plugins-gnani",
+  "livekit-plugins-google",
+  "livekit-plugins-gradium",
+  "livekit-plugins-groq",
+  "livekit-plugins-hamming",
+  "livekit-plugins-hume",
+  "livekit-plugins-inworld",
+  "livekit-plugins-kalpa",
+  "livekit-plugins-keyframe",
+  "livekit-plugins-langchain",
+  "livekit-plugins-lemonslice",
+  "livekit-plugins-liveavatar",
+  "livekit-plugins-lmnt",
+  "livekit-plugins-lokutor",
+  "livekit-plugins-meta",
+  "livekit-plugins-microsoft-ai",
+  "livekit-plugins-minimax-ai",
+  "livekit-plugins-mistralai",
+  "livekit-plugins-murf",
+  "livekit-plugins-nabrah",
+  "livekit-plugins-neuphonic",
+  "livekit-plugins-nltk",
+  "livekit-plugins-nvidia",
+  "livekit-plugins-openai",
+  "livekit-plugins-palabra",
+  "livekit-plugins-perplexity",
+  "livekit-plugins-phonic",
+  "livekit-plugins-plivo",
+  "livekit-plugins-protoface",
+  "livekit-plugins-resemble",
+  "livekit-plugins-reson8",
+  "livekit-plugins-respeecher",
+  "livekit-plugins-rime",
+  "livekit-plugins-rtzr",
+  "livekit-plugins-runway",
+  "livekit-plugins-sarvam",
+  "livekit-plugins-silero",
+  "livekit-plugins-silma",
+  "livekit-plugins-simli",
+  "livekit-plugins-simplismart",
+  "livekit-plugins-smallestai",
+  "livekit-plugins-soniox",
+  "livekit-plugins-spatialreal-ai",
+  "livekit-plugins-spatius",
+  "livekit-plugins-speechify",
+  "livekit-plugins-speechmatics",
+  "livekit-plugins-spitch",
+  "livekit-plugins-stepfun",
+  "livekit-plugins-synthesia",
+  "livekit-plugins-tavus",
+  "livekit-plugins-thunderphone",
+  "livekit-plugins-turn-detector",
+  "livekit-plugins-typecast",
+  "livekit-plugins-typesafe",
+  "livekit-plugins-ultravox",
+  "livekit-plugins-upliftai",
+  "livekit-plugins-vakyam",
+  "livekit-plugins-vlmrun",
+  "livekit-plugins-xai",
+  "livekit-plugins-zoom-ai",
   "llama-api-client",
+  "llama-cloud-services",
   "llama-cpp-python",
   "llama-index",
   "llama-index-core",
+  "llama-index-embeddings-azure-openai",
+  "llama-index-embeddings-gemini",
   "llama-index-embeddings-google-genai",
   "llama-index-embeddings-huggingface",
+  "llama-index-embeddings-ollama",
   "llama-index-embeddings-openai",
   "llama-index-instrumentation",
+  "llama-index-llms-azure-openai",
   "llama-index-llms-openai",
+  "llama-index-postprocessor-cohere-rerank",
+  "llama-index-postprocessor-colbert-rerank",
+  "llama-index-postprocessor-flag-embedding-reranker",
   "llama-index-readers-file",
+  "llama-index-retrievers-bm25",
+  "llama-index-vector-stores-chroma",
+  "llama-index-vector-stores-elasticsearch",
+  "llama-index-vector-stores-faiss",
   "llama-index-workflows",
+  "llama-stack-api",
+  "llama-stack-client",
   "llguidance",
+  "llm",
   "llm-sandbox",
+  "llmcompressor",
   "lm-eval",
+  "lmcache",
   "lmnr",
   "lmstudio",
+  "mamba-ssm",
+  "manifest-ml",
   "marker-pdf",
+  "markitdown",
   "marqo",
   "mcp",
   "mcp-server-fetch",
@@ -286,6 +567,7 @@
   "mcpadapt",
   "mem0ai",
   "memori",
+  "mergekit",
   "microsandbox",
   "microsoft-agents-activity",
   "microsoft-agents-authentication-msal",
@@ -297,39 +579,100 @@
   "mistral-common",
   "mistralai",
   "mlflow",
+  "mlflow-dbstore",
+  "mlflow-jfrog-plugin",
+  "mlflow-skinny",
+  "mlflow-tracing",
   "mlx",
+  "mlx-audio",
   "mlx-lm",
+  "mlx-vlm",
+  "mlx-whisper",
   "model2vec",
   "modelscope",
   "monocle-apptrace",
+  "moonshine-voice",
+  "mteb",
   "multion",
+  "nano-vectordb",
+  "notdiamond",
   "nv-ingest-api",
   "nv-ingest-client",
   "nvidia-modelopt",
+  "nvidia-riva-client",
   "ollama",
   "onnx",
   "onnxruntime",
   "onnxruntime-genai",
   "onnxruntime-genai-cuda",
   "onnxruntime-gpu",
+  "open-clip-torch",
   "openai",
+  "openai-agents",
   "openai-codex",
   "openai-harmony",
   "openai-whisper",
+  "openenv-core",
   "openhands-agent-server",
   "openhands-sdk",
   "openhands-tools",
+  "openinference-instrumentation",
   "openinference-instrumentation-agno",
+  "openinference-instrumentation-openai",
   "openinference-instrumentation-smolagents",
+  "openinference-semantic-conventions",
   "openlit",
   "opensandbox",
+  "opentelemetry-instrumentation-agno",
+  "opentelemetry-instrumentation-alephalpha",
+  "opentelemetry-instrumentation-anthropic",
+  "opentelemetry-instrumentation-bedrock",
+  "opentelemetry-instrumentation-chromadb",
+  "opentelemetry-instrumentation-cohere",
+  "opentelemetry-instrumentation-crewai",
   "opentelemetry-instrumentation-google-genai",
+  "opentelemetry-instrumentation-google-generativeai",
+  "opentelemetry-instrumentation-groq",
+  "opentelemetry-instrumentation-haystack",
+  "opentelemetry-instrumentation-lancedb",
+  "opentelemetry-instrumentation-langchain",
+  "opentelemetry-instrumentation-litellm",
+  "opentelemetry-instrumentation-llamaindex",
+  "opentelemetry-instrumentation-marqo",
+  "opentelemetry-instrumentation-mcp",
+  "opentelemetry-instrumentation-milvus",
+  "opentelemetry-instrumentation-mistralai",
+  "opentelemetry-instrumentation-ollama",
+  "opentelemetry-instrumentation-openai",
+  "opentelemetry-instrumentation-openai-agents",
+  "opentelemetry-instrumentation-pinecone",
+  "opentelemetry-instrumentation-qdrant",
+  "opentelemetry-instrumentation-replicate",
+  "opentelemetry-instrumentation-sagemaker",
+  "opentelemetry-instrumentation-together",
+  "opentelemetry-instrumentation-transformers",
+  "opentelemetry-instrumentation-vertexai",
+  "opentelemetry-instrumentation-voyageai",
+  "opentelemetry-instrumentation-watsonx",
+  "opentelemetry-instrumentation-weaviate",
+  "opentelemetry-instrumentation-writer",
   "opentelemetry-semantic-conventions-ai",
+  "optimum",
+  "optimum-amd",
+  "optimum-benchmark",
+  "optimum-furiosa",
+  "optimum-graphcore",
   "optimum-habana",
   "optimum-intel",
+  "optimum-onnx",
+  "optimum-quanto",
   "outlines",
   "outlines-core",
   "paddlepaddle",
+  "paper-qa-docling",
+  "paper-qa-nemotron",
+  "paper-qa-pymupdf",
+  "paper-qa-pypdf",
   "parallel-web",
   "patronus",
   "peft",
@@ -338,23 +681,44 @@
   "pinecone",
   "pinecone-client",
   "pinecone-text",
+  "pipecat-ai",
+  "pipecat-ai-context-hub",
+  "pipecat-ai-prebuilt",
+  "pipecat-resampler",
+  "piper-tts",
+  "pocket-tts",
+  "praisonai-sandbox",
+  "predibase",
   "presidio-analyzer",
   "promptflow-azure",
   "promptflow-core",
   "promptflow-devkit",
   "promptflow-tracing",
+  "pyannote-audio",
   "pydantic-ai",
   "pydantic-ai-examples",
   "pydantic-ai-slim",
+  "pylate",
   "pymilvus",
+  "pymilvus-model",
   "pymupdf4llm",
   "qdrant-client",
+  "qianfan",
+  "qwen-omni-utils",
+  "qwen-vl-utils",
   "r2r",
+  "ragas",
+  "rasa-sdk",
   "redisvl",
   "reka-api",
+  "reme-ai",
   "replicate",
+  "rerankers",
+  "rime-api",
+  "rimelabs-sdk",
   "runai-model-streamer",
   "safetensors",
+  "sarvamai",
   "scrapegraph-py",
   "semantic-kernel",
   "semantic-router",
@@ -365,13 +729,31 @@
   "sgl-eval",
   "sgl-fa3",
   "sgl-flash-mla",
+  "sglang",
   "sglang-kernel",
+  "silero-vad",
+  "simli-ai",
   "smolagents",
+  "spandrel",
+  "speechmatics-agent-stt",
   "sqlite-vec",
   "stagehand",
+  "strands-agents",
+  "strands-agents-tools",
+  "swanlab",
+  "swe-rex",
   "tavily-python",
+  "tensorboard",
   "tensorflow",
+  "tensorflow-cpu-aws",
+  "tensorflow-hub",
+  "tensorflow-intel",
+  "tensorflow-io-gcs-filesystem",
+  "tensorflow-macos",
+  "tensorflow-metal",
+  "tensorflow-text",
   "tensorizer",
+  "tensorrt-llm",
   "tf-keras",
   "tiktoken",
   "timm",
@@ -380,9 +762,18 @@
   "tokentrim",
   "toolbox-adk",
   "torch",
+  "torchao",
   "transformers",
+  "transformers-stream-generator",
   "trl",
+  "trulens-core",
+  "trulens-dashboard",
+  "trulens-eval",
+  "trulens-feedback",
+  "trulens-otel-semconv",
+  "truss",
   "twelvelabs",
+  "unclecode-litellm",
   "unitxt",
   "unsloth-zoo",
   "unstructured",
@@ -393,400 +784,735 @@
   "usearch",
   "valyu",
   "vecs",
+  "verdict",
+  "verifiers",
   "vertexai",
   "vllm",
   "vllm-gguf-plugin",
+  "vocos",
   "voyageai",
   "wandb",
   "wavespeed",
   "weave",
+  "weaviate-agents",
   "weaviate-client",
   "writer-sdk",
+  "x-transformers",
   "xai-sdk",
   "xformers",
   "xgrammar",
+  "xllamacpp",
   "zai-sdk",
-  "zep-cloud"
+  "zep-cloud",
+  "zhipuai"
  ],
  "deps": [
   {
    "name": "pydantic",
-   "seeds": 41
-  },
-  {
-   "name": "openai",
-   "seeds": 36
-  },
-  {
-   "name": "pyyaml",
-   "seeds": 30
+   "seeds": 89
   },
   {
    "name": "numpy",
-   "seeds": 27
+   "seeds": 73
+  },
+  {
+   "name": "openai",
+   "seeds": 67
   },
   {
    "name": "requests",
-   "seeds": 27
+   "seeds": 61
   },
   {
-   "name": "httpx",
-   "seeds": 24
-  },
-  {
-   "name": "pandas",
-   "seeds": 24
-  },
-  {
-   "name": "mcp",
-   "seeds": 23
-  },
-  {
-   "name": "pillow",
-   "seeds": 23
-  },
-  {
-   "name": "fastapi",
-   "seeds": 22
-  },
-  {
-   "name": "jinja2",
-   "seeds": 22
-  },
-  {
-   "name": "rich",
-   "seeds": 22
-  },
-  {
-   "name": "anthropic",
-   "seeds": 21
+   "name": "pyyaml",
+   "seeds": 57
   },
   {
    "name": "pytest",
-   "seeds": 21
+   "seeds": 56
   },
   {
-   "name": "python-dotenv",
-   "seeds": 21
+   "name": "httpx",
+   "seeds": 54
   },
   {
    "name": "transformers",
-   "seeds": 21
+   "seeds": 52
+  },
+  {
+   "name": "pillow",
+   "seeds": 50
   },
   {
    "name": "aiohttp",
-   "seeds": 20
+   "seeds": 48
   },
   {
-   "name": "litellm",
-   "seeds": 20
-  },
-  {
-   "name": "tiktoken",
-   "seeds": 20
-  },
-  {
-   "name": "uvicorn",
-   "seeds": 20
-  },
-  {
-   "name": "boto3",
-   "seeds": 19
-  },
-  {
-   "name": "google-genai",
-   "seeds": 19
-  },
-  {
-   "name": "sqlalchemy",
-   "seeds": 19
-  },
-  {
-   "name": "typing-extensions",
-   "seeds": 18
-  },
-  {
-   "name": "tenacity",
-   "seeds": 17
-  },
-  {
-   "name": "huggingface-hub",
-   "seeds": 16
-  },
-  {
-   "name": "jsonschema",
-   "seeds": 16
-  },
-  {
-   "name": "psutil",
-   "seeds": 16
-  },
-  {
-   "name": "tqdm",
-   "seeds": 16
-  },
-  {
-   "name": "beautifulsoup4",
-   "seeds": 15
+   "name": "pandas",
+   "seeds": 47
   },
   {
    "name": "torch",
-   "seeds": 15
+   "seeds": 47
   },
   {
-   "name": "opentelemetry-sdk",
-   "seeds": 14
+   "name": "tiktoken",
+   "seeds": 43
   },
   {
-   "name": "pytest-asyncio",
-   "seeds": 14
+   "name": "rich",
+   "seeds": 42
   },
   {
-   "name": "python-multipart",
-   "seeds": 14
+   "name": "typing-extensions",
+   "seeds": 42
   },
   {
-   "name": "starlette",
-   "seeds": 14
+   "name": "fastapi",
+   "seeds": 41
   },
   {
-   "name": "typer",
-   "seeds": 14
+   "name": "jinja2",
+   "seeds": 41
   },
   {
-   "name": "opentelemetry-api",
-   "seeds": 13
+   "name": "python-dotenv",
+   "seeds": 40
   },
   {
-   "name": "protobuf",
-   "seeds": 13
+   "name": "tqdm",
+   "seeds": 40
   },
   {
-   "name": "sentence-transformers",
-   "seeds": 13
+   "name": "mcp",
+   "seeds": 39
   },
   {
-   "name": "anyio",
-   "seeds": 12
+   "name": "uvicorn",
+   "seeds": 38
   },
   {
-   "name": "click",
-   "seeds": 12
+   "name": "anthropic",
+   "seeds": 37
   },
   {
-   "name": "pre-commit",
-   "seeds": 12
+   "name": "huggingface-hub",
+   "seeds": 37
   },
   {
-   "name": "pydantic-settings",
-   "seeds": 12
-  },
-  {
-   "name": "redis",
-   "seeds": 12
-  },
-  {
-   "name": "regex",
-   "seeds": 12
-  },
-  {
-   "name": "ruff",
-   "seeds": 12
+   "name": "boto3",
+   "seeds": 34
   },
   {
    "name": "datasets",
-   "seeds": 11
+   "seeds": 34
   },
   {
-   "name": "nltk",
-   "seeds": 11
+   "name": "opentelemetry-sdk",
+   "seeds": 34
+  },
+  {
+   "name": "litellm",
+   "seeds": 33
+  },
+  {
+   "name": "psutil",
+   "seeds": 33
+  },
+  {
+   "name": "ruff",
+   "seeds": 33
+  },
+  {
+   "name": "tenacity",
+   "seeds": 33
+  },
+  {
+   "name": "google-genai",
+   "seeds": 31
+  },
+  {
+   "name": "opentelemetry-api",
+   "seeds": 31
   },
   {
    "name": "sentencepiece",
-   "seeds": 11
+   "seeds": 31
+  },
+  {
+   "name": "sqlalchemy",
+   "seeds": 31
+  },
+  {
+   "name": "protobuf",
+   "seeds": 30
+  },
+  {
+   "name": "jsonschema",
+   "seeds": 29
+  },
+  {
+   "name": "pytest-asyncio",
+   "seeds": 29
   },
   {
    "name": "websockets",
-   "seeds": 11
-  },
-  {
-   "name": "azure-identity",
-   "seeds": 10
-  },
-  {
-   "name": "mypy",
-   "seeds": 10
-  },
-  {
-   "name": "nest-asyncio",
-   "seeds": 10
-  },
-  {
-   "name": "openpyxl",
-   "seeds": 10
-  },
-  {
-   "name": "pyjwt",
-   "seeds": 10
-  },
-  {
-   "name": "pypdf",
-   "seeds": 10
-  },
-  {
-   "name": "pytest-cov",
-   "seeds": 10
-  },
-  {
-   "name": "qdrant-client",
-   "seeds": 10
-  },
-  {
-   "name": "soundfile",
-   "seeds": 10
-  },
-  {
-   "name": "tokenizers",
-   "seeds": 10
-  },
-  {
-   "name": "aiosqlite",
-   "seeds": 9
-  },
-  {
-   "name": "certifi",
-   "seeds": 9
-  },
-  {
-   "name": "cryptography",
-   "seeds": 9
-  },
-  {
-   "name": "mistralai",
-   "seeds": 9
-  },
-  {
-   "name": "ollama",
-   "seeds": 9
+   "seeds": 29
   },
   {
    "name": "packaging",
-   "seeds": 9
+   "seeds": 27
+  },
+  {
+   "name": "typer",
+   "seeds": 27
+  },
+  {
+   "name": "click",
+   "seeds": 25
+  },
+  {
+   "name": "pre-commit",
+   "seeds": 25
   },
   {
    "name": "pytest-xdist",
-   "seeds": 9
-  },
-  {
-   "name": "python-docx",
-   "seeds": 9
-  },
-  {
-   "name": "weaviate-client",
-   "seeds": 9
-  },
-  {
-   "name": "chromadb",
-   "seeds": 8
-  },
-  {
-   "name": "docstring-parser",
-   "seeds": 8
-  },
-  {
-   "name": "filetype",
-   "seeds": 8
-  },
-  {
-   "name": "google-auth",
-   "seeds": 8
-  },
-  {
-   "name": "grpcio",
-   "seeds": 8
-  },
-  {
-   "name": "langchain-core",
-   "seeds": 8
-  },
-  {
-   "name": "matplotlib",
-   "seeds": 8
-  },
-  {
-   "name": "onnxruntime",
-   "seeds": 8
-  },
-  {
-   "name": "python-pptx",
-   "seeds": 8
-  },
-  {
-   "name": "scipy",
-   "seeds": 8
-  },
-  {
-   "name": "setuptools",
-   "seeds": 8
+   "seeds": 25
   },
   {
    "name": "accelerate",
-   "seeds": 7
+   "seeds": 24
+  },
+  {
+   "name": "beautifulsoup4",
+   "seeds": 24
+  },
+  {
+   "name": "python-multipart",
+   "seeds": 24
+  },
+  {
+   "name": "sentence-transformers",
+   "seeds": 24
+  },
+  {
+   "name": "tokenizers",
+   "seeds": 24
+  },
+  {
+   "name": "pytest-cov",
+   "seeds": 23
+  },
+  {
+   "name": "starlette",
+   "seeds": 23
+  },
+  {
+   "name": "redis",
+   "seeds": 22
+  },
+  {
+   "name": "scipy",
+   "seeds": 22
+  },
+  {
+   "name": "pyjwt",
+   "seeds": 21
+  },
+  {
+   "name": "regex",
+   "seeds": 21
+  },
+  {
+   "name": "anyio",
+   "seeds": 20
+  },
+  {
+   "name": "azure-identity",
+   "seeds": 20
+  },
+  {
+   "name": "matplotlib",
+   "seeds": 20
+  },
+  {
+   "name": "pydantic-settings",
+   "seeds": 20
+  },
+  {
+   "name": "certifi",
+   "seeds": 19
+  },
+  {
+   "name": "pypdf",
+   "seeds": 19
   },
   {
    "name": "aiofiles",
-   "seeds": 7
+   "seeds": 18
   },
   {
-   "name": "ddgs",
-   "seeds": 7
+   "name": "cryptography",
+   "seeds": 18
   },
   {
-   "name": "gitpython",
-   "seeds": 7
-  },
-  {
-   "name": "google-api-python-client",
-   "seeds": 7
+   "name": "grpcio",
+   "seeds": 18
   },
   {
    "name": "httpx2",
-   "seeds": 7
+   "seeds": 18
+  },
+  {
+   "name": "nltk",
+   "seeds": 18
+  },
+  {
+   "name": "pyarrow",
+   "seeds": 18
+  },
+  {
+   "name": "qdrant-client",
+   "seeds": 18
+  },
+  {
+   "name": "soundfile",
+   "seeds": 18
+  },
+  {
+   "name": "torchvision",
+   "seeds": 18
+  },
+  {
+   "name": "ollama",
+   "seeds": 17
+  },
+  {
+   "name": "safetensors",
+   "seeds": 17
+  },
+  {
+   "name": "scikit-learn",
+   "seeds": 17
+  },
+  {
+   "name": "urllib3",
+   "seeds": 17
+  },
+  {
+   "name": "aiosqlite",
+   "seeds": 16
+  },
+  {
+   "name": "openpyxl",
+   "seeds": 16
+  },
+  {
+   "name": "pytest-timeout",
+   "seeds": 16
+  },
+  {
+   "name": "setuptools",
+   "seeds": 16
+  },
+  {
+   "name": "einops",
+   "seeds": 15
+  },
+  {
+   "name": "google-auth",
+   "seeds": 15
   },
   {
    "name": "langchain-community",
-   "seeds": 7
+   "seeds": 15
   },
   {
-   "name": "lxml",
-   "seeds": 7
+   "name": "langchain-core",
+   "seeds": 15
   },
   {
-   "name": "networkx",
-   "seeds": 7
+   "name": "mypy",
+   "seeds": 15
   },
   {
-   "name": "orjson",
-   "seeds": 7
+   "name": "onnxruntime",
+   "seeds": 15
   },
   {
-   "name": "pgvector",
-   "seeds": 7
+   "name": "opentelemetry-exporter-otlp-proto-http",
+   "seeds": 15
   },
   {
    "name": "playwright",
-   "seeds": 7
+   "seeds": 15
   },
   {
-   "name": "psycopg",
-   "seeds": 7
+   "name": "docstring-parser",
+   "seeds": 14
   },
   {
-   "name": "pymilvus",
-   "seeds": 7
+   "name": "langchain-openai",
+   "seeds": 14
+  },
+  {
+   "name": "mistralai",
+   "seeds": 14
+  },
+  {
+   "name": "peft",
+   "seeds": 14
+  },
+  {
+   "name": "pytest-mock",
+   "seeds": 14
+  },
+  {
+   "name": "python-docx",
+   "seeds": 14
+  },
+  {
+   "name": "bitsandbytes",
+   "seeds": 13
+  },
+  {
+   "name": "chromadb",
+   "seeds": 13
+  },
+  {
+   "name": "faiss-cpu",
+   "seeds": 13
+  },
+  {
+   "name": "filelock",
+   "seeds": 13
+  },
+  {
+   "name": "langchain",
+   "seeds": 13
   },
   {
    "name": "pymongo",
+   "seeds": 13
+  },
+  {
+   "name": "black",
+   "seeds": 12
+  },
+  {
+   "name": "gitpython",
+   "seeds": 12
+  },
+  {
+   "name": "json-repair",
+   "seeds": 12
+  },
+  {
+   "name": "lxml",
+   "seeds": 12
+  },
+  {
+   "name": "nest-asyncio",
+   "seeds": 12
+  },
+  {
+   "name": "networkx",
+   "seeds": 12
+  },
+  {
+   "name": "prometheus-client",
+   "seeds": 12
+  },
+  {
+   "name": "alembic",
+   "seeds": 11
+  },
+  {
+   "name": "asyncpg",
+   "seeds": 11
+  },
+  {
+   "name": "azure-storage-blob",
+   "seeds": 11
+  },
+  {
+   "name": "filetype",
+   "seeds": 11
+  },
+  {
+   "name": "orjson",
+   "seeds": 11
+  },
+  {
+   "name": "posthog",
+   "seeds": 11
+  },
+  {
+   "name": "pymilvus",
+   "seeds": 11
+  },
+  {
+   "name": "pytest-rerunfailures",
+   "seeds": 11
+  },
+  {
+   "name": "python-pptx",
+   "seeds": 11
+  },
+  {
+   "name": "weaviate-client",
+   "seeds": 11
+  },
+  {
+   "name": "authlib",
+   "seeds": 10
+  },
+  {
+   "name": "av",
+   "seeds": 10
+  },
+  {
+   "name": "cachetools",
+   "seeds": 10
+  },
+  {
+   "name": "colorama",
+   "seeds": 10
+  },
+  {
+   "name": "diskcache",
+   "seeds": 10
+  },
+  {
+   "name": "distro",
+   "seeds": 10
+  },
+  {
+   "name": "google-api-python-client",
+   "seeds": 10
+  },
+  {
+   "name": "ipykernel",
+   "seeds": 10
+  },
+  {
+   "name": "opentelemetry-exporter-otlp",
+   "seeds": 10
+  },
+  {
+   "name": "pgvector",
+   "seeds": 10
+  },
+  {
+   "name": "psycopg",
+   "seeds": 10
+  },
+  {
+   "name": "timm",
+   "seeds": 10
+  },
+  {
+   "name": "types-pyyaml",
+   "seeds": 10
+  },
+  {
+   "name": "zstandard",
+   "seeds": 10
+  },
+  {
+   "name": "a2a-sdk",
+   "seeds": 9
+  },
+  {
+   "name": "ddgs",
+   "seeds": 9
+  },
+  {
+   "name": "diffusers",
+   "seeds": 9
+  },
+  {
+   "name": "fsspec",
+   "seeds": 9
+  },
+  {
+   "name": "groq",
+   "seeds": 9
+  },
+  {
+   "name": "markdownify",
+   "seeds": 9
+  },
+  {
+   "name": "neo4j",
+   "seeds": 9
+  },
+  {
+   "name": "opentelemetry-exporter-otlp-proto-grpc",
+   "seeds": 9
+  },
+  {
+   "name": "psycopg2-binary",
+   "seeds": 9
+  },
+  {
+   "name": "pytz",
+   "seeds": 9
+  },
+  {
+   "name": "rapidfuzz",
+   "seeds": 9
+  },
+  {
+   "name": "sniffio",
+   "seeds": 9
+  },
+  {
+   "name": "spacy",
+   "seeds": 9
+  },
+  {
+   "name": "wrapt",
+   "seeds": 9
+  },
+  {
+   "name": "xlrd",
+   "seeds": 9
+  },
+  {
+   "name": "build",
+   "seeds": 8
+  },
+  {
+   "name": "cohere",
+   "seeds": 8
+  },
+  {
+   "name": "docker",
+   "seeds": 8
+  },
+  {
+   "name": "fastmcp",
+   "seeds": 8
+  },
+  {
+   "name": "google-auth-oauthlib",
+   "seeds": 8
+  },
+  {
+   "name": "google-cloud-aiplatform",
+   "seeds": 8
+  },
+  {
+   "name": "ipython",
+   "seeds": 8
+  },
+  {
+   "name": "langdetect",
+   "seeds": 8
+  },
+  {
+   "name": "markdown",
+   "seeds": 8
+  },
+  {
+   "name": "mem0ai",
+   "seeds": 8
+  },
+  {
+   "name": "mkdocs-material",
+   "seeds": 8
+  },
+  {
+   "name": "prompt-toolkit",
+   "seeds": 8
+  },
+  {
+   "name": "python-dateutil",
+   "seeds": 8
+  },
+  {
+   "name": "tabulate",
+   "seeds": 8
+  },
+  {
+   "name": "tensorboard",
+   "seeds": 8
+  },
+  {
+   "name": "toml",
+   "seeds": 8
+  },
+  {
+   "name": "torchaudio",
+   "seeds": 8
+  },
+  {
+   "name": "aioboto3",
+   "seeds": 7
+  },
+  {
+   "name": "azure-ai-inference",
+   "seeds": 7
+  },
+  {
+   "name": "google-cloud-storage",
+   "seeds": 7
+  },
+  {
+   "name": "gunicorn",
+   "seeds": 7
+  },
+  {
+   "name": "isort",
+   "seeds": 7
+  },
+  {
+   "name": "json5",
+   "seeds": 7
+  },
+  {
+   "name": "lancedb",
+   "seeds": 7
+  },
+  {
+   "name": "langchain-text-splitters",
+   "seeds": 7
+  },
+  {
+   "name": "llama-cpp-python",
+   "seeds": 7
+  },
+  {
+   "name": "llama-index",
+   "seeds": 7
+  },
+  {
+   "name": "loguru",
+   "seeds": 7
+  },
+  {
+   "name": "mkdocstrings",
+   "seeds": 7
+  },
+  {
+   "name": "numba",
+   "seeds": 7
+  },
+  {
+   "name": "opencv-python",
+   "seeds": 7
+  },
+  {
+   "name": "opensearch-py",
+   "seeds": 7
+  },
+  {
+   "name": "parameterized",
+   "seeds": 7
+  },
+  {
+   "name": "pydub",
    "seeds": 7
   },
   {
@@ -794,27 +1520,55 @@
    "seeds": 7
   },
   {
-   "name": "urllib3",
+   "name": "tavily-python",
    "seeds": 7
   },
   {
-   "name": "a2a-sdk",
+   "name": "termcolor",
+   "seeds": 7
+  },
+  {
+   "name": "tomli",
+   "seeds": 7
+  },
+  {
+   "name": "types-requests",
+   "seeds": 7
+  },
+  {
+   "name": "tzdata",
+   "seeds": 7
+  },
+  {
+   "name": "vllm",
+   "seeds": 7
+  },
+  {
+   "name": "watchfiles",
+   "seeds": 7
+  },
+  {
+   "name": "apscheduler",
    "seeds": 6
   },
   {
-   "name": "azure-ai-inference",
+   "name": "backoff",
    "seeds": 6
   },
   {
-   "name": "build",
+   "name": "cloudpickle",
    "seeds": 6
   },
   {
-   "name": "diskcache",
+   "name": "dataclasses-json",
    "seeds": 6
   },
   {
-   "name": "docker",
+   "name": "e2b-code-interpreter",
+   "seeds": 6
+  },
+  {
+   "name": "elasticsearch",
    "seeds": 6
   },
   {
@@ -822,75 +1576,195 @@
    "seeds": 6
   },
   {
-   "name": "fastmcp",
+   "name": "httpx-aiohttp",
    "seeds": 6
   },
   {
-   "name": "filelock",
+   "name": "jiter",
    "seeds": 6
   },
   {
-   "name": "google-auth-oauthlib",
+   "name": "langchain-anthropic",
    "seeds": 6
   },
   {
-   "name": "google-cloud-aiplatform",
+   "name": "langgraph",
    "seeds": 6
   },
   {
-   "name": "markdown",
+   "name": "lark",
    "seeds": 6
   },
   {
-   "name": "markdownify",
+   "name": "librosa",
    "seeds": 6
   },
   {
-   "name": "pyarrow",
+   "name": "llguidance",
    "seeds": 6
   },
   {
-   "name": "pytest-mock",
+   "name": "lm-eval",
    "seeds": 6
   },
   {
-   "name": "pytz",
+   "name": "markdown-it-py",
    "seeds": 6
   },
   {
-   "name": "tavily-python",
+   "name": "mistral-common",
    "seeds": 6
   },
   {
-   "name": "xlrd",
+   "name": "mlflow",
    "seeds": 6
   },
   {
-   "name": "alembic",
+   "name": "modal",
+   "seeds": 6
+  },
+  {
+   "name": "moto",
+   "seeds": 6
+  },
+  {
+   "name": "opencv-python-headless",
+   "seeds": 6
+  },
+  {
+   "name": "pip",
+   "seeds": 6
+  },
+  {
+   "name": "pymysql",
+   "seeds": 6
+  },
+  {
+   "name": "pyright",
+   "seeds": 6
+  },
+  {
+   "name": "pytest-env",
+   "seeds": 6
+  },
+  {
+   "name": "python-socketio",
+   "seeds": 6
+  },
+  {
+   "name": "rank-bm25",
+   "seeds": 6
+  },
+  {
+   "name": "selenium",
+   "seeds": 6
+  },
+  {
+   "name": "sentry-sdk",
+   "seeds": 6
+  },
+  {
+   "name": "sphinx",
+   "seeds": 6
+  },
+  {
+   "name": "sse-starlette",
+   "seeds": 6
+  },
+  {
+   "name": "structlog",
+   "seeds": 6
+  },
+  {
+   "name": "textual",
+   "seeds": 6
+  },
+  {
+   "name": "tornado",
+   "seeds": 6
+  },
+  {
+   "name": "tree-sitter",
+   "seeds": 6
+  },
+  {
+   "name": "ty",
+   "seeds": 6
+  },
+  {
+   "name": "typesafe-sdk",
+   "seeds": 6
+  },
+  {
+   "name": "unstructured",
+   "seeds": 6
+  },
+  {
+   "name": "uvloop",
+   "seeds": 6
+  },
+  {
+   "name": "wandb",
+   "seeds": 6
+  },
+  {
+   "name": "wheel",
+   "seeds": 6
+  },
+  {
+   "name": "xxhash",
+   "seeds": 6
+  },
+  {
+   "name": "aiobotocore",
    "seeds": 5
   },
   {
-   "name": "asyncpg",
+   "name": "azure-search-documents",
    "seeds": 5
   },
   {
-   "name": "authlib",
+   "name": "bcrypt",
    "seeds": 5
   },
   {
-   "name": "av",
+   "name": "blobfile",
    "seeds": 5
   },
   {
-   "name": "azure-storage-blob",
+   "name": "botocore",
    "seeds": 5
   },
   {
-   "name": "e2b-code-interpreter",
+   "name": "brotli",
    "seeds": 5
   },
   {
-   "name": "einops",
+   "name": "coverage",
+   "seeds": 5
+  },
+  {
+   "name": "daytona",
+   "seeds": 5
+  },
+  {
+   "name": "docling",
+   "seeds": 5
+  },
+  {
+   "name": "duckdb",
+   "seeds": 5
+  },
+  {
+   "name": "evaluate",
+   "seeds": 5
+  },
+  {
+   "name": "fastembed",
+   "seeds": 5
+  },
+  {
+   "name": "fire",
    "seeds": 5
   },
   {
@@ -898,47 +1772,75 @@
    "seeds": 5
   },
   {
-   "name": "fsspec",
+   "name": "flask",
    "seeds": 5
   },
   {
-   "name": "google-cloud-storage",
+   "name": "ftfy",
    "seeds": 5
   },
   {
-   "name": "groq",
+   "name": "gradio",
    "seeds": 5
   },
   {
-   "name": "ipykernel",
+   "name": "graphviz",
    "seeds": 5
   },
   {
-   "name": "json-repair",
+   "name": "hf-xet",
    "seeds": 5
   },
   {
-   "name": "langchain",
+   "name": "html2text",
    "seeds": 5
   },
   {
-   "name": "langchain-openai",
+   "name": "ibm-watsonx-ai",
    "seeds": 5
   },
   {
-   "name": "markdown-it-py",
+   "name": "jieba",
    "seeds": 5
   },
   {
-   "name": "opensearch-py",
+   "name": "kubernetes",
    "seeds": 5
   },
   {
-   "name": "opentelemetry-exporter-otlp",
+   "name": "langchain-aws",
    "seeds": 5
   },
   {
-   "name": "opentelemetry-exporter-otlp-proto-http",
+   "name": "langfuse",
+   "seeds": 5
+  },
+  {
+   "name": "langsmith",
+   "seeds": 5
+  },
+  {
+   "name": "markupsafe",
+   "seeds": 5
+  },
+  {
+   "name": "ninja",
+   "seeds": 5
+  },
+  {
+   "name": "oci",
+   "seeds": 5
+  },
+  {
+   "name": "optimum",
+   "seeds": 5
+  },
+  {
+   "name": "oracledb",
+   "seeds": 5
+  },
+  {
+   "name": "partial-json-parser",
    "seeds": 5
   },
   {
@@ -946,23 +1848,11 @@
    "seeds": 5
   },
   {
-   "name": "posthog",
+   "name": "platformdirs",
    "seeds": 5
   },
   {
-   "name": "prometheus-client",
-   "seeds": 5
-  },
-  {
-   "name": "prompt-toolkit",
-   "seeds": 5
-  },
-  {
-   "name": "psycopg2-binary",
-   "seeds": 5
-  },
-  {
-   "name": "pydub",
+   "name": "pydantic-core",
    "seeds": 5
   },
   {
@@ -970,91 +1860,119 @@
    "seeds": 5
   },
   {
-   "name": "pymysql",
+   "name": "ray",
    "seeds": 5
   },
   {
-   "name": "pytest-timeout",
+   "name": "redisvl",
    "seeds": 5
   },
   {
-   "name": "rapidfuzz",
+   "name": "reportlab",
    "seeds": 5
   },
   {
-   "name": "tabulate",
+   "name": "sounddevice",
    "seeds": 5
   },
   {
-   "name": "toml",
+   "name": "soxr",
    "seeds": 5
   },
   {
-   "name": "torchvision",
+   "name": "torchao",
    "seeds": 5
   },
   {
-   "name": "types-requests",
+   "name": "torchcodec",
    "seeds": 5
   },
   {
-   "name": "unstructured",
+   "name": "trafilatura",
    "seeds": 5
   },
   {
-   "name": "zstandard",
+   "name": "triton",
    "seeds": 5
   },
   {
-   "name": "bitsandbytes",
+   "name": "twine",
+   "seeds": 5
+  },
+  {
+   "name": "xgrammar",
+   "seeds": 5
+  },
+  {
+   "name": "adlfs",
    "seeds": 4
   },
   {
-   "name": "black",
+   "name": "ag-ui-protocol",
    "seeds": 4
   },
   {
-   "name": "brotli",
+   "name": "antlr4-python3-runtime",
    "seeds": 4
   },
   {
-   "name": "cachetools",
+   "name": "apache-tvm-ffi",
    "seeds": 4
   },
   {
-   "name": "cloudpickle",
+   "name": "async-timeout",
    "seeds": 4
   },
   {
-   "name": "cohere",
+   "name": "attrs",
    "seeds": 4
   },
   {
-   "name": "coverage",
+   "name": "autogen-agentchat",
    "seeds": 4
   },
   {
-   "name": "dataclasses-json",
+   "name": "cerebras-cloud-sdk",
    "seeds": 4
   },
   {
-   "name": "daytona",
+   "name": "chardet",
    "seeds": 4
   },
   {
-   "name": "diffusers",
+   "name": "charset-normalizer",
    "seeds": 4
   },
   {
-   "name": "distro",
+   "name": "claude-agent-sdk",
    "seeds": 4
   },
   {
-   "name": "docling",
+   "name": "crawl4ai",
    "seeds": 4
   },
   {
-   "name": "elasticsearch",
+   "name": "croniter",
+   "seeds": 4
+  },
+  {
+   "name": "deepspeed",
+   "seeds": 4
+  },
+  {
+   "name": "defusedxml",
+   "seeds": 4
+  },
+  {
+   "name": "docx2txt",
+   "seeds": 4
+  },
+  {
+   "name": "duckduckgo-search",
+   "seeds": 4
+  },
+  {
+   "name": "e2b",
    "seeds": 4
   },
   {
@@ -1062,7 +1980,27 @@
    "seeds": 4
   },
   {
-   "name": "faiss-cpu",
+   "name": "email-validator",
+   "seeds": 4
+  },
+  {
+   "name": "emoji",
+   "seeds": 4
+  },
+  {
+   "name": "fakeredis",
+   "seeds": 4
+  },
+  {
+   "name": "fonttools",
+   "seeds": 4
+  },
+  {
+   "name": "gguf",
+   "seeds": 4
+  },
+  {
+   "name": "google-api-core",
    "seeds": 4
   },
   {
@@ -1070,7 +2008,23 @@
    "seeds": 4
   },
   {
-   "name": "ibm-watsonx-ai",
+   "name": "google-generativeai",
+   "seeds": 4
+  },
+  {
+   "name": "greenlet",
+   "seeds": 4
+  },
+  {
+   "name": "griffe",
+   "seeds": 4
+  },
+  {
+   "name": "h11",
+   "seeds": 4
+  },
+  {
+   "name": "hf-doc-builder",
    "seeds": 4
   },
   {
@@ -1078,99 +2032,179 @@
    "seeds": 4
   },
   {
-   "name": "ipython",
+   "name": "importlib-metadata",
    "seeds": 4
   },
   {
-   "name": "json5",
+   "name": "instructor",
    "seeds": 4
   },
   {
-   "name": "lancedb",
+   "name": "ipywidgets",
    "seeds": 4
   },
   {
-   "name": "langfuse",
+   "name": "itsdangerous",
    "seeds": 4
   },
   {
-   "name": "langgraph",
+   "name": "joblib",
    "seeds": 4
   },
   {
-   "name": "llama-cpp-python",
+   "name": "jsonlines",
    "seeds": 4
   },
   {
-   "name": "llguidance",
+   "name": "jsonref",
    "seeds": 4
   },
   {
-   "name": "loguru",
+   "name": "langchain-classic",
    "seeds": 4
   },
   {
-   "name": "markupsafe",
+   "name": "langchain-cohere",
    "seeds": 4
   },
   {
-   "name": "mem0ai",
+   "name": "langchain-google-genai",
    "seeds": 4
   },
   {
-   "name": "moto",
+   "name": "langchain-google-vertexai",
    "seeds": 4
   },
   {
-   "name": "numba",
+   "name": "langchain-huggingface",
    "seeds": 4
   },
   {
-   "name": "opencv-python",
+   "name": "langchain-mistralai",
    "seeds": 4
   },
   {
-   "name": "oracledb",
+   "name": "langchain-ollama",
    "seeds": 4
   },
   {
-   "name": "peft",
+   "name": "libcst",
    "seeds": 4
   },
   {
-   "name": "pip",
+   "name": "livekit",
    "seeds": 4
   },
   {
-   "name": "pydantic-core",
+   "name": "llama-index-core",
    "seeds": 4
   },
   {
-   "name": "python-dateutil",
+   "name": "markitdown",
    "seeds": 4
   },
   {
-   "name": "python-socketio",
+   "name": "meteorjson",
    "seeds": 4
   },
   {
-   "name": "rank-bm25",
+   "name": "mkdocs",
    "seeds": 4
   },
   {
-   "name": "redisvl",
+   "name": "msgpack",
    "seeds": 4
   },
   {
-   "name": "safetensors",
+   "name": "multidict",
    "seeds": 4
   },
   {
-   "name": "scikit-learn",
+   "name": "num2words",
    "seeds": 4
   },
   {
-   "name": "selenium",
+   "name": "nvidia-ml-py",
+   "seeds": 4
+  },
+  {
+   "name": "olefile",
+   "seeds": 4
+  },
+  {
+   "name": "omegaconf",
+   "seeds": 4
+  },
+  {
+   "name": "optuna",
+   "seeds": 4
+  },
+  {
+   "name": "plotly",
+   "seeds": 4
+  },
+  {
+   "name": "polars",
+   "seeds": 4
+  },
+  {
+   "name": "portalocker",
+   "seeds": 4
+  },
+  {
+   "name": "psycopg-binary",
+   "seeds": 4
+  },
+  {
+   "name": "pyaudio",
+   "seeds": 4
+  },
+  {
+   "name": "pybase64",
+   "seeds": 4
+  },
+  {
+   "name": "pygments",
+   "seeds": 4
+  },
+  {
+   "name": "pylint",
+   "seeds": 4
+  },
+  {
+   "name": "pyperclip",
+   "seeds": 4
+  },
+  {
+   "name": "python-magic",
+   "seeds": 4
+  },
+  {
+   "name": "pyzmq",
+   "seeds": 4
+  },
+  {
+   "name": "quack-kernels",
+   "seeds": 4
+  },
+  {
+   "name": "rouge-score",
+   "seeds": 4
+  },
+  {
+   "name": "s3fs",
+   "seeds": 4
+  },
+  {
+   "name": "scrapegraph-py",
+   "seeds": 4
+  },
+  {
+   "name": "semver",
+   "seeds": 4
+  },
+  {
+   "name": "shortuuid",
    "seeds": 4
   },
   {
@@ -1182,43 +2216,39 @@
    "seeds": 4
   },
   {
-   "name": "sphinx",
+   "name": "sphinx-rtd-theme",
    "seeds": 4
   },
   {
-   "name": "tomli",
+   "name": "tilelang",
    "seeds": 4
   },
   {
-   "name": "trafilatura",
+   "name": "together",
    "seeds": 4
   },
   {
-   "name": "types-pyyaml",
+   "name": "typing-inspection",
    "seeds": 4
   },
   {
-   "name": "watchfiles",
+   "name": "voyageai",
    "seeds": 4
   },
   {
-   "name": "wrapt",
+   "name": "xai-sdk",
    "seeds": 4
   },
   {
-   "name": "ag-ui-protocol",
+   "name": "youtube-transcript-api",
+   "seeds": 4
+  },
+  {
+   "name": "aiortc",
    "seeds": 3
   },
   {
-   "name": "aiobotocore",
-   "seeds": 3
-  },
-  {
-   "name": "antlr4-python3-runtime",
-   "seeds": 3
-  },
-  {
-   "name": "apscheduler",
+   "name": "appdirs",
    "seeds": 3
   },
   {
@@ -1226,23 +2256,35 @@
    "seeds": 3
   },
   {
-   "name": "attrs",
+   "name": "aws-sdk-bedrock-runtime",
    "seeds": 3
   },
   {
-   "name": "azure-search-documents",
+   "name": "azure-cognitiveservices-speech",
    "seeds": 3
   },
   {
-   "name": "backoff",
+   "name": "azure-core",
    "seeds": 3
   },
   {
-   "name": "cerebras-cloud-sdk",
+   "name": "azure-keyvault-secrets",
    "seeds": 3
   },
   {
-   "name": "charset-normalizer",
+   "name": "azure-storage-file-datalake",
+   "seeds": 3
+  },
+  {
+   "name": "blake3",
+   "seeds": 3
+  },
+  {
+   "name": "cbor2",
+   "seeds": 3
+  },
+  {
+   "name": "chonkie",
    "seeds": 3
   },
   {
@@ -1250,39 +2292,55 @@
    "seeds": 3
   },
   {
-   "name": "colorama",
-   "seeds": 3
-  },
-  {
    "name": "couchbase",
    "seeds": 3
   },
   {
-   "name": "crawl4ai",
+   "name": "crewai",
    "seeds": 3
   },
   {
-   "name": "docx2txt",
+   "name": "dashscope",
    "seeds": 3
   },
   {
-   "name": "duckdb",
+   "name": "datamodel-code-generator",
    "seeds": 3
   },
   {
-   "name": "e2b",
+   "name": "deprecated",
    "seeds": 3
   },
   {
-   "name": "emoji",
+   "name": "dnspython",
    "seeds": 3
   },
   {
-   "name": "fastembed",
+   "name": "faker",
    "seeds": 3
   },
   {
-   "name": "fonttools",
+   "name": "faster-whisper",
+   "seeds": 3
+  },
+  {
+   "name": "flash-linear-attention",
+   "seeds": 3
+  },
+  {
+   "name": "flashinfer-python",
+   "seeds": 3
+  },
+  {
+   "name": "fugashi",
+   "seeds": 3
+  },
+  {
+   "name": "gdown",
+   "seeds": 3
+  },
+  {
+   "name": "gepa",
    "seeds": 3
   },
   {
@@ -1290,27 +2348,19 @@
    "seeds": 3
   },
   {
-   "name": "google-generativeai",
+   "name": "google-cloud-speech",
    "seeds": 3
   },
   {
-   "name": "graphviz",
+   "name": "grpcio-status",
    "seeds": 3
   },
   {
-   "name": "greenlet",
+   "name": "hf-transfer",
    "seeds": 3
   },
   {
-   "name": "gunicorn",
-   "seeds": 3
-  },
-  {
-   "name": "h11",
-   "seeds": 3
-  },
-  {
-   "name": "html2text",
+   "name": "httpcore",
    "seeds": 3
   },
   {
@@ -1318,27 +2368,11 @@
    "seeds": 3
   },
   {
-   "name": "importlib-metadata",
+   "name": "importlib-resources",
    "seeds": 3
   },
   {
-   "name": "isort",
-   "seeds": 3
-  },
-  {
-   "name": "itsdangerous",
-   "seeds": 3
-  },
-  {
-   "name": "jiter",
-   "seeds": 3
-  },
-  {
-   "name": "joblib",
-   "seeds": 3
-  },
-  {
-   "name": "jsonlines",
+   "name": "joserfc",
    "seeds": 3
   },
   {
@@ -1346,7 +2380,11 @@
    "seeds": 3
   },
   {
-   "name": "jsonref",
+   "name": "jsonpath-ng",
+   "seeds": 3
+  },
+  {
+   "name": "jupyter",
    "seeds": 3
   },
   {
@@ -1354,31 +2392,11 @@
    "seeds": 3
   },
   {
-   "name": "kubernetes",
+   "name": "kernels",
    "seeds": 3
   },
   {
-   "name": "langchain-aws",
-   "seeds": 3
-  },
-  {
-   "name": "langchain-classic",
-   "seeds": 3
-  },
-  {
-   "name": "langchain-google-vertexai",
-   "seeds": 3
-  },
-  {
-   "name": "langchain-mistralai",
-   "seeds": 3
-  },
-  {
-   "name": "langchain-text-splitters",
-   "seeds": 3
-  },
-  {
-   "name": "langdetect",
+   "name": "langchain-groq",
    "seeds": 3
   },
   {
@@ -1386,15 +2404,15 @@
    "seeds": 3
   },
   {
-   "name": "langsmith",
+   "name": "ldap3",
    "seeds": 3
   },
   {
-   "name": "lark",
+   "name": "livekit-api",
    "seeds": 3
   },
   {
-   "name": "lm-eval",
+   "name": "magika",
    "seeds": 3
   },
   {
@@ -1402,7 +2420,23 @@
    "seeds": 3
   },
   {
+   "name": "math-verify",
+   "seeds": 3
+  },
+  {
    "name": "mcpadapt",
+   "seeds": 3
+  },
+  {
+   "name": "milvus-lite",
+   "seeds": 3
+  },
+  {
+   "name": "mkdocs-jupyter",
+   "seeds": 3
+  },
+  {
+   "name": "mkdocs-redirects",
    "seeds": 3
   },
   {
@@ -1410,31 +2444,87 @@
    "seeds": 3
   },
   {
-   "name": "multidict",
+   "name": "mlx-lm",
    "seeds": 3
   },
   {
-   "name": "neo4j",
+   "name": "modelscope",
    "seeds": 3
   },
   {
-   "name": "ninja",
+   "name": "more-itertools",
    "seeds": 3
   },
   {
-   "name": "olefile",
+   "name": "motor",
    "seeds": 3
   },
   {
-   "name": "opencv-python-headless",
+   "name": "msgspec",
    "seeds": 3
   },
   {
-   "name": "opentelemetry-exporter-otlp-proto-grpc",
+   "name": "myst-parser",
    "seeds": 3
   },
   {
-   "name": "partial-json-parser",
+   "name": "nbclient",
+   "seeds": 3
+  },
+  {
+   "name": "nbformat",
+   "seeds": 3
+  },
+  {
+   "name": "nvidia-cutlass-dsl",
+   "seeds": 3
+  },
+  {
+   "name": "openai-agents",
+   "seeds": 3
+  },
+  {
+   "name": "openai-harmony",
+   "seeds": 3
+  },
+  {
+   "name": "openai-whisper",
+   "seeds": 3
+  },
+  {
+   "name": "opentelemetry-instrumentation",
+   "seeds": 3
+  },
+  {
+   "name": "opentelemetry-instrumentation-fastapi",
+   "seeds": 3
+  },
+  {
+   "name": "opentelemetry-instrumentation-threading",
+   "seeds": 3
+  },
+  {
+   "name": "opentelemetry-semantic-conventions",
+   "seeds": 3
+  },
+  {
+   "name": "opentelemetry-semantic-conventions-ai",
+   "seeds": 3
+  },
+  {
+   "name": "optimum-intel",
+   "seeds": 3
+  },
+  {
+   "name": "ormsgpack",
+   "seeds": 3
+  },
+  {
+   "name": "overrides",
+   "seeds": 3
+  },
+  {
+   "name": "pathspec",
    "seeds": 3
   },
   {
@@ -1442,19 +2532,43 @@
    "seeds": 3
   },
   {
-   "name": "platformdirs",
+   "name": "pdfplumber",
    "seeds": 3
   },
   {
-   "name": "polars",
+   "name": "phonenumbers",
    "seeds": 3
   },
   {
-   "name": "psycopg-binary",
+   "name": "pinecone-client",
    "seeds": 3
   },
   {
-   "name": "pygments",
+   "name": "pluggy",
+   "seeds": 3
+  },
+  {
+   "name": "presidio-analyzer",
+   "seeds": 3
+  },
+  {
+   "name": "presidio-anonymizer",
+   "seeds": 3
+  },
+  {
+   "name": "pyasn1",
+   "seeds": 3
+  },
+  {
+   "name": "pydantic-ai-slim",
+   "seeds": 3
+  },
+  {
+   "name": "pydantic-monty",
+   "seeds": 3
+  },
+  {
+   "name": "pylance",
    "seeds": 3
   },
   {
@@ -1462,7 +2576,11 @@
    "seeds": 3
   },
   {
-   "name": "pyperclip",
+   "name": "pypdfium2",
+   "seeds": 3
+  },
+  {
+   "name": "pypinyin",
    "seeds": 3
   },
   {
@@ -1474,7 +2592,11 @@
    "seeds": 3
   },
   {
-   "name": "pytest-rerunfailures",
+   "name": "pytest-forked",
+   "seeds": 3
+  },
+  {
+   "name": "pytest-subtests",
    "seeds": 3
   },
   {
@@ -1482,7 +2604,23 @@
    "seeds": 3
   },
   {
-   "name": "python-magic",
+   "name": "questionary",
+   "seeds": 3
+  },
+  {
+   "name": "rapidocr-onnxruntime",
+   "seeds": 3
+  },
+  {
+   "name": "referencing",
+   "seeds": 3
+  },
+  {
+   "name": "requests-mock",
+   "seeds": 3
+  },
+  {
+   "name": "requests-toolbelt",
    "seeds": 3
   },
   {
@@ -1490,19 +2628,39 @@
    "seeds": 3
   },
   {
-   "name": "rouge-score",
+   "name": "rouge",
    "seeds": 3
   },
   {
-   "name": "scrapegraph-py",
+   "name": "sacremoses",
    "seeds": 3
   },
   {
-   "name": "semver",
+   "name": "scikit-image",
    "seeds": 3
   },
   {
-   "name": "sniffio",
+   "name": "seaborn",
+   "seeds": 3
+  },
+  {
+   "name": "semantic-kernel",
+   "seeds": 3
+  },
+  {
+   "name": "setproctitle",
+   "seeds": 3
+  },
+  {
+   "name": "shapely",
+   "seeds": 3
+  },
+  {
+   "name": "skops",
+   "seeds": 3
+  },
+  {
+   "name": "slack-sdk",
    "seeds": 3
   },
   {
@@ -1510,11 +2668,15 @@
    "seeds": 3
   },
   {
-   "name": "sphinx-rtd-theme",
+   "name": "sqlglot",
    "seeds": 3
   },
   {
-   "name": "sse-starlette",
+   "name": "sqlite-vec",
+   "seeds": 3
+  },
+  {
+   "name": "streamlit",
    "seeds": 3
   },
   {
@@ -1522,27 +2684,19 @@
    "seeds": 3
   },
   {
-   "name": "textual",
+   "name": "tensorflow",
    "seeds": 3
   },
   {
-   "name": "timm",
+   "name": "timeout-decorator",
    "seeds": 3
   },
   {
-   "name": "together",
+   "name": "tomlkit",
    "seeds": 3
   },
   {
-   "name": "torchaudio",
-   "seeds": 3
-  },
-  {
-   "name": "torchcodec",
-   "seeds": 3
-  },
-  {
-   "name": "tornado",
+   "name": "trackio",
    "seeds": 3
   },
   {
@@ -1558,11 +2712,7 @@
    "seeds": 3
   },
   {
-   "name": "typing-inspection",
-   "seeds": 3
-  },
-  {
-   "name": "tzdata",
+   "name": "typing-inspect",
    "seeds": 3
   },
   {
@@ -1570,7 +2720,11 @@
    "seeds": 3
   },
   {
-   "name": "vllm",
+   "name": "usearch",
+   "seeds": 3
+  },
+  {
+   "name": "uv",
    "seeds": 3
   },
   {
@@ -1582,19 +2736,11 @@
    "seeds": 3
   },
   {
-   "name": "wheel",
+   "name": "wget",
    "seeds": 3
   },
   {
-   "name": "xai-sdk",
-   "seeds": 3
-  },
-  {
-   "name": "xgrammar",
-   "seeds": 3
-  },
-  {
-   "name": "youtube-transcript-api",
+   "name": "yarl",
    "seeds": 3
   },
   {
@@ -1602,7 +2748,23 @@
    "seeds": 3
   },
   {
+   "name": "absl-py",
+   "seeds": 2
+  },
+  {
+   "name": "addict",
+   "seeds": 2
+  },
+  {
    "name": "agent-client-protocol",
+   "seeds": 2
+  },
+  {
+   "name": "agentops",
+   "seeds": 2
+  },
+  {
+   "name": "aio-pika",
    "seeds": 2
   },
   {
@@ -1614,6 +2776,10 @@
    "seeds": 2
   },
   {
+   "name": "aioitertools",
+   "seeds": 2
+  },
+  {
    "name": "aiosignal",
    "seeds": 2
   },
@@ -1622,7 +2788,7 @@
    "seeds": 2
   },
   {
-   "name": "apache-tvm-ffi",
+   "name": "anytree",
    "seeds": 2
   },
   {
@@ -1630,11 +2796,11 @@
    "seeds": 2
   },
   {
-   "name": "appdirs",
+   "name": "arize-phoenix",
    "seeds": 2
   },
   {
-   "name": "arize-phoenix",
+   "name": "art",
    "seeds": 2
   },
   {
@@ -1646,7 +2812,23 @@
    "seeds": 2
   },
   {
+   "name": "asyncssh",
+   "seeds": 2
+  },
+  {
    "name": "audioop-lts",
+   "seeds": 2
+  },
+  {
+   "name": "audioread",
+   "seeds": 2
+  },
+  {
+   "name": "auto-gptq",
+   "seeds": 2
+  },
+  {
+   "name": "autogen-core",
    "seeds": 2
   },
   {
@@ -1654,11 +2836,23 @@
    "seeds": 2
   },
   {
-   "name": "aws-sdk-bedrock-runtime",
+   "name": "awscli",
    "seeds": 2
   },
   {
-   "name": "azure-storage-file-datalake",
+   "name": "azure-ai-contentsafety",
+   "seeds": 2
+  },
+  {
+   "name": "azure-ai-documentintelligence",
+   "seeds": 2
+  },
+  {
+   "name": "azure-ai-ml",
+   "seeds": 2
+  },
+  {
+   "name": "azure-ai-projects",
    "seeds": 2
   },
   {
@@ -1666,15 +2860,11 @@
    "seeds": 2
   },
   {
-   "name": "bcrypt",
-   "seeds": 2
-  },
-  {
-   "name": "blake3",
-   "seeds": 2
-  },
-  {
    "name": "blaxel",
+   "seeds": 2
+  },
+  {
+   "name": "boto3-stubs",
    "seeds": 2
   },
   {
@@ -1682,11 +2872,11 @@
    "seeds": 2
   },
   {
-   "name": "cassio",
+   "name": "cache-dit",
    "seeds": 2
   },
   {
-   "name": "cbor2",
+   "name": "cassio",
    "seeds": 2
   },
   {
@@ -1702,19 +2892,11 @@
    "seeds": 2
   },
   {
-   "name": "chardet",
-   "seeds": 2
-  },
-  {
-   "name": "chonkie",
-   "seeds": 2
-  },
-  {
-   "name": "claude-agent-sdk",
-   "seeds": 2
-  },
-  {
    "name": "clickhouse-connect",
+   "seeds": 2
+  },
+  {
+   "name": "colbert-ai",
    "seeds": 2
   },
   {
@@ -1722,15 +2904,27 @@
    "seeds": 2
   },
   {
+   "name": "comet-ml",
+   "seeds": 2
+  },
+  {
    "name": "compressed-tensors",
    "seeds": 2
   },
   {
-   "name": "crewai",
+   "name": "crewai-tools",
    "seeds": 2
   },
   {
-   "name": "croniter",
+   "name": "ctranslate2",
+   "seeds": 2
+  },
+  {
+   "name": "cuda-python",
+   "seeds": 2
+  },
+  {
+   "name": "dask",
    "seeds": 2
   },
   {
@@ -1738,11 +2932,19 @@
    "seeds": 2
   },
   {
-   "name": "defusedxml",
+   "name": "dateparser",
    "seeds": 2
   },
   {
-   "name": "deprecated",
+   "name": "daytona-sdk",
+   "seeds": 2
+  },
+  {
+   "name": "debugpy",
+   "seeds": 2
+  },
+  {
+   "name": "deprecation",
    "seeds": 2
   },
   {
@@ -1750,7 +2952,19 @@
    "seeds": 2
   },
   {
+   "name": "diff-match-patch",
+   "seeds": 2
+  },
+  {
    "name": "dill",
+   "seeds": 2
+  },
+  {
+   "name": "discord-py",
+   "seeds": 2
+  },
+  {
+   "name": "docling-slim",
    "seeds": 2
   },
   {
@@ -1758,15 +2972,35 @@
    "seeds": 2
   },
   {
-   "name": "duckduckgo-search",
+   "name": "dspy",
    "seeds": 2
   },
   {
-   "name": "email-validator",
+   "name": "dspy-ai",
    "seeds": 2
   },
   {
-   "name": "fakeredis",
+   "name": "ecoji",
+   "seeds": 2
+  },
+  {
+   "name": "eval-type-backport",
+   "seeds": 2
+  },
+  {
+   "name": "expecttest",
+   "seeds": 2
+  },
+  {
+   "name": "fake-useragent",
+   "seeds": 2
+  },
+  {
+   "name": "fastcore",
+   "seeds": 2
+  },
+  {
+   "name": "fastmcp-slim",
    "seeds": 2
   },
   {
@@ -1778,7 +3012,19 @@
    "seeds": 2
   },
   {
-   "name": "flashinfer-python",
+   "name": "ffmpeg-python",
+   "seeds": 2
+  },
+  {
+   "name": "fireworks-ai",
+   "seeds": 2
+  },
+  {
+   "name": "flake8",
+   "seeds": 2
+  },
+  {
+   "name": "flash-attn-4",
    "seeds": 2
   },
   {
@@ -1786,7 +3032,15 @@
    "seeds": 2
   },
   {
-   "name": "ftfy",
+   "name": "funasr",
+   "seeds": 2
+  },
+  {
+   "name": "future",
+   "seeds": 2
+  },
+  {
+   "name": "fuzzysearch",
    "seeds": 2
   },
   {
@@ -1794,15 +3048,7 @@
    "seeds": 2
   },
   {
-   "name": "gepa",
-   "seeds": 2
-  },
-  {
-   "name": "gguf",
-   "seeds": 2
-  },
-  {
-   "name": "google-api-core",
+   "name": "gliner2",
    "seeds": 2
   },
   {
@@ -1810,11 +3056,19 @@
    "seeds": 2
   },
   {
+   "name": "google-cloud-iam",
+   "seeds": 2
+  },
+  {
    "name": "google-cloud-kms",
    "seeds": 2
   },
   {
-   "name": "google-cloud-speech",
+   "name": "google-cloud-secret-manager",
+   "seeds": 2
+  },
+  {
+   "name": "google-cloud-texttospeech",
    "seeds": 2
   },
   {
@@ -1826,7 +3080,7 @@
    "seeds": 2
   },
   {
-   "name": "gradio",
+   "name": "gptqmodel",
    "seeds": 2
   },
   {
@@ -1834,15 +3088,11 @@
    "seeds": 2
   },
   {
-   "name": "griffe",
-   "seeds": 2
-  },
-  {
    "name": "griffelib",
    "seeds": 2
   },
   {
-   "name": "hf-xet",
+   "name": "grpcio-tools",
    "seeds": 2
   },
   {
@@ -1854,11 +3104,7 @@
    "seeds": 2
   },
   {
-   "name": "httpcore",
-   "seeds": 2
-  },
-  {
-   "name": "httpx-aiohttp",
+   "name": "httplib2",
    "seeds": 2
   },
   {
@@ -1874,6 +3120,14 @@
    "seeds": 2
   },
   {
+   "name": "imageio-ffmpeg",
+   "seeds": 2
+  },
+  {
+   "name": "immutabledict",
+   "seeds": 2
+  },
+  {
    "name": "inquirer",
    "seeds": 2
   },
@@ -1882,15 +3136,11 @@
    "seeds": 2
   },
   {
-   "name": "instructor",
+   "name": "jmespath",
    "seeds": 2
   },
   {
-   "name": "ipywidgets",
-   "seeds": 2
-  },
-  {
-   "name": "joserfc",
+   "name": "json-schema-to-pydantic",
    "seeds": 2
   },
   {
@@ -1898,7 +3148,7 @@
    "seeds": 2
   },
   {
-   "name": "jupyter",
+   "name": "jupyterlab",
    "seeds": 2
   },
   {
@@ -1906,31 +3156,11 @@
    "seeds": 2
   },
   {
-   "name": "langchain-anthropic",
-   "seeds": 2
-  },
-  {
-   "name": "langchain-cohere",
-   "seeds": 2
-  },
-  {
    "name": "langchain-fireworks",
    "seeds": 2
   },
   {
-   "name": "langchain-google-genai",
-   "seeds": 2
-  },
-  {
-   "name": "langchain-groq",
-   "seeds": 2
-  },
-  {
-   "name": "langchain-huggingface",
-   "seeds": 2
-  },
-  {
-   "name": "langchain-ollama",
+   "name": "langchain-nvidia-ai-endpoints",
    "seeds": 2
   },
   {
@@ -1946,7 +3176,11 @@
    "seeds": 2
   },
   {
-   "name": "ldap3",
+   "name": "liger-kernel",
+   "seeds": 2
+  },
+  {
+   "name": "lightning",
    "seeds": 2
   },
   {
@@ -1958,11 +3192,15 @@
    "seeds": 2
   },
   {
-   "name": "llama-index",
+   "name": "llama-index-embeddings-openai",
    "seeds": 2
   },
   {
-   "name": "llama-index-core",
+   "name": "llama-index-llms-openai",
+   "seeds": 2
+  },
+  {
+   "name": "llama-index-readers-file",
    "seeds": 2
   },
   {
@@ -1970,15 +3208,15 @@
    "seeds": 2
   },
   {
+   "name": "loralib",
+   "seeds": 2
+  },
+  {
+   "name": "mammoth",
+   "seeds": 2
+  },
+  {
    "name": "markdown2",
-   "seeds": 2
-  },
-  {
-   "name": "markitdown",
-   "seeds": 2
-  },
-  {
-   "name": "math-verify",
    "seeds": 2
   },
   {
@@ -1990,51 +3228,27 @@
    "seeds": 2
   },
   {
-   "name": "meteorjson",
+   "name": "mkdocs-material-extensions",
    "seeds": 2
   },
   {
-   "name": "mistral-common",
+   "name": "mkdocs-minify-plugin",
    "seeds": 2
   },
   {
-   "name": "mkdocs-material",
+   "name": "mlx-whisper",
    "seeds": 2
   },
   {
-   "name": "mkdocs-redirects",
+   "name": "mmh3",
    "seeds": 2
   },
   {
-   "name": "mkdocstrings",
+   "name": "moviepy",
    "seeds": 2
   },
   {
-   "name": "mlflow",
-   "seeds": 2
-  },
-  {
-   "name": "mlx-lm",
-   "seeds": 2
-  },
-  {
-   "name": "modal",
-   "seeds": 2
-  },
-  {
-   "name": "more-itertools",
-   "seeds": 2
-  },
-  {
-   "name": "motor",
-   "seeds": 2
-  },
-  {
-   "name": "msgpack",
-   "seeds": 2
-  },
-  {
-   "name": "msgspec",
+   "name": "mpmath",
    "seeds": 2
   },
   {
@@ -2046,15 +3260,15 @@
    "seeds": 2
   },
   {
-   "name": "myst-parser",
-   "seeds": 2
-  },
-  {
    "name": "nbsphinx",
    "seeds": 2
   },
   {
    "name": "nest-asyncio2",
+   "seeds": 2
+  },
+  {
+   "name": "notebook",
    "seeds": 2
   },
   {
@@ -2066,7 +3280,19 @@
    "seeds": 2
   },
   {
-   "name": "nvidia-cutlass-dsl",
+   "name": "nvidia-cudnn-frontend",
+   "seeds": 2
+  },
+  {
+   "name": "nvidia-modelopt",
+   "seeds": 2
+  },
+  {
+   "name": "nvidia-riva-client",
+   "seeds": 2
+  },
+  {
+   "name": "nvtx",
    "seeds": 2
   },
   {
@@ -2074,7 +3300,7 @@
    "seeds": 2
   },
   {
-   "name": "oci",
+   "name": "onnx",
    "seeds": 2
   },
   {
@@ -2086,11 +3312,39 @@
    "seeds": 2
   },
   {
-   "name": "openai-whisper",
+   "name": "opensandbox",
    "seeds": 2
   },
   {
-   "name": "opentelemetry-instrumentation-threading",
+   "name": "opentelemetry-distro",
+   "seeds": 2
+  },
+  {
+   "name": "opentelemetry-exporter-prometheus",
+   "seeds": 2
+  },
+  {
+   "name": "opentelemetry-instrumentation-httpx",
+   "seeds": 2
+  },
+  {
+   "name": "optimum-habana",
+   "seeds": 2
+  },
+  {
+   "name": "optimum-onnx",
+   "seeds": 2
+  },
+  {
+   "name": "optimum-quanto",
+   "seeds": 2
+  },
+  {
+   "name": "ordered-set",
+   "seeds": 2
+  },
+  {
+   "name": "oslex",
    "seeds": 2
   },
   {
@@ -2106,7 +3360,7 @@
    "seeds": 2
   },
   {
-   "name": "pathspec",
+   "name": "pdfminer-six",
    "seeds": 2
   },
   {
@@ -2114,19 +3368,11 @@
    "seeds": 2
   },
   {
-   "name": "phonenumbers",
+   "name": "phonemizer",
    "seeds": 2
   },
   {
-   "name": "plotly",
-   "seeds": 2
-  },
-  {
-   "name": "pluggy",
-   "seeds": 2
-  },
-  {
-   "name": "portalocker",
+   "name": "portkey-ai",
    "seeds": 2
   },
   {
@@ -2138,7 +3384,23 @@
    "seeds": 2
   },
   {
+   "name": "prefect",
+   "seeds": 2
+  },
+  {
+   "name": "preshed",
+   "seeds": 2
+  },
+  {
+   "name": "prometheus-fastapi-instrumentator",
+   "seeds": 2
+  },
+  {
    "name": "propcache",
+   "seeds": 2
+  },
+  {
+   "name": "protego",
    "seeds": 2
   },
   {
@@ -2146,7 +3408,15 @@
    "seeds": 2
   },
   {
-   "name": "pyaudio",
+   "name": "psycopg2",
+   "seeds": 2
+  },
+  {
+   "name": "py-cpuinfo",
+   "seeds": 2
+  },
+  {
+   "name": "pyarrow-stubs",
    "seeds": 2
   },
   {
@@ -2154,7 +3424,7 @@
    "seeds": 2
   },
   {
-   "name": "pybase64",
+   "name": "pybind11",
    "seeds": 2
   },
   {
@@ -2162,19 +3432,23 @@
    "seeds": 2
   },
   {
-   "name": "pydantic-ai-slim",
-   "seeds": 2
-  },
-  {
-   "name": "pydantic-monty",
-   "seeds": 2
-  },
-  {
-   "name": "pylint",
-   "seeds": 2
-  },
-  {
    "name": "pynacl",
+   "seeds": 2
+  },
+  {
+   "name": "pynvvideocodec",
+   "seeds": 2
+  },
+  {
+   "name": "pyodbc",
+   "seeds": 2
+  },
+  {
+   "name": "pyopenssl",
+   "seeds": 2
+  },
+  {
+   "name": "pyotp",
    "seeds": 2
   },
   {
@@ -2182,7 +3456,31 @@
    "seeds": 2
   },
   {
+   "name": "pypika",
+   "seeds": 2
+  },
+  {
    "name": "pytelegrambotapi",
+   "seeds": 2
+  },
+  {
+   "name": "pytest-datadir",
+   "seeds": 2
+  },
+  {
+   "name": "pytest-order",
+   "seeds": 2
+  },
+  {
+   "name": "pytest-split",
+   "seeds": 2
+  },
+  {
+   "name": "pytest-sugar",
+   "seeds": 2
+  },
+  {
+   "name": "python-frontmatter",
    "seeds": 2
   },
   {
@@ -2190,27 +3488,23 @@
    "seeds": 2
   },
   {
+   "name": "python-jose",
+   "seeds": 2
+  },
+  {
    "name": "python-oxmsg",
    "seeds": 2
   },
   {
-   "name": "pyzmq",
+   "name": "pythonnet",
    "seeds": 2
   },
   {
-   "name": "quack-kernels",
+   "name": "randomname",
    "seeds": 2
   },
   {
-   "name": "rapidocr-onnxruntime",
-   "seeds": 2
-  },
-  {
-   "name": "referencing",
-   "seeds": 2
-  },
-  {
-   "name": "reportlab",
+   "name": "replicate",
    "seeds": 2
   },
   {
@@ -2218,11 +3512,15 @@
    "seeds": 2
   },
   {
-   "name": "rouge",
+   "name": "rjieba",
    "seeds": 2
   },
   {
    "name": "rpds-py",
+   "seeds": 2
+  },
+  {
+   "name": "ruamel-yaml",
    "seeds": 2
   },
   {
@@ -2234,6 +3532,10 @@
    "seeds": 2
   },
   {
+   "name": "sagemaker",
+   "seeds": 2
+  },
+  {
    "name": "schedule",
    "seeds": 2
   },
@@ -2242,11 +3544,11 @@
    "seeds": 2
   },
   {
-   "name": "scikit-image",
+   "name": "scrapy",
    "seeds": 2
   },
   {
-   "name": "scrapy",
+   "name": "segno",
    "seeds": 2
   },
   {
@@ -2254,23 +3556,19 @@
    "seeds": 2
   },
   {
-   "name": "sentry-sdk",
-   "seeds": 2
-  },
-  {
-   "name": "setproctitle",
-   "seeds": 2
-  },
-  {
    "name": "shellingham",
    "seeds": 2
   },
   {
-   "name": "shortuuid",
+   "name": "simpleeval",
    "seeds": 2
   },
   {
-   "name": "slack-sdk",
+   "name": "smolagents",
+   "seeds": 2
+  },
+  {
+   "name": "snowballstemmer",
    "seeds": 2
   },
   {
@@ -2278,11 +3576,7 @@
    "seeds": 2
   },
   {
-   "name": "sounddevice",
-   "seeds": 2
-  },
-  {
-   "name": "spacy",
+   "name": "socksio",
    "seeds": 2
   },
   {
@@ -2290,7 +3584,11 @@
    "seeds": 2
   },
   {
-   "name": "sqlite-vec",
+   "name": "sphinx-book-theme",
+   "seeds": 2
+  },
+  {
+   "name": "starlette-context",
    "seeds": 2
   },
   {
@@ -2298,7 +3596,7 @@
    "seeds": 2
   },
   {
-   "name": "streamlit",
+   "name": "strands-agents",
    "seeds": 2
   },
   {
@@ -2310,31 +3608,63 @@
    "seeds": 2
   },
   {
-   "name": "termcolor",
+   "name": "surya-ocr",
    "seeds": 2
   },
   {
-   "name": "tilelang",
+   "name": "tantivy",
    "seeds": 2
   },
   {
-   "name": "timeout-decorator",
+   "name": "tensorflow-macos",
    "seeds": 2
   },
   {
-   "name": "tomlkit",
+   "name": "textblob",
    "seeds": 2
   },
   {
-   "name": "tree-sitter",
+   "name": "textual-dev",
    "seeds": 2
   },
   {
-   "name": "twine",
+   "name": "tf-keras",
    "seeds": 2
   },
   {
-   "name": "ty",
+   "name": "tldextract",
+   "seeds": 2
+  },
+  {
+   "name": "torchdata",
+   "seeds": 2
+  },
+  {
+   "name": "torchmetrics",
+   "seeds": 2
+  },
+  {
+   "name": "transformers-stream-generator",
+   "seeds": 2
+  },
+  {
+   "name": "tree-sitter-python",
+   "seeds": 2
+  },
+  {
+   "name": "trl",
+   "seeds": 2
+  },
+  {
+   "name": "twilio",
+   "seeds": 2
+  },
+  {
+   "name": "typeguard",
+   "seeds": 2
+  },
+  {
+   "name": "types-boto3",
    "seeds": 2
   },
   {
@@ -2342,11 +3672,23 @@
    "seeds": 2
   },
   {
-   "name": "typesafe-sdk",
+   "name": "types-protobuf",
    "seeds": 2
   },
   {
-   "name": "typing-inspect",
+   "name": "types-setuptools",
+   "seeds": 2
+  },
+  {
+   "name": "types-toml",
+   "seeds": 2
+  },
+  {
+   "name": "types-tqdm",
+   "seeds": 2
+  },
+  {
+   "name": "unidic-lite",
    "seeds": 2
   },
   {
@@ -2354,11 +3696,11 @@
    "seeds": 2
   },
   {
-   "name": "uv",
+   "name": "validators",
    "seeds": 2
   },
   {
-   "name": "uvloop",
+   "name": "vcrpy",
    "seeds": 2
   },
   {
@@ -2366,15 +3708,35 @@
    "seeds": 2
   },
   {
+   "name": "vertexai",
+   "seeds": 2
+  },
+  {
    "name": "virtualenv",
    "seeds": 2
   },
   {
-   "name": "voyageai",
+   "name": "waitress",
    "seeds": 2
   },
   {
-   "name": "wget",
+   "name": "wcwidth",
+   "seeds": 2
+  },
+  {
+   "name": "webdriver-manager",
+   "seeds": 2
+  },
+  {
+   "name": "websocket-client",
+   "seeds": 2
+  },
+  {
+   "name": "wikipedia",
+   "seeds": 2
+  },
+  {
+   "name": "wikipedia-api",
    "seeds": 2
   },
   {
@@ -2382,19 +3744,39 @@
    "seeds": 2
   },
   {
+   "name": "xformers",
+   "seeds": 2
+  },
+  {
+   "name": "xlwt",
+   "seeds": 2
+  },
+  {
    "name": "xmltodict",
    "seeds": 2
   },
   {
-   "name": "xxhash",
+   "name": "yfinance",
    "seeds": 2
   },
   {
-   "name": "yarl",
+   "name": "zai-sdk",
    "seeds": 2
+  },
+  {
+   "name": "zvec",
+   "seeds": 2
+  },
+  {
+   "name": "a2ui-agent-sdk",
+   "seeds": 1
   },
   {
    "name": "aci-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "adam-mini",
    "seeds": 1
   },
   {
@@ -2402,11 +3784,11 @@
    "seeds": 1
   },
   {
-   "name": "addict",
+   "name": "adetailer",
    "seeds": 1
   },
   {
-   "name": "adlfs",
+   "name": "aenum",
    "seeds": 1
   },
   {
@@ -2414,11 +3796,11 @@
    "seeds": 1
   },
   {
-   "name": "agentops",
+   "name": "agentql",
    "seeds": 1
   },
   {
-   "name": "agentql",
+   "name": "agno",
    "seeds": 1
   },
   {
@@ -2434,7 +3816,11 @@
    "seeds": 1
   },
   {
-   "name": "aioboto3",
+   "name": "aic-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "aim",
    "seeds": 1
   },
   {
@@ -2442,11 +3828,35 @@
    "seeds": 1
   },
   {
+   "name": "aiodocker",
+   "seeds": 1
+  },
+  {
+   "name": "aiogram",
+   "seeds": 1
+  },
+  {
    "name": "aiohttp-retry",
    "seeds": 1
   },
   {
-   "name": "aiortc",
+   "name": "aiohttp-sse-client",
+   "seeds": 1
+  },
+  {
+   "name": "aiolimiter",
+   "seeds": 1
+  },
+  {
+   "name": "aioodbc",
+   "seeds": 1
+  },
+  {
+   "name": "aioprometheus",
+   "seeds": 1
+  },
+  {
+   "name": "aioredlock",
    "seeds": 1
   },
   {
@@ -2454,7 +3864,19 @@
    "seeds": 1
   },
   {
+   "name": "aiperf",
+   "seeds": 1
+  },
+  {
    "name": "airportsdata",
+   "seeds": 1
+  },
+  {
+   "name": "aliyunstoreplugin",
+   "seeds": 1
+  },
+  {
+   "name": "alphashape",
    "seeds": 1
   },
   {
@@ -2474,11 +3896,19 @@
    "seeds": 1
   },
   {
-   "name": "anytree",
+   "name": "anyascii",
+   "seeds": 1
+  },
+  {
+   "name": "apache-burr",
    "seeds": 1
   },
   {
    "name": "apache-libcloud",
+   "seeds": 1
+  },
+  {
+   "name": "apollo-torch",
    "seeds": 1
   },
   {
@@ -2490,7 +3920,27 @@
    "seeds": 1
   },
   {
+   "name": "argbind",
+   "seeds": 1
+  },
+  {
    "name": "argon2-cffi",
+   "seeds": 1
+  },
+  {
+   "name": "arize-phoenix-client",
+   "seeds": 1
+  },
+  {
+   "name": "arize-phoenix-evals",
+   "seeds": 1
+  },
+  {
+   "name": "arize-phoenix-otel",
+   "seeds": 1
+  },
+  {
+   "name": "arize-phoenix-sqlean",
    "seeds": 1
   },
   {
@@ -2502,7 +3952,19 @@
    "seeds": 1
   },
   {
+   "name": "ascii-colors",
+   "seeds": 1
+  },
+  {
+   "name": "ast-grep-cli",
+   "seeds": 1
+  },
+  {
    "name": "astrapy",
+   "seeds": 1
+  },
+  {
+   "name": "astunparse",
    "seeds": 1
   },
   {
@@ -2510,7 +3972,7 @@
    "seeds": 1
   },
   {
-   "name": "async-timeout",
+   "name": "asyncache",
    "seeds": 1
   },
   {
@@ -2522,11 +3984,11 @@
    "seeds": 1
   },
   {
-   "name": "asyncmy",
+   "name": "asyncio-atexit",
    "seeds": 1
   },
   {
-   "name": "asyncssh",
+   "name": "asyncmy",
    "seeds": 1
   },
   {
@@ -2534,7 +3996,11 @@
    "seeds": 1
   },
   {
-   "name": "audioread",
+   "name": "attrdict",
+   "seeds": 1
+  },
+  {
+   "name": "audiolab",
    "seeds": 1
   },
   {
@@ -2542,11 +4008,11 @@
    "seeds": 1
   },
   {
-   "name": "auto-gptq",
+   "name": "auto-round",
    "seeds": 1
   },
   {
-   "name": "auto-round",
+   "name": "autoawq",
    "seeds": 1
   },
   {
@@ -2554,11 +4020,19 @@
    "seeds": 1
   },
   {
-   "name": "autogen-agentchat",
+   "name": "autoevals",
    "seeds": 1
   },
   {
-   "name": "autogen-core",
+   "name": "autoflake",
+   "seeds": 1
+  },
+  {
+   "name": "avidtools",
+   "seeds": 1
+  },
+  {
+   "name": "aws-sdk-sagemaker-runtime-http2",
    "seeds": 1
   },
   {
@@ -2566,23 +4040,35 @@
    "seeds": 1
   },
   {
+   "name": "ax-platform",
+   "seeds": 1
+  },
+  {
+   "name": "axolotl-contribs-lgpl",
+   "seeds": 1
+  },
+  {
+   "name": "axolotl-contribs-mit",
+   "seeds": 1
+  },
+  {
+   "name": "axolotl-cut-cross-entropy",
+   "seeds": 1
+  },
+  {
+   "name": "axolotl-ringmaster",
+   "seeds": 1
+  },
+  {
    "name": "azure-ai-agents",
    "seeds": 1
   },
   {
-   "name": "azure-ai-contentsafety",
+   "name": "azure-ai-contentunderstanding",
    "seeds": 1
   },
   {
-   "name": "azure-ai-documentintelligence",
-   "seeds": 1
-  },
-  {
-   "name": "azure-ai-ml",
-   "seeds": 1
-  },
-  {
-   "name": "azure-ai-projects",
+   "name": "azure-ai-textanalytics",
    "seeds": 1
   },
   {
@@ -2594,7 +4080,19 @@
    "seeds": 1
   },
   {
-   "name": "azure-keyvault-secrets",
+   "name": "azure-health-deidentification",
+   "seeds": 1
+  },
+  {
+   "name": "azureml-core",
+   "seeds": 1
+  },
+  {
+   "name": "baml-py",
+   "seeds": 1
+  },
+  {
+   "name": "bandit",
    "seeds": 1
   },
   {
@@ -2602,7 +4100,27 @@
    "seeds": 1
   },
   {
+   "name": "baresip-python",
+   "seeds": 1
+  },
+  {
+   "name": "base2048",
+   "seeds": 1
+  },
+  {
+   "name": "bashkit",
+   "seeds": 1
+  },
+  {
    "name": "bashlex",
+   "seeds": 1
+  },
+  {
+   "name": "bayesian-optimization",
+   "seeds": 1
+  },
+  {
+   "name": "bc-detect-secrets",
    "seeds": 1
   },
   {
@@ -2622,19 +4140,11 @@
    "seeds": 1
   },
   {
-   "name": "blobfile",
+   "name": "blis",
    "seeds": 1
   },
   {
    "name": "botbuilder-core",
-   "seeds": 1
-  },
-  {
-   "name": "boto3-stubs",
-   "seeds": 1
-  },
-  {
-   "name": "botocore",
    "seeds": 1
   },
   {
@@ -2658,7 +4168,31 @@
    "seeds": 1
   },
   {
-   "name": "cache-dit",
+   "name": "burr",
+   "seeds": 1
+  },
+  {
+   "name": "cachecontrol",
+   "seeds": 1
+  },
+  {
+   "name": "cached-path",
+   "seeds": 1
+  },
+  {
+   "name": "cairosvg",
+   "seeds": 1
+  },
+  {
+   "name": "camb-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "came-pytorch",
+   "seeds": 1
+  },
+  {
+   "name": "captum",
    "seeds": 1
   },
   {
@@ -2674,6 +4208,10 @@
    "seeds": 1
   },
   {
+   "name": "causal-conv1d",
+   "seeds": 1
+  },
+  {
    "name": "cedar-policy-mcp-schema-generator",
    "seeds": 1
   },
@@ -2686,11 +4224,27 @@
    "seeds": 1
   },
   {
+   "name": "channels",
+   "seeds": 1
+  },
+  {
+   "name": "chattts",
+   "seeds": 1
+  },
+  {
    "name": "check-wheel-contents",
    "seeds": 1
   },
   {
    "name": "checkpoint-engine",
+   "seeds": 1
+  },
+  {
+   "name": "chroma-hnswlib",
+   "seeds": 1
+  },
+  {
+   "name": "chromadb-client",
    "seeds": 1
   },
   {
@@ -2702,7 +4256,35 @@
    "seeds": 1
   },
   {
+   "name": "click-option-group",
+   "seeds": 1
+  },
+  {
+   "name": "clip-openai",
+   "seeds": 1
+  },
+  {
    "name": "cloudevents",
+   "seeds": 1
+  },
+  {
+   "name": "cmake-build-extension",
+   "seeds": 1
+  },
+  {
+   "name": "cmd2",
+   "seeds": 1
+  },
+  {
+   "name": "cn2an",
+   "seeds": 1
+  },
+  {
+   "name": "codecarbon",
+   "seeds": 1
+  },
+  {
+   "name": "codeshield",
    "seeds": 1
   },
   {
@@ -2710,7 +4292,23 @@
    "seeds": 1
   },
   {
-   "name": "colbert-ai",
+   "name": "colorclass",
+   "seeds": 1
+  },
+  {
+   "name": "colored",
+   "seeds": 1
+  },
+  {
+   "name": "coloredlogs",
+   "seeds": 1
+  },
+  {
+   "name": "colorhash",
+   "seeds": 1
+  },
+  {
+   "name": "colpali-engine",
    "seeds": 1
   },
   {
@@ -2738,11 +4336,55 @@
    "seeds": 1
   },
   {
+   "name": "configparser",
+   "seeds": 1
+  },
+  {
+   "name": "configspace",
+   "seeds": 1
+  },
+  {
+   "name": "configue",
+   "seeds": 1
+  },
+  {
+   "name": "confluent-kafka",
+   "seeds": 1
+  },
+  {
+   "name": "conformer",
+   "seeds": 1
+  },
+  {
+   "name": "confusable-homoglyphs",
+   "seeds": 1
+  },
+  {
+   "name": "confusables",
+   "seeds": 1
+  },
+  {
+   "name": "connexion",
+   "seeds": 1
+  },
+  {
    "name": "contextual-client",
    "seeds": 1
   },
   {
    "name": "contourpy",
+   "seeds": 1
+  },
+  {
+   "name": "contree-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "controlnet-aux",
+   "seeds": 1
+  },
+  {
+   "name": "coremltools",
    "seeds": 1
   },
   {
@@ -2762,11 +4404,11 @@
    "seeds": 1
   },
   {
-   "name": "crewai-tools",
+   "name": "cron-descriptor",
    "seeds": 1
   },
   {
-   "name": "cron-descriptor",
+   "name": "cssselect",
    "seeds": 1
   },
   {
@@ -2778,7 +4420,27 @@
    "seeds": 1
   },
   {
-   "name": "cuda-python",
+   "name": "cuda-core",
+   "seeds": 1
+  },
+  {
+   "name": "cuda-tile",
+   "seeds": 1
+  },
+  {
+   "name": "cuid2",
+   "seeds": 1
+  },
+  {
+   "name": "cupti-python",
+   "seeds": 1
+  },
+  {
+   "name": "curl-cffi",
+   "seeds": 1
+  },
+  {
+   "name": "curlparser",
    "seeds": 1
   },
   {
@@ -2790,7 +4452,23 @@
    "seeds": 1
   },
   {
+   "name": "cxxfilt",
+   "seeds": 1
+  },
+  {
    "name": "cycler",
+   "seeds": 1
+  },
+  {
+   "name": "cython",
+   "seeds": 1
+  },
+  {
+   "name": "daily-python",
+   "seeds": 1
+  },
+  {
+   "name": "dakera",
    "seeds": 1
   },
   {
@@ -2802,7 +4480,7 @@
    "seeds": 1
   },
   {
-   "name": "dashscope",
+   "name": "databricks-agents",
    "seeds": 1
   },
   {
@@ -2814,15 +4492,7 @@
    "seeds": 1
   },
   {
-   "name": "datamodel-code-generator",
-   "seeds": 1
-  },
-  {
-   "name": "dateparser",
-   "seeds": 1
-  },
-  {
-   "name": "daytona-sdk",
+   "name": "datafusion",
    "seeds": 1
   },
   {
@@ -2834,11 +4504,23 @@
    "seeds": 1
   },
   {
-   "name": "debugpy",
+   "name": "decord2",
    "seeds": 1
   },
   {
-   "name": "decord2",
+   "name": "deepcache",
+   "seeds": 1
+  },
+  {
+   "name": "deepeval",
+   "seeds": 1
+  },
+  {
+   "name": "deepgram-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "deepl",
    "seeds": 1
   },
   {
@@ -2846,11 +4528,15 @@
    "seeds": 1
   },
   {
+   "name": "deepspeed-kernels",
+   "seeds": 1
+  },
+  {
    "name": "deno",
    "seeds": 1
   },
   {
-   "name": "deprecation",
+   "name": "deptry",
    "seeds": 1
   },
   {
@@ -2862,11 +4548,19 @@
    "seeds": 1
   },
   {
+   "name": "detoxify",
+   "seeds": 1
+  },
+  {
+   "name": "devtools",
+   "seeds": 1
+  },
+  {
    "name": "diceware",
    "seeds": 1
   },
   {
-   "name": "diff-match-patch",
+   "name": "dingtalk-stream",
    "seeds": 1
   },
   {
@@ -2882,7 +4576,7 @@
    "seeds": 1
   },
   {
-   "name": "discord-py",
+   "name": "diskcache-weave",
    "seeds": 1
   },
   {
@@ -2906,7 +4600,11 @@
    "seeds": 1
   },
   {
-   "name": "dnspython",
+   "name": "dlt",
+   "seeds": 1
+  },
+  {
+   "name": "docformatter",
    "seeds": 1
   },
   {
@@ -2914,11 +4612,11 @@
    "seeds": 1
   },
   {
-   "name": "docling-slim",
+   "name": "docopt",
    "seeds": 1
   },
   {
-   "name": "docopt",
+   "name": "docspec-python",
    "seeds": 1
   },
   {
@@ -2934,11 +4632,7 @@
    "seeds": 1
   },
   {
-   "name": "dspy",
-   "seeds": 1
-  },
-  {
-   "name": "dspy-ai",
+   "name": "dvclive",
    "seeds": 1
   },
   {
@@ -2954,15 +4648,23 @@
    "seeds": 1
   },
   {
+   "name": "enola-cli",
+   "seeds": 1
+  },
+  {
    "name": "epub",
    "seeds": 1
   },
   {
-   "name": "evaluate",
+   "name": "etcd-sdk-python",
    "seeds": 1
   },
   {
-   "name": "expecttest",
+   "name": "eva-decord",
+   "seeds": 1
+  },
+  {
+   "name": "evernote-plus",
    "seeds": 1
   },
   {
@@ -2970,19 +4672,23 @@
    "seeds": 1
   },
   {
+   "name": "f5-tts-mlx",
+   "seeds": 1
+  },
+  {
    "name": "factory-boy",
    "seeds": 1
   },
   {
-   "name": "fake-useragent",
-   "seeds": 1
-  },
-  {
-   "name": "faker",
-   "seeds": 1
-  },
-  {
    "name": "fal-client",
+   "seeds": 1
+  },
+  {
+   "name": "falkordb",
+   "seeds": 1
+  },
+  {
+   "name": "falkordblite",
    "seeds": 1
   },
   {
@@ -2994,6 +4700,22 @@
    "seeds": 1
   },
   {
+   "name": "fast-plaid",
+   "seeds": 1
+  },
+  {
+   "name": "fast-pytorch-kmeans",
+   "seeds": 1
+  },
+  {
+   "name": "fastai",
+   "seeds": 1
+  },
+  {
+   "name": "fastapi-guard",
+   "seeds": 1
+  },
+  {
    "name": "fastapi-mcp",
    "seeds": 1
   },
@@ -3002,11 +4724,27 @@
    "seeds": 1
   },
   {
+   "name": "fastapi-users",
+   "seeds": 1
+  },
+  {
+   "name": "fastavro",
+   "seeds": 1
+  },
+  {
+   "name": "fastcluster",
+   "seeds": 1
+  },
+  {
+   "name": "fastembed-gpu",
+   "seeds": 1
+  },
+  {
    "name": "fasteners",
    "seeds": 1
   },
   {
-   "name": "faster-whisper",
+   "name": "fastkmeans",
    "seeds": 1
   },
   {
@@ -3014,11 +4752,11 @@
    "seeds": 1
   },
   {
-   "name": "fastmcp-slim",
+   "name": "fastokens",
    "seeds": 1
   },
   {
-   "name": "fastokens",
+   "name": "fastparquet",
    "seeds": 1
   },
   {
@@ -3026,15 +4764,27 @@
    "seeds": 1
   },
   {
+   "name": "fbgemm-gpu-genai",
+   "seeds": 1
+  },
+  {
+   "name": "fbmessenger",
+   "seeds": 1
+  },
+  {
    "name": "feedparser",
    "seeds": 1
   },
   {
-   "name": "ffmpeg-python",
+   "name": "ffmpy",
    "seeds": 1
   },
   {
-   "name": "fire",
+   "name": "fhaviary",
+   "seeds": 1
+  },
+  {
+   "name": "fhlmi",
    "seeds": 1
   },
   {
@@ -3042,15 +4792,19 @@
    "seeds": 1
   },
   {
-   "name": "fireworks-ai",
-   "seeds": 1
-  },
-  {
    "name": "fish-audio-sdk",
    "seeds": 1
   },
   {
-   "name": "flake8",
+   "name": "fla-core",
+   "seeds": 1
+  },
+  {
+   "name": "flagembedding",
+   "seeds": 1
+  },
+  {
+   "name": "flaml",
    "seeds": 1
   },
   {
@@ -3058,7 +4812,19 @@
    "seeds": 1
   },
   {
-   "name": "flask",
+   "name": "flashpack",
+   "seeds": 1
+  },
+  {
+   "name": "flask-cors",
+   "seeds": 1
+  },
+  {
+   "name": "flask-wtf",
+   "seeds": 1
+  },
+  {
+   "name": "flatten-dict",
    "seeds": 1
   },
   {
@@ -3070,11 +4836,11 @@
    "seeds": 1
   },
   {
-   "name": "freezegun",
+   "name": "free-proxy",
    "seeds": 1
   },
   {
-   "name": "fugashi",
+   "name": "freezegun",
    "seeds": 1
   },
   {
@@ -3082,11 +4848,27 @@
    "seeds": 1
   },
   {
-   "name": "future",
+   "name": "fuzzywuzzy",
    "seeds": 1
   },
   {
-   "name": "fuzzywuzzy",
+   "name": "g2p-en",
+   "seeds": 1
+  },
+  {
+   "name": "galore-torch",
+   "seeds": 1
+  },
+  {
+   "name": "gcloud-aio-storage",
+   "seeds": 1
+  },
+  {
+   "name": "gcsfs",
+   "seeds": 1
+  },
+  {
+   "name": "genai-perf",
    "seeds": 1
   },
   {
@@ -3098,6 +4880,22 @@
    "seeds": 1
   },
   {
+   "name": "giskard-agents",
+   "seeds": 1
+  },
+  {
+   "name": "giskard-checks",
+   "seeds": 1
+  },
+  {
+   "name": "giskard-llm",
+   "seeds": 1
+  },
+  {
+   "name": "giskard-scan",
+   "seeds": 1
+  },
+  {
    "name": "git-python",
    "seeds": 1
   },
@@ -3106,7 +4904,27 @@
    "seeds": 1
   },
   {
+   "name": "github-copilot-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "github3-py",
+   "seeds": 1
+  },
+  {
+   "name": "gitignore-parser",
+   "seeds": 1
+  },
+  {
+   "name": "gliner",
+   "seeds": 1
+  },
+  {
    "name": "gliner-py",
+   "seeds": 1
+  },
+  {
+   "name": "google-adk",
    "seeds": 1
   },
   {
@@ -3154,10 +4972,6 @@
    "seeds": 1
   },
   {
-   "name": "google-cloud-iam",
-   "seeds": 1
-  },
-  {
    "name": "google-cloud-iamconnectorcredentials",
    "seeds": 1
   },
@@ -3182,15 +4996,11 @@
    "seeds": 1
   },
   {
-   "name": "google-cloud-secret-manager",
-   "seeds": 1
-  },
-  {
    "name": "google-cloud-spanner",
    "seeds": 1
   },
   {
-   "name": "google-cloud-texttospeech",
+   "name": "google-cloud-translate",
    "seeds": 1
   },
   {
@@ -3226,7 +5036,15 @@
    "seeds": 1
   },
   {
-   "name": "gptqmodel",
+   "name": "gpustat",
+   "seeds": 1
+  },
+  {
+   "name": "gputil",
+   "seeds": 1
+  },
+  {
+   "name": "gql",
    "seeds": 1
   },
   {
@@ -3242,6 +5060,54 @@
    "seeds": 1
   },
   {
+   "name": "graphene",
+   "seeds": 1
+  },
+  {
+   "name": "graphlib-backport",
+   "seeds": 1
+  },
+  {
+   "name": "graphql-core",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-cache",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-chunking",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-common",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-input",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-llm",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-storage",
+   "seeds": 1
+  },
+  {
+   "name": "graphrag-vectors",
+   "seeds": 1
+  },
+  {
+   "name": "graspologic-native",
+   "seeds": 1
+  },
+  {
    "name": "grep-ast",
    "seeds": 1
   },
@@ -3254,6 +5120,14 @@
    "seeds": 1
   },
   {
+   "name": "groundingdino-py",
+   "seeds": 1
+  },
+  {
+   "name": "grpc-interceptor",
+   "seeds": 1
+  },
+  {
    "name": "grpcio-health-checking",
    "seeds": 1
   },
@@ -3262,7 +5136,23 @@
    "seeds": 1
   },
   {
-   "name": "grpcio-status",
+   "name": "gruut",
+   "seeds": 1
+  },
+  {
+   "name": "guardrails-ai-types",
+   "seeds": 1
+  },
+  {
+   "name": "guardrails-api",
+   "seeds": 1
+  },
+  {
+   "name": "guardrails-hub-types",
+   "seeds": 1
+  },
+  {
+   "name": "guardrails-jsonformer",
    "seeds": 1
   },
   {
@@ -3270,7 +5160,15 @@
    "seeds": 1
   },
   {
+   "name": "gymnasium",
+   "seeds": 1
+  },
+  {
    "name": "h2",
+   "seeds": 1
+  },
+  {
+   "name": "h5py",
    "seeds": 1
   },
   {
@@ -3302,11 +5200,15 @@
    "seeds": 1
   },
   {
-   "name": "hf-transfer",
+   "name": "hiplot",
    "seeds": 1
   },
   {
    "name": "hnswlib",
+   "seeds": 1
+  },
+  {
+   "name": "hpbandster",
    "seeds": 1
   },
   {
@@ -3318,15 +5220,31 @@
    "seeds": 1
   },
   {
-   "name": "httplib2",
-   "seeds": 1
-  },
-  {
    "name": "httpx-auth",
    "seeds": 1
   },
   {
+   "name": "huey",
+   "seeds": 1
+  },
+  {
+   "name": "humanize",
+   "seeds": 1
+  },
+  {
+   "name": "hydra-core",
+   "seeds": 1
+  },
+  {
    "name": "hyperbrowser",
+   "seeds": 1
+  },
+  {
+   "name": "hyperopt",
+   "seeds": 1
+  },
+  {
+   "name": "hyperpyyaml",
    "seeds": 1
   },
   {
@@ -3346,19 +5264,11 @@
    "seeds": 1
   },
   {
-   "name": "imageio-ffmpeg",
+   "name": "imap-tools",
    "seeds": 1
   },
   {
    "name": "imgcat",
-   "seeds": 1
-  },
-  {
-   "name": "immutabledict",
-   "seeds": 1
-  },
-  {
-   "name": "importlib-resources",
    "seeds": 1
   },
   {
@@ -3367,6 +5277,10 @@
   },
   {
    "name": "infinity-client",
+   "seeds": 1
+  },
+  {
+   "name": "inflect",
    "seeds": 1
   },
   {
@@ -3390,7 +5304,23 @@
    "seeds": 1
   },
   {
+   "name": "instructorembedding",
+   "seeds": 1
+  },
+  {
+   "name": "intel-extension-for-pytorch",
+   "seeds": 1
+  },
+  {
    "name": "interegular",
+   "seeds": 1
+  },
+  {
+   "name": "invisible-watermark",
+   "seeds": 1
+  },
+  {
+   "name": "ipadic",
    "seeds": 1
   },
   {
@@ -3406,23 +5336,39 @@
    "seeds": 1
   },
   {
+   "name": "jedi",
+   "seeds": 1
+  },
+  {
    "name": "jeepney",
    "seeds": 1
   },
   {
-   "name": "jieba",
+   "name": "jj-pytorchvideo",
    "seeds": 1
   },
   {
-   "name": "json-schema-to-pydantic",
+   "name": "jsonargparse",
    "seeds": 1
   },
   {
-   "name": "jsonpath-ng",
+   "name": "jsonpath-python",
+   "seeds": 1
+  },
+  {
+   "name": "jsonpickle",
    "seeds": 1
   },
   {
    "name": "jsonpointer",
+   "seeds": 1
+  },
+  {
+   "name": "julius",
+   "seeds": 1
+  },
+  {
+   "name": "jupyter-book",
    "seeds": 1
   },
   {
@@ -3434,7 +5380,15 @@
    "seeds": 1
   },
   {
-   "name": "kernels",
+   "name": "kaggle",
+   "seeds": 1
+  },
+  {
+   "name": "kagglehub",
+   "seeds": 1
+  },
+  {
+   "name": "keras",
    "seeds": 1
   },
   {
@@ -3442,7 +5396,27 @@
    "seeds": 1
   },
   {
+   "name": "kokoro",
+   "seeds": 1
+  },
+  {
+   "name": "kokoro-onnx",
+   "seeds": 1
+  },
+  {
    "name": "kstar-planner",
+   "seeds": 1
+  },
+  {
+   "name": "kubernetes-asyncio",
+   "seeds": 1
+  },
+  {
+   "name": "ladybug",
+   "seeds": 1
+  },
+  {
+   "name": "lance-namespace",
    "seeds": 1
   },
   {
@@ -3466,7 +5440,15 @@
    "seeds": 1
   },
   {
+   "name": "langchain-experimental",
+   "seeds": 1
+  },
+  {
    "name": "langchain-gigachat",
+   "seeds": 1
+  },
+  {
+   "name": "langchain-litellm",
    "seeds": 1
   },
   {
@@ -3475,6 +5457,18 @@
   },
   {
    "name": "langchain-perplexity",
+   "seeds": 1
+  },
+  {
+   "name": "langchain-qdrant",
+   "seeds": 1
+  },
+  {
+   "name": "langcodes",
+   "seeds": 1
+  },
+  {
+   "name": "langextract",
    "seeds": 1
   },
   {
@@ -3490,6 +5484,18 @@
    "seeds": 1
   },
   {
+   "name": "langsmith-pyo3",
+   "seeds": 1
+  },
+  {
+   "name": "lark-oapi",
+   "seeds": 1
+  },
+  {
+   "name": "late-interaction-kernels",
+   "seeds": 1
+  },
+  {
    "name": "latex2sympy2-extended",
    "seeds": 1
   },
@@ -3499,6 +5505,18 @@
   },
   {
    "name": "lazy-imports",
+   "seeds": 1
+  },
+  {
+   "name": "lazy-loader",
+   "seeds": 1
+  },
+  {
+   "name": "ldp",
+   "seeds": 1
+  },
+  {
+   "name": "levenshtein",
    "seeds": 1
   },
   {
@@ -3650,11 +5668,27 @@
    "seeds": 1
   },
   {
-   "name": "librosa",
+   "name": "libtmux",
    "seeds": 1
   },
   {
-   "name": "libtmux",
+   "name": "liccheck",
+   "seeds": 1
+  },
+  {
+   "name": "lightning-thunder",
+   "seeds": 1
+  },
+  {
+   "name": "limits",
+   "seeds": 1
+  },
+  {
+   "name": "line-profiler",
+   "seeds": 1
+  },
+  {
+   "name": "litdata",
    "seeds": 1
   },
   {
@@ -3682,11 +5716,395 @@
    "seeds": 1
   },
   {
-   "name": "livekit",
+   "name": "litlogger",
    "seeds": 1
   },
   {
-   "name": "livekit-api",
+   "name": "litserve",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-agents",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-blingfire",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-local-inference",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-aircaps",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-anam",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-anthropic",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-assemblyai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-asyncai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-atmee",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-avatario",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-avatartalk",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-aws",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-azure",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-baseten",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-bey",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-bithuman",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-bland",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-boson-ai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-boson-avatar",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-cambai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-cartesia",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-cerebras",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-clova",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-deepgram",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-did",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-elevenlabs",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-fal",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-finesse",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-fireworksai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-fishaudio",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-fonadalabs",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-gladia",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-gnani",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-google",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-gradium",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-groq",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-hamming",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-hume",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-inworld",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-kalpa",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-keyframe",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-langchain",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-lemonslice",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-liveavatar",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-lmnt",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-lokutor",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-meta",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-microsoft-ai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-minimax-ai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-mistralai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-murf",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-nabrah",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-neuphonic",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-nltk",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-nvidia",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-openai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-palabra",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-perplexity",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-phonic",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-plivo",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-protoface",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-resemble",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-reson8",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-respeecher",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-rime",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-rtzr",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-runway",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-sarvam",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-silero",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-silma",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-simli",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-simplismart",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-smallestai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-soniox",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-spatialreal-ai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-spatius",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-speechify",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-speechmatics",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-spitch",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-stepfun",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-synthesia",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-tavus",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-thunderphone",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-turn-detector",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-typecast",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-typesafe",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-ultravox",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-upliftai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-vakyam",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-vlmrun",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-xai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-plugins-zoom-ai",
+   "seeds": 1
+  },
+  {
+   "name": "livekit-protocol",
+   "seeds": 1
+  },
+  {
+   "name": "llama-cloud-services",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-embeddings-azure-openai",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-embeddings-gemini",
    "seeds": 1
   },
   {
@@ -3698,7 +6116,7 @@
    "seeds": 1
   },
   {
-   "name": "llama-index-embeddings-openai",
+   "name": "llama-index-embeddings-ollama",
    "seeds": 1
   },
   {
@@ -3706,11 +6124,35 @@
    "seeds": 1
   },
   {
-   "name": "llama-index-llms-openai",
+   "name": "llama-index-llms-azure-openai",
    "seeds": 1
   },
   {
-   "name": "llama-index-readers-file",
+   "name": "llama-index-postprocessor-cohere-rerank",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-postprocessor-colbert-rerank",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-postprocessor-flag-embedding-reranker",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-retrievers-bm25",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-vector-stores-chroma",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-vector-stores-elasticsearch",
+   "seeds": 1
+  },
+  {
+   "name": "llama-index-vector-stores-faiss",
    "seeds": 1
   },
   {
@@ -3718,7 +6160,35 @@
    "seeds": 1
   },
   {
+   "name": "llama-stack-api",
+   "seeds": 1
+  },
+  {
+   "name": "llama-stack-client",
+   "seeds": 1
+  },
+  {
+   "name": "llist",
+   "seeds": 1
+  },
+  {
+   "name": "llm",
+   "seeds": 1
+  },
+  {
    "name": "llm-sandbox",
+   "seeds": 1
+  },
+  {
+   "name": "llmcompressor",
+   "seeds": 1
+  },
+  {
+   "name": "llvmlite",
+   "seeds": 1
+  },
+  {
+   "name": "lmcache",
    "seeds": 1
   },
   {
@@ -3726,7 +6196,31 @@
    "seeds": 1
   },
   {
+   "name": "locust",
+   "seeds": 1
+  },
+  {
+   "name": "lomo-optim",
+   "seeds": 1
+  },
+  {
+   "name": "lorem",
+   "seeds": 1
+  },
+  {
+   "name": "loudness",
+   "seeds": 1
+  },
+  {
    "name": "lox",
+   "seeds": 1
+  },
+  {
+   "name": "lpips",
+   "seeds": 1
+  },
+  {
+   "name": "lsprotocol",
    "seeds": 1
   },
   {
@@ -3734,7 +6228,7 @@
    "seeds": 1
   },
   {
-   "name": "magika",
+   "name": "lxml-stubs",
    "seeds": 1
   },
   {
@@ -3746,11 +6240,19 @@
    "seeds": 1
   },
   {
-   "name": "mammoth",
+   "name": "mako",
+   "seeds": 1
+  },
+  {
+   "name": "mamba-ssm",
    "seeds": 1
   },
   {
    "name": "mangum",
+   "seeds": 1
+  },
+  {
+   "name": "manifest-ml",
    "seeds": 1
   },
   {
@@ -3767,6 +6269,14 @@
   },
   {
    "name": "marshmallow-enum",
+   "seeds": 1
+  },
+  {
+   "name": "mattermostwrapper",
+   "seeds": 1
+  },
+  {
+   "name": "maturin",
    "seeds": 1
   },
   {
@@ -3802,11 +6312,31 @@
    "seeds": 1
   },
   {
+   "name": "mecab-python3",
+   "seeds": 1
+  },
+  {
+   "name": "megaparse-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "meilisearch",
+   "seeds": 1
+  },
+  {
    "name": "meilisearch-python-sdk",
    "seeds": 1
   },
   {
    "name": "memori",
+   "seeds": 1
+  },
+  {
+   "name": "mergekit",
+   "seeds": 1
+  },
+  {
+   "name": "meson",
    "seeds": 1
   },
   {
@@ -3850,11 +6380,27 @@
    "seeds": 1
   },
   {
+   "name": "mike",
+   "seeds": 1
+  },
+  {
+   "name": "mikeshardmind-base2048",
+   "seeds": 1
+  },
+  {
    "name": "milvus",
    "seeds": 1
   },
   {
-   "name": "milvus-lite",
+   "name": "minify-html",
+   "seeds": 1
+  },
+  {
+   "name": "minio",
+   "seeds": 1
+  },
+  {
+   "name": "misaki",
    "seeds": 1
   },
   {
@@ -3866,7 +6412,11 @@
    "seeds": 1
   },
   {
-   "name": "mkdocs",
+   "name": "mkautodoc",
+   "seeds": 1
+  },
+  {
+   "name": "mkdocs-autorefs",
    "seeds": 1
   },
   {
@@ -3874,15 +6424,23 @@
    "seeds": 1
   },
   {
+   "name": "mkdocs-git-revision-date-localized-plugin",
+   "seeds": 1
+  },
+  {
+   "name": "mkdocs-glightbox",
+   "seeds": 1
+  },
+  {
+   "name": "mkdocs-include-markdown-plugin",
+   "seeds": 1
+  },
+  {
    "name": "mkdocs-llmstxt",
    "seeds": 1
   },
   {
-   "name": "mkdocs-material-extensions",
-   "seeds": 1
-  },
-  {
-   "name": "mkdocs-minify-plugin",
+   "name": "mkdocs-swagger-ui-tag",
    "seeds": 1
   },
   {
@@ -3890,7 +6448,35 @@
    "seeds": 1
   },
   {
-   "name": "mmh3",
+   "name": "ml-dtypes",
+   "seeds": 1
+  },
+  {
+   "name": "mlflow-dbstore",
+   "seeds": 1
+  },
+  {
+   "name": "mlflow-jfrog-plugin",
+   "seeds": 1
+  },
+  {
+   "name": "mlflow-skinny",
+   "seeds": 1
+  },
+  {
+   "name": "mlflow-tracing",
+   "seeds": 1
+  },
+  {
+   "name": "mlx-audio",
+   "seeds": 1
+  },
+  {
+   "name": "mlx-vlm",
+   "seeds": 1
+  },
+  {
+   "name": "mmengine-lite",
    "seeds": 1
   },
   {
@@ -3906,7 +6492,11 @@
    "seeds": 1
   },
   {
-   "name": "modelscope",
+   "name": "modelexpress",
+   "seeds": 1
+  },
+  {
+   "name": "modin",
    "seeds": 1
   },
   {
@@ -3914,11 +6504,15 @@
    "seeds": 1
   },
   {
-   "name": "moviepy",
+   "name": "moonshine-voice",
    "seeds": 1
   },
   {
-   "name": "mpmath",
+   "name": "moq-rs",
+   "seeds": 1
+  },
+  {
+   "name": "mpi4py",
    "seeds": 1
   },
   {
@@ -3938,7 +6532,19 @@
    "seeds": 1
   },
   {
+   "name": "mteb",
+   "seeds": 1
+  },
+  {
+   "name": "mthreads-ml-py",
+   "seeds": 1
+  },
+  {
    "name": "multion",
+   "seeds": 1
+  },
+  {
+   "name": "munch",
    "seeds": 1
   },
   {
@@ -3954,19 +6560,27 @@
    "seeds": 1
   },
   {
+   "name": "nano-vectordb",
+   "seeds": 1
+  },
+  {
+   "name": "nanobind",
+   "seeds": 1
+  },
+  {
    "name": "narwhals",
    "seeds": 1
   },
   {
-   "name": "nbclient",
-   "seeds": 1
-  },
-  {
-   "name": "nbformat",
+   "name": "natsort",
    "seeds": 1
   },
   {
    "name": "nbmake",
+   "seeds": 1
+  },
+  {
+   "name": "nccl4py",
    "seeds": 1
   },
   {
@@ -3978,7 +6592,19 @@
    "seeds": 1
   },
   {
+   "name": "nemo-text-processing",
+   "seeds": 1
+  },
+  {
+   "name": "neo4j-viz",
+   "seeds": 1
+  },
+  {
    "name": "neologdn",
+   "seeds": 1
+  },
+  {
+   "name": "nevergrad",
    "seeds": 1
   },
   {
@@ -3990,7 +6616,23 @@
    "seeds": 1
   },
   {
+   "name": "nixl-cu13",
+   "seeds": 1
+  },
+  {
    "name": "nodeenv",
+   "seeds": 1
+  },
+  {
+   "name": "notdiamond",
+   "seeds": 1
+  },
+  {
+   "name": "numexpr",
+   "seeds": 1
+  },
+  {
+   "name": "numpy-typing-compat",
    "seeds": 1
   },
   {
@@ -4002,7 +6644,35 @@
    "seeds": 1
   },
   {
-   "name": "nvidia-cudnn-frontend",
+   "name": "nvidia-cublas-cu11",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cublas-cu12",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cuda-cupti",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cuda-nvrtc",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cuda-runtime-cu11",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cuda-runtime-cu12",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-cuda-tileiras",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-curand-cu12",
    "seeds": 1
   },
   {
@@ -4014,11 +6684,15 @@
    "seeds": 1
   },
   {
-   "name": "nvidia-ml-py",
+   "name": "nvidia-matmul-heuristics",
    "seeds": 1
   },
   {
-   "name": "nvidia-modelopt",
+   "name": "nvidia-nccl-cu12",
+   "seeds": 1
+  },
+  {
+   "name": "nvidia-nccl-cu13",
    "seeds": 1
   },
   {
@@ -4026,11 +6700,11 @@
    "seeds": 1
   },
   {
-   "name": "nvtx",
+   "name": "ocifs",
    "seeds": 1
   },
   {
-   "name": "onnx",
+   "name": "onepassword-sdk",
    "seeds": 1
   },
   {
@@ -4046,7 +6720,7 @@
    "seeds": 1
   },
   {
-   "name": "openai-harmony",
+   "name": "open-clip-torch",
    "seeds": 1
   },
   {
@@ -4055,6 +6729,22 @@
   },
   {
    "name": "openapi-spec-validator",
+   "seeds": 1
+  },
+  {
+   "name": "openengine-openengine-grpc-python",
+   "seeds": 1
+  },
+  {
+   "name": "openengine-openengine-protocolbuffers-pyi",
+   "seeds": 1
+  },
+  {
+   "name": "openengine-openengine-protocolbuffers-python",
+   "seeds": 1
+  },
+  {
+   "name": "openenv-core",
    "seeds": 1
   },
   {
@@ -4074,7 +6764,15 @@
    "seeds": 1
   },
   {
+   "name": "openinference-instrumentation",
+   "seeds": 1
+  },
+  {
    "name": "openinference-instrumentation-agno",
+   "seeds": 1
+  },
+  {
+   "name": "openinference-instrumentation-openai",
    "seeds": 1
   },
   {
@@ -4082,15 +6780,19 @@
    "seeds": 1
   },
   {
+   "name": "openinference-semantic-conventions",
+   "seeds": 1
+  },
+  {
    "name": "openlit",
    "seeds": 1
   },
   {
-   "name": "opensandbox",
+   "name": "openreview-py",
    "seeds": 1
   },
   {
-   "name": "opentelemetry-distro",
+   "name": "openreward",
    "seeds": 1
   },
   {
@@ -4106,15 +6808,31 @@
    "seeds": 1
   },
   {
-   "name": "opentelemetry-exporter-prometheus",
+   "name": "opentelemetry-instrumentation-agno",
    "seeds": 1
   },
   {
-   "name": "opentelemetry-instrumentation",
+   "name": "opentelemetry-instrumentation-alephalpha",
    "seeds": 1
   },
   {
-   "name": "opentelemetry-instrumentation-fastapi",
+   "name": "opentelemetry-instrumentation-anthropic",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-bedrock",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-chromadb",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-cohere",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-crewai",
    "seeds": 1
   },
   {
@@ -4122,11 +6840,127 @@
    "seeds": 1
   },
   {
+   "name": "opentelemetry-instrumentation-google-generativeai",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-groq",
+   "seeds": 1
+  },
+  {
    "name": "opentelemetry-instrumentation-grpc",
    "seeds": 1
   },
   {
-   "name": "opentelemetry-instrumentation-httpx",
+   "name": "opentelemetry-instrumentation-haystack",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-lancedb",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-langchain",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-litellm",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-llamaindex",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-logging",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-marqo",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-mcp",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-milvus",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-mistralai",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-ollama",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-openai",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-openai-agents",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-pinecone",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-qdrant",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-redis",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-replicate",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-requests",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-sagemaker",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-sqlalchemy",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-together",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-transformers",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-urllib3",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-vertexai",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-voyageai",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-watsonx",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-weaviate",
+   "seeds": 1
+  },
+  {
+   "name": "opentelemetry-instrumentation-writer",
    "seeds": 1
   },
   {
@@ -4134,39 +6968,35 @@
    "seeds": 1
   },
   {
+   "name": "opentelemetry-proto",
+   "seeds": 1
+  },
+  {
    "name": "opentelemetry-resourcedetector-gcp",
    "seeds": 1
   },
   {
-   "name": "opentelemetry-semantic-conventions-ai",
+   "name": "optimum-amd",
    "seeds": 1
   },
   {
-   "name": "optimum",
+   "name": "optimum-benchmark",
    "seeds": 1
   },
   {
-   "name": "optimum-habana",
+   "name": "optimum-furiosa",
    "seeds": 1
   },
   {
-   "name": "optimum-intel",
+   "name": "optimum-graphcore",
    "seeds": 1
   },
   {
-   "name": "optuna",
+   "name": "optmoe",
    "seeds": 1
   },
   {
    "name": "orgparse",
-   "seeds": 1
-  },
-  {
-   "name": "ormsgpack",
-   "seeds": 1
-  },
-  {
-   "name": "oslex",
    "seeds": 1
   },
   {
@@ -4178,11 +7008,35 @@
    "seeds": 1
   },
   {
+   "name": "owlrl",
+   "seeds": 1
+  },
+  {
+   "name": "oyaml",
+   "seeds": 1
+  },
+  {
    "name": "paddlepaddle",
    "seeds": 1
   },
   {
    "name": "panflute",
+   "seeds": 1
+  },
+  {
+   "name": "paper-qa-docling",
+   "seeds": 1
+  },
+  {
+   "name": "paper-qa-nemotron",
+   "seeds": 1
+  },
+  {
+   "name": "paper-qa-pymupdf",
+   "seeds": 1
+  },
+  {
+   "name": "paper-qa-pypdf",
    "seeds": 1
   },
   {
@@ -4194,7 +7048,19 @@
    "seeds": 1
   },
   {
-   "name": "parameterized",
+   "name": "paramiko",
+   "seeds": 1
+  },
+  {
+   "name": "passlib",
+   "seeds": 1
+  },
+  {
+   "name": "patchelf",
+   "seeds": 1
+  },
+  {
+   "name": "patchright",
    "seeds": 1
   },
   {
@@ -4202,15 +7068,11 @@
    "seeds": 1
   },
   {
+   "name": "pdbpp",
+   "seeds": 1
+  },
+  {
    "name": "pddl",
-   "seeds": 1
-  },
-  {
-   "name": "pdfminer-six",
-   "seeds": 1
-  },
-  {
-   "name": "pdfplumber",
    "seeds": 1
   },
   {
@@ -4226,11 +7088,19 @@
    "seeds": 1
   },
   {
+   "name": "pgmq",
+   "seeds": 1
+  },
+  {
    "name": "pgserver",
    "seeds": 1
   },
   {
    "name": "pi-heif",
+   "seeds": 1
+  },
+  {
+   "name": "piexif",
    "seeds": 1
   },
   {
@@ -4242,15 +7112,39 @@
    "seeds": 1
   },
   {
-   "name": "pinecone-client",
-   "seeds": 1
-  },
-  {
    "name": "pinecone-text",
    "seeds": 1
   },
   {
    "name": "pip-tools",
+   "seeds": 1
+  },
+  {
+   "name": "pipecat-ai",
+   "seeds": 1
+  },
+  {
+   "name": "pipecat-ai-context-hub",
+   "seeds": 1
+  },
+  {
+   "name": "pipecat-ai-prebuilt",
+   "seeds": 1
+  },
+  {
+   "name": "pipecat-resampler",
+   "seeds": 1
+  },
+  {
+   "name": "piper-tts",
+   "seeds": 1
+  },
+  {
+   "name": "pipmaster",
+   "seeds": 1
+  },
+  {
+   "name": "playwright-stealth",
    "seeds": 1
   },
   {
@@ -4262,11 +7156,27 @@
    "seeds": 1
   },
   {
+   "name": "pocket-tts",
+   "seeds": 1
+  },
+  {
+   "name": "poethepoet",
+   "seeds": 1
+  },
+  {
    "name": "poetry",
    "seeds": 1
   },
   {
-   "name": "portkey-ai",
+   "name": "polyfile-weave",
+   "seeds": 1
+  },
+  {
+   "name": "polygraphy",
+   "seeds": 1
+  },
+  {
+   "name": "praisonai-sandbox",
    "seeds": 1
   },
   {
@@ -4274,15 +7184,11 @@
    "seeds": 1
   },
   {
-   "name": "prefect",
+   "name": "predibase",
    "seeds": 1
   },
   {
-   "name": "presidio-analyzer",
-   "seeds": 1
-  },
-  {
-   "name": "presidio-anonymizer",
+   "name": "prek",
    "seeds": 1
   },
   {
@@ -4298,7 +7204,7 @@
    "seeds": 1
   },
   {
-   "name": "prometheus-fastapi-instrumentator",
+   "name": "prometheus-flask-exporter",
    "seeds": 1
   },
   {
@@ -4322,11 +7228,15 @@
    "seeds": 1
   },
   {
-   "name": "psycopg2",
+   "name": "ptitprince",
    "seeds": 1
   },
   {
    "name": "ptyprocess",
+   "seeds": 1
+  },
+  {
+   "name": "pulp",
    "seeds": 1
   },
   {
@@ -4338,7 +7248,15 @@
    "seeds": 1
   },
   {
-   "name": "py-cpuinfo",
+   "name": "pvkoala",
+   "seeds": 1
+  },
+  {
+   "name": "py-grpc-prometheus",
+   "seeds": 1
+  },
+  {
+   "name": "py-markdown-table",
    "seeds": 1
   },
   {
@@ -4346,11 +7264,7 @@
    "seeds": 1
   },
   {
-   "name": "pyarrow-stubs",
-   "seeds": 1
-  },
-  {
-   "name": "pyasn1",
+   "name": "pyannote-audio",
    "seeds": 1
   },
   {
@@ -4363,6 +7277,26 @@
   },
   {
    "name": "pybase62",
+   "seeds": 1
+  },
+  {
+   "name": "pybind11-stubgen",
+   "seeds": 1
+  },
+  {
+   "name": "pybrowsers",
+   "seeds": 1
+  },
+  {
+   "name": "pybtex",
+   "seeds": 1
+  },
+  {
+   "name": "pyclipper",
+   "seeds": 1
+  },
+  {
+   "name": "pycocotools",
    "seeds": 1
   },
   {
@@ -4390,7 +7324,23 @@
    "seeds": 1
   },
   {
+   "name": "pydash",
+   "seeds": 1
+  },
+  {
+   "name": "pydata-sphinx-theme",
+   "seeds": 1
+  },
+  {
    "name": "pydeck",
+   "seeds": 1
+  },
+  {
+   "name": "pydoc-markdown",
+   "seeds": 1
+  },
+  {
+   "name": "pydot",
    "seeds": 1
   },
   {
@@ -4410,7 +7360,19 @@
    "seeds": 1
   },
   {
+   "name": "pygls",
+   "seeds": 1
+  },
+  {
+   "name": "pygobject",
+   "seeds": 1
+  },
+  {
    "name": "pyink",
+   "seeds": 1
+  },
+  {
+   "name": "pyinstrument",
    "seeds": 1
   },
   {
@@ -4418,7 +7380,15 @@
    "seeds": 1
   },
   {
-   "name": "pylance",
+   "name": "pykakasi",
+   "seeds": 1
+  },
+  {
+   "name": "pykwalify",
+   "seeds": 1
+  },
+  {
+   "name": "pylate",
    "seeds": 1
   },
   {
@@ -4430,6 +7400,22 @@
    "seeds": 1
   },
   {
+   "name": "pylint-per-file-ignores",
+   "seeds": 1
+  },
+  {
+   "name": "pylint-pydantic",
+   "seeds": 1
+  },
+  {
+   "name": "pyloudnorm",
+   "seeds": 1
+  },
+  {
+   "name": "pymilvus-model",
+   "seeds": 1
+  },
+  {
    "name": "pymochow",
    "seeds": 1
   },
@@ -4438,19 +7424,15 @@
    "seeds": 1
   },
   {
-   "name": "pynvvideocodec",
+   "name": "pympler",
+   "seeds": 1
+  },
+  {
+   "name": "pymssql",
    "seeds": 1
   },
   {
    "name": "pyobvector",
-   "seeds": 1
-  },
-  {
-   "name": "pyodbc",
-   "seeds": 1
-  },
-  {
-   "name": "pyotp",
    "seeds": 1
   },
   {
@@ -4470,15 +7452,11 @@
    "seeds": 1
   },
   {
-   "name": "pypdfium2",
-   "seeds": 1
-  },
-  {
    "name": "pyphen",
    "seeds": 1
   },
   {
-   "name": "pypika",
+   "name": "pyppeteer",
    "seeds": 1
   },
   {
@@ -4490,7 +7468,7 @@
    "seeds": 1
   },
   {
-   "name": "pyright",
+   "name": "pyrnnoise",
    "seeds": 1
   },
   {
@@ -4502,11 +7480,39 @@
    "seeds": 1
   },
   {
+   "name": "pysftp",
+   "seeds": 1
+  },
+  {
+   "name": "pyshine",
+   "seeds": 1
+  },
+  {
+   "name": "pysqlite3",
+   "seeds": 1
+  },
+  {
+   "name": "pystache",
+   "seeds": 1
+  },
+  {
+   "name": "pystray",
+   "seeds": 1
+  },
+  {
    "name": "pytablewriter",
    "seeds": 1
   },
   {
-   "name": "pytest-datadir",
+   "name": "pytest-benchmark",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-csv",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-dependency",
    "seeds": 1
   },
   {
@@ -4518,11 +7524,27 @@
    "seeds": 1
   },
   {
-   "name": "pytest-env",
+   "name": "pytest-examples",
    "seeds": 1
   },
   {
-   "name": "pytest-examples",
+   "name": "pytest-html",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-httpserver",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-integration",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-random-order",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-recording",
    "seeds": 1
   },
   {
@@ -4534,7 +7556,27 @@
    "seeds": 1
   },
   {
+   "name": "pytest-rich",
+   "seeds": 1
+  },
+  {
    "name": "pytest-textual-snapshot",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-threadleak",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-timer",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-unused-fixtures",
+   "seeds": 1
+  },
+  {
+   "name": "pytest-vcr",
    "seeds": 1
   },
   {
@@ -4542,15 +7584,31 @@
    "seeds": 1
   },
   {
+   "name": "pythainlp",
+   "seeds": 1
+  },
+  {
    "name": "python-arango",
    "seeds": 1
   },
   {
-   "name": "python-frontmatter",
+   "name": "python-calamine",
+   "seeds": 1
+  },
+  {
+   "name": "python-datauri",
+   "seeds": 1
+  },
+  {
+   "name": "python-engineio",
    "seeds": 1
   },
   {
    "name": "python-gitlab",
+   "seeds": 1
+  },
+  {
+   "name": "python-magic-bin",
    "seeds": 1
   },
   {
@@ -4570,10 +7628,6 @@
    "seeds": 1
   },
   {
-   "name": "pythonnet",
-   "seeds": 1
-  },
-  {
    "name": "pytidb",
    "seeds": 1
   },
@@ -4582,7 +7636,19 @@
    "seeds": 1
   },
   {
+   "name": "pyturso",
+   "seeds": 1
+  },
+  {
+   "name": "pyvips",
+   "seeds": 1
+  },
+  {
    "name": "pywebrtc-audio",
+   "seeds": 1
+  },
+  {
+   "name": "pywebview",
    "seeds": 1
   },
   {
@@ -4594,11 +7660,27 @@
    "seeds": 1
   },
   {
+   "name": "pyworld",
+   "seeds": 1
+  },
+  {
    "name": "pyxlsb",
    "seeds": 1
   },
   {
+   "name": "pyzotero",
+   "seeds": 1
+  },
+  {
+   "name": "q-galore-torch",
+   "seeds": 1
+  },
+  {
    "name": "qdrant-edge-py",
+   "seeds": 1
+  },
+  {
+   "name": "qianfan",
    "seeds": 1
   },
   {
@@ -4614,7 +7696,11 @@
    "seeds": 1
   },
   {
-   "name": "questionary",
+   "name": "qwen-omni-utils",
+   "seeds": 1
+  },
+  {
+   "name": "qwen-vl-utils",
    "seeds": 1
   },
   {
@@ -4626,7 +7712,15 @@
    "seeds": 1
   },
   {
+   "name": "ragas",
+   "seeds": 1
+  },
+  {
    "name": "rapidocr",
+   "seeds": 1
+  },
+  {
+   "name": "rasa-sdk",
    "seeds": 1
   },
   {
@@ -4634,7 +7728,15 @@
    "seeds": 1
   },
   {
-   "name": "ray",
+   "name": "rdflib",
+   "seeds": 1
+  },
+  {
+   "name": "rdkit",
+   "seeds": 1
+  },
+  {
+   "name": "readabilipy",
    "seeds": 1
   },
   {
@@ -4642,7 +7744,19 @@
    "seeds": 1
   },
   {
+   "name": "refurb",
+   "seeds": 1
+  },
+  {
    "name": "reka-api",
+   "seeds": 1
+  },
+  {
+   "name": "relate-db",
+   "seeds": 1
+  },
+  {
+   "name": "reme-ai",
    "seeds": 1
   },
   {
@@ -4650,15 +7764,15 @@
    "seeds": 1
   },
   {
-   "name": "replicate",
+   "name": "requests-auth-aws-sigv4",
    "seeds": 1
   },
   {
-   "name": "requests-mock",
+   "name": "rerankers",
    "seeds": 1
   },
   {
-   "name": "requests-toolbelt",
+   "name": "resampy",
    "seeds": 1
   },
   {
@@ -4666,11 +7780,39 @@
    "seeds": 1
   },
   {
+   "name": "respx",
+   "seeds": 1
+  },
+  {
    "name": "restrictedpython",
    "seeds": 1
   },
   {
+   "name": "retry",
+   "seeds": 1
+  },
+  {
+   "name": "rhoknp",
+   "seeds": 1
+  },
+  {
+   "name": "rime-api",
+   "seeds": 1
+  },
+  {
+   "name": "rimelabs-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "ripgrep",
+   "seeds": 1
+  },
+  {
    "name": "rlcard",
+   "seeds": 1
+  },
+  {
+   "name": "rocketchat-api",
    "seeds": 1
   },
   {
@@ -4686,6 +7828,14 @@
    "seeds": 1
   },
   {
+   "name": "rstr",
+   "seeds": 1
+  },
+  {
+   "name": "rudder-sdk-python",
+   "seeds": 1
+  },
+  {
    "name": "ruptures",
    "seeds": 1
   },
@@ -4694,11 +7844,31 @@
    "seeds": 1
   },
   {
-   "name": "s3fs",
+   "name": "safehttpx",
    "seeds": 1
   },
   {
-   "name": "safehttpx",
+   "name": "sanic",
+   "seeds": 1
+  },
+  {
+   "name": "sanic-cors",
+   "seeds": 1
+  },
+  {
+   "name": "sanic-jwt",
+   "seeds": 1
+  },
+  {
+   "name": "sanic-routing",
+   "seeds": 1
+  },
+  {
+   "name": "sarvamai",
+   "seeds": 1
+  },
+  {
+   "name": "scao",
    "seeds": 1
   },
   {
@@ -4710,11 +7880,19 @@
    "seeds": 1
   },
   {
+   "name": "schedulefree",
+   "seeds": 1
+  },
+  {
    "name": "scholarly",
    "seeds": 1
   },
   {
    "name": "scikit-network",
+   "seeds": 1
+  },
+  {
+   "name": "scikit-optimize",
    "seeds": 1
   },
   {
@@ -4726,11 +7904,7 @@
    "seeds": 1
   },
   {
-   "name": "seaborn",
-   "seeds": 1
-  },
-  {
-   "name": "semantic-kernel",
+   "name": "sdnq",
    "seeds": 1
   },
   {
@@ -4739,6 +7913,10 @@
   },
   {
    "name": "semantic-version",
+   "seeds": 1
+  },
+  {
+   "name": "semchunk",
    "seeds": 1
   },
   {
@@ -4751,6 +7929,18 @@
   },
   {
    "name": "sendgrid",
+   "seeds": 1
+  },
+  {
+   "name": "sensai-utils",
+   "seeds": 1
+  },
+  {
+   "name": "sentencex",
+   "seeds": 1
+  },
+  {
+   "name": "seqeval",
    "seeds": 1
   },
   {
@@ -4778,6 +7968,10 @@
    "seeds": 1
   },
   {
+   "name": "sglang",
+   "seeds": 1
+  },
+  {
    "name": "sglang-kernel",
    "seeds": 1
   },
@@ -4790,11 +7984,15 @@
    "seeds": 1
   },
   {
-   "name": "simple-salesforce",
+   "name": "silero-vad",
    "seeds": 1
   },
   {
-   "name": "simpleeval",
+   "name": "simli-ai",
+   "seeds": 1
+  },
+  {
+   "name": "simple-salesforce",
    "seeds": 1
   },
   {
@@ -4806,11 +8004,19 @@
    "seeds": 1
   },
   {
-   "name": "skops",
+   "name": "sklearn-crfsuite",
    "seeds": 1
   },
   {
    "name": "slackbot",
+   "seeds": 1
+  },
+  {
+   "name": "slowapi",
+   "seeds": 1
+  },
+  {
+   "name": "smg-grpc-proto",
    "seeds": 1
   },
   {
@@ -4834,10 +8040,6 @@
    "seeds": 1
   },
   {
-   "name": "smolagents",
-   "seeds": 1
-  },
-  {
    "name": "snowflake",
    "seeds": 1
   },
@@ -4846,11 +8048,15 @@
    "seeds": 1
   },
   {
-   "name": "socksio",
+   "name": "spacy-pkuseg",
    "seeds": 1
   },
   {
-   "name": "soxr",
+   "name": "spandrel",
+   "seeds": 1
+  },
+  {
+   "name": "spark-ai-python",
    "seeds": 1
   },
   {
@@ -4858,11 +8064,31 @@
    "seeds": 1
   },
   {
-   "name": "sphinx-book-theme",
+   "name": "speechmatics-agent-stt",
+   "seeds": 1
+  },
+  {
+   "name": "speechrecognition",
    "seeds": 1
   },
   {
    "name": "sphinx-click",
+   "seeds": 1
+  },
+  {
+   "name": "sphinx-design",
+   "seeds": 1
+  },
+  {
+   "name": "sphinx-intl",
+   "seeds": 1
+  },
+  {
+   "name": "sphinx-tabs",
+   "seeds": 1
+  },
+  {
+   "name": "sphinx-toolbox",
    "seeds": 1
   },
   {
@@ -4878,10 +8104,6 @@
    "seeds": 1
   },
   {
-   "name": "sqlglot",
-   "seeds": 1
-  },
-  {
    "name": "sqlite-utils",
    "seeds": 1
   },
@@ -4894,11 +8116,27 @@
    "seeds": 1
   },
   {
+   "name": "sqlvalidator",
+   "seeds": 1
+  },
+  {
+   "name": "srsly",
+   "seeds": 1
+  },
+  {
    "name": "st-attn",
    "seeds": 1
   },
   {
    "name": "stagehand",
+   "seeds": 1
+  },
+  {
+   "name": "standardwebhooks",
+   "seeds": 1
+  },
+  {
+   "name": "stanza",
    "seeds": 1
   },
   {
@@ -4914,11 +8152,35 @@
    "seeds": 1
   },
   {
+   "name": "stdlibs",
+   "seeds": 1
+  },
+  {
+   "name": "strands-agents-tools",
+   "seeds": 1
+  },
+  {
+   "name": "strawberry-graphql",
+   "seeds": 1
+  },
+  {
+   "name": "strenum",
+   "seeds": 1
+  },
+  {
    "name": "striprtf",
    "seeds": 1
   },
   {
-   "name": "structlog",
+   "name": "structlog-sentry",
+   "seeds": 1
+  },
+  {
+   "name": "sudachidict-core",
+   "seeds": 1
+  },
+  {
+   "name": "sudachipy",
    "seeds": 1
   },
   {
@@ -4930,7 +8192,11 @@
    "seeds": 1
   },
   {
-   "name": "surya-ocr",
+   "name": "swanlab",
+   "seeds": 1
+  },
+  {
+   "name": "swe-rex",
    "seeds": 1
   },
   {
@@ -4938,7 +8204,15 @@
    "seeds": 1
   },
   {
-   "name": "tantivy",
+   "name": "syrupy",
+   "seeds": 1
+  },
+  {
+   "name": "ta",
+   "seeds": 1
+  },
+  {
+   "name": "tarsafe",
    "seeds": 1
   },
   {
@@ -4946,11 +8220,35 @@
    "seeds": 1
   },
   {
+   "name": "tblib",
+   "seeds": 1
+  },
+  {
    "name": "temporalio",
    "seeds": 1
   },
   {
-   "name": "tensorflow",
+   "name": "tensorflow-cpu-aws",
+   "seeds": 1
+  },
+  {
+   "name": "tensorflow-hub",
+   "seeds": 1
+  },
+  {
+   "name": "tensorflow-intel",
+   "seeds": 1
+  },
+  {
+   "name": "tensorflow-io-gcs-filesystem",
+   "seeds": 1
+  },
+  {
+   "name": "tensorflow-metal",
+   "seeds": 1
+  },
+  {
+   "name": "tensorflow-text",
    "seeds": 1
   },
   {
@@ -4958,15 +8256,15 @@
    "seeds": 1
   },
   {
-   "name": "textblob",
+   "name": "tensorrt-llm",
    "seeds": 1
   },
   {
-   "name": "textual-dev",
+   "name": "terminaltables",
    "seeds": 1
   },
   {
-   "name": "tf-keras",
+   "name": "tf-slim",
    "seeds": 1
   },
   {
@@ -4975,6 +8273,14 @@
   },
   {
    "name": "threadpoolctl",
+   "seeds": 1
+  },
+  {
+   "name": "thrift",
+   "seeds": 1
+  },
+  {
+   "name": "tifffile",
    "seeds": 1
   },
   {
@@ -4987,6 +8293,10 @@
   },
   {
    "name": "tinyhtml5",
+   "seeds": 1
+  },
+  {
+   "name": "tinytag",
    "seeds": 1
   },
   {
@@ -5006,6 +8316,10 @@
    "seeds": 1
   },
   {
+   "name": "toml-sort",
+   "seeds": 1
+  },
+  {
    "name": "tomli-w",
    "seeds": 1
   },
@@ -5014,7 +8328,31 @@
    "seeds": 1
   },
   {
+   "name": "torch-c-dlpack-ext",
+   "seeds": 1
+  },
+  {
    "name": "torch-memory-saver",
+   "seeds": 1
+  },
+  {
+   "name": "torch-optimi",
+   "seeds": 1
+  },
+  {
+   "name": "torchada",
+   "seeds": 1
+  },
+  {
+   "name": "torchdiffeq",
+   "seeds": 1
+  },
+  {
+   "name": "torchinfo",
+   "seeds": 1
+  },
+  {
+   "name": "torchsde",
    "seeds": 1
   },
   {
@@ -5026,7 +8364,19 @@
    "seeds": 1
   },
   {
-   "name": "trackio",
+   "name": "transformers-mic",
+   "seeds": 1
+  },
+  {
+   "name": "transformers-mlinter",
+   "seeds": 1
+  },
+  {
+   "name": "tree-recurrence",
+   "seeds": 1
+  },
+  {
+   "name": "tree-sitter-bash",
    "seeds": 1
   },
   {
@@ -5038,11 +8388,19 @@
    "seeds": 1
   },
   {
-   "name": "tree-sitter-python",
+   "name": "tree-sitter-javascript",
+   "seeds": 1
+  },
+  {
+   "name": "tree-sitter-typescript",
    "seeds": 1
   },
   {
    "name": "tree-sitter-yaml",
+   "seeds": 1
+  },
+  {
+   "name": "treelib",
    "seeds": 1
   },
   {
@@ -5054,15 +8412,31 @@
    "seeds": 1
   },
   {
-   "name": "triton",
-   "seeds": 1
-  },
-  {
    "name": "triton-windows",
    "seeds": 1
   },
   {
-   "name": "trl",
+   "name": "trulens-core",
+   "seeds": 1
+  },
+  {
+   "name": "trulens-dashboard",
+   "seeds": 1
+  },
+  {
+   "name": "trulens-eval",
+   "seeds": 1
+  },
+  {
+   "name": "trulens-feedback",
+   "seeds": 1
+  },
+  {
+   "name": "trulens-otel-semconv",
+   "seeds": 1
+  },
+  {
+   "name": "truss",
    "seeds": 1
   },
   {
@@ -5086,10 +8460,6 @@
    "seeds": 1
   },
   {
-   "name": "twilio",
-   "seeds": 1
-  },
-  {
    "name": "typer-slim",
    "seeds": 1
   },
@@ -5098,11 +8468,11 @@
    "seeds": 1
   },
   {
-   "name": "types-beautifulsoup4",
+   "name": "types-aiobotocore-bedrock-runtime",
    "seeds": 1
   },
   {
-   "name": "types-boto3",
+   "name": "types-beautifulsoup4",
    "seeds": 1
   },
   {
@@ -5134,10 +8504,6 @@
    "seeds": 1
   },
   {
-   "name": "types-protobuf",
-   "seeds": 1
-  },
-  {
    "name": "types-psutil",
    "seeds": 1
   },
@@ -5150,15 +8516,15 @@
    "seeds": 1
   },
   {
-   "name": "types-setuptools",
+   "name": "types-simplejson",
    "seeds": 1
   },
   {
-   "name": "types-toml",
+   "name": "types-urllib3",
    "seeds": 1
   },
   {
-   "name": "types-tqdm",
+   "name": "typing-utils",
    "seeds": 1
   },
   {
@@ -5167,6 +8533,30 @@
   },
   {
    "name": "tyro",
+   "seeds": 1
+  },
+  {
+   "name": "tzlocal",
+   "seeds": 1
+  },
+  {
+   "name": "ujson",
+   "seeds": 1
+  },
+  {
+   "name": "unclecode-litellm",
+   "seeds": 1
+  },
+  {
+   "name": "undetected-playwright",
+   "seeds": 1
+  },
+  {
+   "name": "unidic",
+   "seeds": 1
+  },
+  {
+   "name": "unidiff",
    "seeds": 1
   },
   {
@@ -5198,7 +8588,11 @@
    "seeds": 1
   },
   {
-   "name": "usearch",
+   "name": "uuid-utils",
+   "seeds": 1
+  },
+  {
+   "name": "uuid6",
    "seeds": 1
   },
   {
@@ -5206,7 +8600,7 @@
    "seeds": 1
   },
   {
-   "name": "validators",
+   "name": "uvicorn-worker",
    "seeds": 1
   },
   {
@@ -5222,11 +8616,27 @@
    "seeds": 1
   },
   {
+   "name": "vector-quantize-pytorch",
+   "seeds": 1
+  },
+  {
+   "name": "vercel",
+   "seeds": 1
+  },
+  {
    "name": "vercel-sandbox",
    "seeds": 1
   },
   {
-   "name": "vertexai",
+   "name": "verdict",
+   "seeds": 1
+  },
+  {
+   "name": "verifiers",
+   "seeds": 1
+  },
+  {
+   "name": "verovio",
    "seeds": 1
   },
   {
@@ -5234,11 +8644,31 @@
    "seeds": 1
   },
   {
+   "name": "vocos",
+   "seeds": 1
+  },
+  {
+   "name": "volcengine-python-sdk",
+   "seeds": 1
+  },
+  {
+   "name": "vonage-video-connector",
+   "seeds": 1
+  },
+  {
+   "name": "voyager",
+   "seeds": 1
+  },
+  {
    "name": "vsa",
    "seeds": 1
   },
   {
-   "name": "wandb",
+   "name": "wait-for2",
+   "seeds": 1
+  },
+  {
+   "name": "wasmtime",
    "seeds": 1
   },
   {
@@ -5250,19 +8680,19 @@
    "seeds": 1
   },
   {
-   "name": "wcwidth",
-   "seeds": 1
-  },
-  {
    "name": "weave",
    "seeds": 1
   },
   {
-   "name": "web3",
+   "name": "weaviate-agents",
    "seeds": 1
   },
   {
-   "name": "webdriver-manager",
+   "name": "weaviate-client-web",
+   "seeds": 1
+  },
+  {
+   "name": "web3",
    "seeds": 1
   },
   {
@@ -5274,11 +8704,19 @@
    "seeds": 1
   },
   {
+   "name": "webexteamssdk",
+   "seeds": 1
+  },
+  {
    "name": "webrtcvad-wheels",
    "seeds": 1
   },
   {
-   "name": "websocket-client",
+   "name": "werkzeug",
+   "seeds": 1
+  },
+  {
+   "name": "wetext",
    "seeds": 1
   },
   {
@@ -5286,15 +8724,11 @@
    "seeds": 1
   },
   {
-   "name": "wikipedia",
-   "seeds": 1
-  },
-  {
-   "name": "wikipedia-api",
-   "seeds": 1
-  },
-  {
    "name": "win32-setctime",
+   "seeds": 1
+  },
+  {
+   "name": "wn",
    "seeds": 1
   },
   {
@@ -5310,11 +8744,19 @@
    "seeds": 1
   },
   {
+   "name": "x-transformers",
+   "seeds": 1
+  },
+  {
    "name": "xatlas",
    "seeds": 1
   },
   {
-   "name": "xformers",
+   "name": "xdg-base-dirs",
+   "seeds": 1
+  },
+  {
+   "name": "xllamacpp",
    "seeds": 1
   },
   {
@@ -5322,7 +8764,11 @@
    "seeds": 1
   },
   {
-   "name": "xlwt",
+   "name": "xlsxwriter",
+   "seeds": 1
+  },
+  {
+   "name": "xoscar",
    "seeds": 1
   },
   {
@@ -5334,15 +8780,11 @@
    "seeds": 1
   },
   {
-   "name": "yfinance",
-   "seeds": 1
-  },
-  {
    "name": "yt-dlp",
    "seeds": 1
   },
   {
-   "name": "zai-sdk",
+   "name": "zalgolib",
    "seeds": 1
   },
   {
@@ -5358,7 +8800,15 @@
    "seeds": 1
   },
   {
+   "name": "zhipuai",
+   "seeds": 1
+  },
+  {
    "name": "zipfile-zstd",
+   "seeds": 1
+  },
+  {
+   "name": "zoopt",
    "seeds": 1
   },
   {
@@ -5367,10 +8817,6 @@
   },
   {
    "name": "zopfli",
-   "seeds": 1
-  },
-  {
-   "name": "zvec",
    "seeds": 1
   }
  ]

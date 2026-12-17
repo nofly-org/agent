@@ -23,8 +23,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   AI instrumentation packages are read wherever a manifest declares them, along with model runtimes (PyTorch,
   TensorFlow, JAX, ONNX Runtime), AI search and browsing APIs (Tavily, Exa, Firecrawl, Browserbase) and AI apps such as
   Open WebUI, Aider and txtai. A name is read only where a dependency is declared, never from a description, a
-  `keywords` list or a tool setting. Milvus Lite, RedisVL and hnswlib are read as vector stores. A committed snapshot
-  of the 1,241 packages 60 well-known Python AI projects depend on pins what is and is not read.
+  `keywords` list or a tool setting. LiveKit Agents plugins, Pipecat, GraphRAG, TruLens, Giskard, PaperQA, Axolotl,
+  speech and vision model libraries and LLM training kernels are read too, and Milvus Lite, RedisVL and hnswlib are
+  read as vector stores. A committed snapshot of the 2,003 packages 146 well-known Python AI projects depend on pins
+  what is and is not read.
 - **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
   (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
   TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the
