@@ -538,19 +538,22 @@ export function scratchRootVars(text        )              {
   const values = new Map                  ();
   for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
   const out = new Set        ();
+  out.blank = new Set();
   if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v)))) return out;
   const rebound = (name        ) => new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
   for (let grew = true; grew; ) {
     grew = false;
     for (const [name, vals] of values) {
       if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
-      const scratch = vals.every((v) => {
+      const set = vals.filter((v) => v !== '');
+      const scratch = set.length > 0 && set.every((v) => {
         if (MKTEMP_VALUE_RE.test(v)) return true;
         const c = SCRATCH_CHILD_RE.exec(v);
         return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(v);
       });
       if (!scratch) continue;
       out.add(name);
+      if (set.length < vals.length) out.blank.add(name);
       grew = true;
     }
   }
@@ -560,7 +563,7 @@ export function scratchRootVars(text        )              {
 function scratchTarget(target        , scratch             )          {
   const t = target.replace(/^["'`]{1,8}|["'`.,;:)]{1,8}$/g, '');
   const m = SCRATCH_CHILD_RE.exec(t);
-  return !!m && scratch.has(m[1]) && !/\/\.\.?(?:\/|$)/.test(t);
+  return !!m && scratch.has(m[1]) && !(m[2] && scratch.blank?.has(m[1])) && !/\/\.\.?(?:\/|$)/.test(t);
 }
 
 const CONTAINER_SHELL_RE = /\b(?:(?:docker|podman|nerdctl)\s+(?:container\s+)?(exec|run)\b([^\n;&|]*?(?<!\s))|kubectl\s+exec\b[^\n;&|]*?\s--)\s+(?:\/bin\/)?(?:ba|z|k|da|a)?sh\s+-\w*c\s+(["'])((?:(?!\3)[^\n])*)\3/gi;
@@ -609,7 +612,10 @@ function continuationJoins(text        )                          {
   return out;
 }
 
+const EMPTY_GUARD_RE = /\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g;
+
 export function rmTargetClass(line        , prose              , local              , scratch              , logical             )                                         {
+  line = line.replace(EMPTY_GUARD_RE, '$${$1}');
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   if (rmRunsInContainer(line) || (logical && rmRunsInContainer(logical.joined, logical.at))) return 'local';
   const m = /\brm(?=\s)(?<!\brm\s+(?:--?[a-zA-Z][\w-]*\s+)*?--?(?:[a-zA-Z][\w-]*-)?rm)(?=\s+--?[a-zA-Z][\w-]*\s)(?=(?<!\brm[^\S\n\r\u2028\u2029]+--?[a-zA-Z][\w-]*[^\S\n\r\u2028\u2029][^\n\r\u2028\u2029]*?rm)|[^\S\n\r\u2028\u2029]*(?:--?[a-zA-Z][\w-]*(?![\w-])[^\S\n\r\u2028\u2029]*)*[\n\r\u2028\u2029])\s+((?:--?[a-zA-Z][\w-]*\s+(?!\s))+)(?!--?[a-zA-Z][\w-]*\s)(.*)$/.exec(line);
