@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
+  Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding
+  agents (with whether approvals are off), or that writes commit messages with OpenCommit, AI Commits or AICommit2.
+  Commented-out lines and `.sample` hooks are skipped, and the prompt text is never sent.
 - **`nofly scan` finds far more AI on a machine.** Alongside coding agents and MCP servers it now lists: AI desktop
   apps (chat, meeting notes, dictation, AI terminals, agentic browsers, image generation) with their version; AI
   command-line tools installed with npm, pipx, uv, Homebrew, Cargo, Go or `gh` (`llm`, `aichat`, `fabric`, `repomix`,

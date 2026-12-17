@@ -8,9 +8,11 @@ import {
   agentRunsIn,
   decode,
   discoverAgentShortcuts,
+  discoverHookAgents,
   discoverScheduledAgents,
   readCronJobs,
   readLaunchdJob,
+  readLefthook,
   readShortcuts,
   readSystemdJob,
   readWindowsTask,
@@ -179,4 +181,42 @@ test('a machine with no profiles or schedules reports nothing', () => {
   const home = tmp();
   assert.deepEqual(discoverAgentShortcuts({ home, files: [path.join(home, '.zshrc')] }), []);
   assert.deepEqual(discoverScheduledAgents({ home, io: fakeIo('linux', {}) }), []);
+});
+
+test('a git hook that runs an agent with approvals off, or writes the commit message with AI, is found', () => {
+  const io = fakeIo('linux', {
+    '/w/api/.git/hooks/prepare-commit-msg': '#!/bin/sh\nclaude -p "Write a commit message for the staged diff" --dangerously-skip-permissions > "$1"\n',
+    '/w/api/.git/hooks/pre-commit.sample': '#!/bin/sh\nclaude --dangerously-skip-permissions\n',
+    '/w/web/.husky/prepare-commit-msg': 'npx oco --fgm\n',
+    '/w/web/.husky/pre-commit': 'npm test\n# codex --yolo exec "fix lint"\necho "ask claude later"\n',
+    '/w/svc/lefthook.yml': 'pre-commit:\n  commands:\n    review:\n      run: codex exec --full-auto "review the staged files"\n    lint:\n      run: npx eslint {staged_files}\nskip_output:\n  - meta\n',
+  });
+  const found = discoverHookAgents(['/w/api', '/w/web', '/w/svc'], { io, home: '/home/dana' });
+  assert.equal(found.length, 3);
+  const claude = found.find((a) => a.vendor === 'claude-code');
+  assert.equal(claude.type, 'AGENT_WORKFLOW');
+  assert.equal(claude.name, 'Claude Code In A Git Hook: api prepare-commit-msg');
+  assert.equal(claude.metadata.category, 'scheduled-agent');
+  assert.equal(claude.metadata.schedulerLabel, 'Git Hook');
+  assert.equal(claude.metadata.schedule, 'as every commit message is written');
+  assert.equal(claude.metadata.approvalsOff, 'full');
+  assert.equal(claude.metadata.headless, true);
+  const oco = found.find((a) => a.vendor === 'opencommit');
+  assert.equal(oco.metadata.schedulerLabel, 'Husky Hook');
+  assert.equal(oco.metadata.commitTool, true);
+  assert.equal(oco.metadata.approvalsOff, null);
+  const codex = found.find((a) => a.metadata.schedulerLabel === 'Lefthook');
+  assert.equal(codex.name, 'OpenAI Codex CLI In A Git Hook: svc pre-commit');
+  assert.equal(codex.metadata.approvalsOff, 'auto');
+  assert.ok(!JSON.stringify(found).includes('staged diff'));
+});
+
+test('a repo with ordinary hooks, or none, reports nothing', () => {
+  const io = fakeIo('linux', {
+    '/w/a/.git/hooks/pre-commit': '#!/bin/sh\nnpm run lint && npx prettier --check .\n',
+    '/w/a/.husky/commit-msg': 'npx --no -- commitlint --edit "$1"\n',
+    '/w/a/lefthook.yml': 'claude:\n  run: claude --dangerously-skip-permissions\npre-push:\n  commands:\n    test:\n      run: go test ./...\n',
+  });
+  assert.deepEqual(discoverHookAgents(['/w/a', '/w/missing'], { io, home: '/home/dana' }), []);
+  assert.deepEqual(readLefthook('pre-commit:\n  commands:\n    a:\n      run: "aicommits --type conventional"\n'), [['pre-commit', 'aicommits --type conventional']]);
 });

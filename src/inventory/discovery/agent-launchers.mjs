@@ -24,6 +24,9 @@ export const LAUNCHABLE_AGENTS = [
   { vendor: 'goose', name: 'Goose', bins: ['goose'], pkgs: [], full: [], auto: [], headless: /(?:^|\s)run(?=\s|$)/ },
   { vendor: 'opencode', name: 'OpenCode', bins: ['opencode'], pkgs: ['opencode-ai'], full: [], auto: [], headless: /(?:^|\s)run(?=\s|$)/ },
   { vendor: 'open-interpreter', name: 'Open Interpreter', bins: ['interpreter'], pkgs: ['open-interpreter'], full: [['--auto_run', /--auto[_-]run\b|(?:^|\s)-y(?=\s|$)/]], auto: [], headless: null },
+  { vendor: 'opencommit', name: 'OpenCommit', bins: ['oco', 'opencommit'], pkgs: ['opencommit'], full: [], auto: [], headless: null, commitTool: true },
+  { vendor: 'aicommits', name: 'AI Commits', bins: ['aicommits', 'aic'], pkgs: ['aicommits'], full: [], auto: [], headless: null, commitTool: true },
+  { vendor: 'aicommit2', name: 'AICommit2', bins: ['aicommit2'], pkgs: ['aicommit2'], full: [], auto: [], headless: null, commitTool: true },
 ];
 
 const ENV_BYPASS = [{ vendor: 'goose', name: 'GOOSE_MODE=auto', re: /\bGOOSE_MODE\s*[= ]\s*["']?auto\b/ }];
@@ -105,6 +108,7 @@ export function agentRun(segment) {
   return {
     vendor: agent.vendor,
     agentName: agent.name,
+    ...(agent.commitTool ? { commitTool: true } : {}),
     approvalsOff: full.length ? 'full' : auto.length ? 'auto' : null,
     bypassFlags: [...full, ...auto],
     headless: agent.headless ? agent.headless.test(rest) : null,
@@ -340,7 +344,7 @@ function scheduledAsset({ scheduler, schedulerLabel, job, file, schedule, comman
   if (!top) return null;
   return {
     type: 'AGENT_WORKFLOW',
-    name: `${top.agentName} On A Schedule: ${job}`,
+    name: scheduler === 'git-hook' ? `${top.agentName} In A Git Hook: ${job}` : `${top.agentName} On A Schedule: ${job}`,
     identifier: `scheduled-agent:${scheduler}:${file}#${job}`,
     vendor: top.vendor,
     metadata: {
@@ -352,6 +356,7 @@ function scheduledAsset({ scheduler, schedulerLabel, job, file, schedule, comman
       schedule: schedule || null,
       agent: top.vendor,
       agentName: top.agentName,
+      ...(top.commitTool ? { commitTool: true } : {}),
       headless: top.headless,
       approvalsOff: top.approvalsOff,
       bypassFlags: top.bypassFlags,
@@ -484,4 +489,53 @@ export function discoverScheduledAgents(opts = {}) {
     }
   }
   return out;
+}
+
+const GIT_HOOKS = new Set(['applypatch-msg', 'pre-applypatch', 'post-applypatch', 'pre-commit', 'pre-merge-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'pre-rebase', 'post-checkout', 'post-merge', 'pre-push', 'post-rewrite', 'pre-auto-gc', 'reference-transaction', 'push-to-checkout']);
+const HOOK_EVENT = { 'pre-commit': 'before every commit', 'prepare-commit-msg': 'as every commit message is written', 'commit-msg': 'on every commit message', 'post-commit': 'after every commit', 'pre-push': 'before every push', 'post-merge': 'after every merge', 'post-checkout': 'after every checkout' };
+
+export function discoverHookAgents(roots = [], opts = {}) {
+  const io = opts.io ?? defaultIo();
+  const H = userDirs(opts.home).HOME;
+  const out = [];
+  for (const root of [...new Set(roots)].slice(0, 100)) {
+    const dirs = [[path.join(root, '.git', 'hooks'), 'Git Hook'], [path.join(root, '.husky'), 'Husky Hook']];
+    for (const [dir, label] of dirs) {
+      for (const hook of io.readdir(dir).filter((f) => GIT_HOOKS.has(f)).slice(0, 30)) {
+        const file = path.join(dir, hook);
+        const text = io.readText(file, MAX_SCRIPT);
+        if (!text) continue;
+        const live = text.split(/\r?\n/).filter((l) => !l.trim().startsWith('#')).join('\n');
+        const a = scheduledAsset({ scheduler: 'git-hook', schedulerLabel: label, job: `${path.basename(root)} ${hook}`, file, schedule: HOOK_EVENT[hook] ?? `on ${hook}`, command: live, systemWide: false }, io, H);
+        if (a) out.push(a);
+      }
+    }
+    for (const name of ['lefthook.yml', 'lefthook.yaml', '.lefthook.yml', 'lefthook-local.yml']) {
+      const file = path.join(root, name);
+      const text = io.readText(file, MAX_SCRIPT);
+      if (!text) continue;
+      for (const [hook, command] of readLefthook(text)) {
+        const a = scheduledAsset({ scheduler: 'git-hook', schedulerLabel: 'Lefthook', job: `${path.basename(root)} ${hook}`, file, schedule: HOOK_EVENT[hook] ?? `on ${hook}`, command, systemWide: false }, io, H);
+        if (a) out.push(a);
+      }
+    }
+  }
+  return out;
+}
+
+export function readLefthook(text) {
+  const runs = new Map();
+  let hook = null;
+  for (const line of text.split(/\r?\n/).slice(0, 4000)) {
+    if (/^\s*(?:#|$)/.test(line)) continue;
+    const top = /^([\w-]+):\s*$/.exec(line);
+    if (top) {
+      hook = GIT_HOOKS.has(top[1]) ? top[1] : null;
+      continue;
+    }
+    if (/^\S/.test(line)) hook = null;
+    const run = hook && /^\s+run:\s*(.+?)\s*$/.exec(line);
+    if (run) runs.set(hook, [runs.get(hook), stripQuotes(run[1])].filter(Boolean).join('\n'));
+  }
+  return [...runs];
 }
