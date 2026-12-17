@@ -36,7 +36,7 @@ export const AI_APPS = [
   { vendor: 'fathom', name: 'Fathom', category: 'meeting-assistant', mac: ['Fathom.app'], win: [['Programs', 'Fathom']] },
   { vendor: 'krisp', name: 'Krisp', category: 'meeting-assistant', mac: ['krisp.app', 'Krisp.app'], win: [['Programs', 'Krisp']] },
   { vendor: 'jamie', name: 'Jamie', category: 'meeting-assistant', mac: ['Jamie.app'], win: [['Programs', 'Jamie']] },
-  { vendor: 'otter', name: 'Otter', category: 'meeting-assistant', mac: ['Otter.app'] },
+  { vendor: 'otter-ai', name: 'Otter', category: 'meeting-assistant', mac: ['Otter.app'] },
   { vendor: 'tldv', name: 'tl;dv', category: 'meeting-assistant', mac: ['tldv.app'] },
   { vendor: 'wispr', name: 'Wispr Flow', category: 'voice-dictation', mac: ['Wispr Flow.app'], win: [['Programs', 'Wispr Flow']], data: { mac: ['Wispr Flow'], win: ['Wispr Flow'] } },
   { vendor: 'superwhisper', name: 'Superwhisper', category: 'voice-dictation', mac: ['superwhisper.app'] },

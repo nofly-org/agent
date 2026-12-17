@@ -35,7 +35,7 @@ export const AI_CLIS = [
   { vendor: 'openai-whisper', name: 'OpenAI Whisper', pip: 'openai-whisper', role: 'speech' },
   { vendor: 'gh-copilot', name: 'GitHub Copilot In The CLI', gh: 'gh-copilot' },
   { vendor: 'gh-models', name: 'GitHub Models CLI', gh: 'gh-models' },
-  { vendor: 'amazon-q', name: 'Amazon Q Developer CLI', cask: 'amazon-q' },
+  { vendor: 'amazonq', name: 'Amazon Q Developer CLI', cask: 'amazon-q' },
   { vendor: 'claude-squad', name: 'Claude Squad', brew: 'claude-squad', role: 'agent-orchestrator' },
 ];
 
