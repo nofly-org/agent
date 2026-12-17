@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isAiUsageScannable } from '../../detect/ai-usage.mjs';
 import { isWorkspaceModelFile } from './local-models.mjs';
+import { polyglotEcosystemOf } from './polyglot-dependencies.mjs';
 import { exists } from './fs-read.mjs';
 import { userDirs } from './platform.mjs';
 
@@ -10,7 +11,7 @@ const IGNORE_DIRS = new Set([
   '.cache', '.venv', 'venv', 'env', '__pycache__', '.tox', 'target', 'vendor',
   'bin', 'obj', '.gradle', '.idea', 'coverage', '.pytest_cache', '.mypy_cache',
   'Pods', '.terraform', '.expo', 'tmp', 'temp', '.turbo', '.parcel-cache',
-  '.svelte-kit', 'bower_components', '.pnpm-store', 'site-packages', '.yarn',
+  '.svelte-kit', 'bower_components', '.pnpm-store', 'site-packages', '.yarn', '.dart_tool',
 ]);
 
 function workspaceParents(HOME) {
@@ -126,18 +127,20 @@ const HOME_SKIP = new Set([
   'Library', 'AppData', 'Applications', 'Music', 'Movies', 'Pictures', 'Videos', 'snap', 'go',
   '.npm', '.cargo', '.rustup', '.m2', '.nvm', '.pyenv', '.rbenv', '.conda', 'anaconda3', 'miniconda3',
   '.android', '.dotnet', '.nuget', '.Trash', '.local', '.vscode', '.vscode-server', '.cursor-server', '.docker',
+  '.pub-cache', '.gem', '.bundle',
 ]);
 
 const keyOf = (dir) => path.resolve(dir);
 
 export function walkWorkspace(roots, opts = {}) {
-  const found = { mcp: [], rules: [], manifests: [], env: [], vector: [], source: [], models: [], workflows: [], compose: [], gateways: [], capped: [] };
+  const found = { mcp: [], rules: [], manifests: [], polyglot: [], env: [], vector: [], source: [], models: [], workflows: [], compose: [], gateways: [], capped: [] };
   const seenDir = new Set();
   const explicit = new Set((opts.explicit ?? []).filter(Boolean).map(keyOf));
   const home = opts.home ? keyOf(opts.home) : null;
   const shared = { dirs: opts.sharedDirs ?? SHARED_DIRS };
   let sourceCapped = false;
   let rulesCapped = false;
+  let polyglotCapped = false;
 
   const consider = (base, full, parentBase) => {
     if (base === '.mcp.json' || base === 'mcp.json') found.mcp.push({ file: full, parentBase });
@@ -150,6 +153,10 @@ export function walkWorkspace(roots, opts = {}) {
       if (found.rules.length < MAX_RULE_FILES) found.rules.push({ file: full, parentBase, ruleKind: ruleKindOf(base, full) });
       else rulesCapped = true;
     } else if (MANIFEST_NAMES.has(base)) found.manifests.push({ file: full, parentBase });
+    else if (polyglotEcosystemOf(base)) {
+      if (found.polyglot.length < MAX_SOURCE_FILES) found.polyglot.push({ file: full, parentBase });
+      else polyglotCapped = true;
+    }
     else if (WORKFLOW_NAMES.has(base)) {
       if (found.workflows.length < MAX_SIDE_FILES) found.workflows.push({ file: full, parentBase });
     } else if (isComposeFile(base)) {
@@ -214,5 +221,6 @@ export function walkWorkspace(roots, opts = {}) {
   }
   if (sourceCapped) found.capped.push({ reason: 'source-cap', path: null });
   if (rulesCapped) found.capped.push({ reason: 'rules-cap', path: null });
+  if (polyglotCapped) found.capped.push({ reason: 'manifest-cap', path: null });
   return found;
 }

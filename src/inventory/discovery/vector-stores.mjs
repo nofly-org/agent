@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { PY_VECTOR, VECTOR_ENV, vectorLibInfo } from './ai-dependencies.mjs';
 import { readJson, readText } from './fs-read.mjs';
+import { declaredPackages, polyglotEcosystemOf, polyglotVectorInfo } from './polyglot-dependencies.mjs';
 import { walkWorkspace } from './workspace.mjs';
 
 const MAX_ENV_BYTES = 100_000;
@@ -87,12 +88,22 @@ function pythonVectorLibraries(file) {
     .filter(Boolean);
 }
 
-function clientLibraryAssets(manifestFiles) {
+function polyglotVectorLibraries(file) {
+  const base = path.basename(file);
+  const eco = polyglotEcosystemOf(base);
+  const text = readText(file, 200_000);
+  if (!eco || text == null) return [];
+  return declaredPackages(base, text).map((hit) => polyglotVectorInfo(eco, hit.name)).filter(Boolean);
+}
+
+function clientLibraryAssets(manifestFiles, polyglotFiles = []) {
   const byEngine = new Map();
-  for (const { file } of manifestFiles) {
-    const libraries = path.basename(file) === 'package.json'
-      ? npmVectorLibraries(file)
-      : pythonVectorLibraries(file);
+  for (const { file, polyglot } of [...manifestFiles, ...polyglotFiles.map((f) => ({ ...f, polyglot: true }))]) {
+    const libraries = polyglot
+      ? polyglotVectorLibraries(file)
+      : path.basename(file) === 'package.json'
+        ? npmVectorLibraries(file)
+        : pythonVectorLibraries(file);
     for (const { engine, hosted } of libraries) {
       if (!byEngine.has(engine)) byEngine.set(engine, { hosted, manifests: new Set() });
       byEngine.get(engine).manifests.add(file);
@@ -170,7 +181,7 @@ export function discoverVectorStores(roots = [process.cwd()], files = null) {
   const walk = files || walkWorkspace(roots);
   return [
     ...localIndexAssets(walk.vector),
-    ...clientLibraryAssets(walk.manifests),
+    ...clientLibraryAssets(walk.manifests, walk.polyglot ?? []),
     ...cloudEndpointAssets(walk.env),
   ];
 }

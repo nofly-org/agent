@@ -29,6 +29,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   speech and vision model libraries and LLM training kernels are read too, and Milvus Lite, RedisVL and hnswlib are
   read as vector stores. A committed snapshot of the 2,003 packages 146 well-known Python AI projects depend on pins
   what is and is not read.
+- **`nofly scan` reads AI libraries in Go, Rust, Java and Kotlin, .NET, Ruby, PHP and Dart projects.** `go.mod`,
+  `Cargo.toml`, `pom.xml`, Gradle build files and version catalogs, `.csproj` and `packages.config`, `Gemfile`,
+  `composer.json` and `pubspec.yaml` are read for model SDKs (OpenAI, Anthropic, Gemini, Bedrock, Azure OpenAI),
+  agent frameworks (LangChain4j, Spring AI, Semantic Kernel, Microsoft Agent Framework, Koog, Genkit, Eino, Rig,
+  langchaingo, RubyLLM, Prism, Neuron), local runtimes (ONNX Runtime, llama.cpp, Candle, Burn, LLamaSharp, ML.NET),
+  MCP SDKs and vector database clients. Only direct dependencies are read; indirect Go requirements, Maven
+  dependency management, build plugins, exclusions and package caches are not. Every name was checked against its
+  own registry, and a committed snapshot pins the result.
 - **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
   (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
   TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the
