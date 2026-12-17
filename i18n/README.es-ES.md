@@ -21,7 +21,7 @@ y detiene `curl | sh`, reverse shells, claves filtradas y servidores MCP envenen
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · Español
 
-[Inicio rápido](#inicio-rápido) · [Qué detecta](#qué-detecta) · [Cómo funciona](#cómo-funciona) · [CI](#úsalo-en-ci) · [Comandos](#comandos) · [Sitio web](https://www.nofly.ai) · [Changelog](../CHANGELOG.md)
+[Inicio rápido](#inicio-rápido) · [Qué detecta](#qué-detecta) · [Cómo funciona](#cómo-funciona) · [CI](#úsalo-en-ci) · [Comandos](#comandos) · [Sitio web](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent-es-es&utm_content=header) · [Changelog](../CHANGELOG.md)
 
 <img src="../.github/assets/demo.svg" alt="nofly check encuentra en un repositorio un servidor MCP vulnerable, un CLAUDE.md envenenado y un comando slash con curl | bash, y bloquea los tres" width="100%">
 
@@ -59,6 +59,9 @@ nofly selftest --agent all      # demuestra que de verdad está en el camino
 ```
 
 No hay instalador `curl … | sh`, a propósito: el propio guardián de NoFly bloquea pasar un script descargado a una shell.
+
+¿Vas a añadir un servidor MCP, una skill o un modelo? Búscalo antes en la [NoFly List](https://app.nofly.ai/noflylist?utm_source=github&utm_medium=readme&utm_campaign=agent-es-es&utm_content=quickstart):
+tiene resultados de seguridad de los más populares.
 
 **Mira cómo decide el firewall.** Esta es la llamada que el hook de Claude Code le entrega a NoFly antes de ejecutar un comando:
 
@@ -266,7 +269,7 @@ que cualquiera podría registrar). `nofly models` hace lo mismo con los modelos 
 
 ## Para equipos
 
-Conéctate a una organización de NoFly para añadir tu **política de organización**, correcciones con IA, escaneos
+Conéctate a una [organización de NoFly](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent-es-es&utm_content=teams) para añadir tu **política de organización**, correcciones con IA, escaneos
 profundos, el MCP y Model Security Index y el panel:
 
 ```bash

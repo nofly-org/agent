@@ -21,7 +21,7 @@
 
 [English](../README.md) · 简体中文 · [Español](README.es-ES.md)
 
-[快速开始](#快速开始) · [能拦截什么](#能拦截什么) · [工作原理](#工作原理) · [CI](#在-ci-中使用) · [命令](#命令) · [官网](https://www.nofly.ai) · [更新日志](../CHANGELOG.md)
+[快速开始](#快速开始) · [能拦截什么](#能拦截什么) · [工作原理](#工作原理) · [CI](#在-ci-中使用) · [命令](#命令) · [官网](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent-zh-cn&utm_content=header) · [更新日志](../CHANGELOG.md)
 
 <img src="../.github/assets/demo.svg" alt="nofly check 在一个仓库里发现了一个有漏洞的 MCP 服务器、一个被投毒的 CLAUDE.md 和一个 curl | bash 斜杠命令，并把三者全部拦截" width="100%">
 
@@ -56,6 +56,8 @@ nofly selftest --agent all      # 验证它确实在调用路径上
 ```
 
 我们刻意没有提供 `curl … | sh` 安装方式：NoFly 自己的防护就会拦截“把下载的脚本直接管道给 shell 执行”。
+
+要添加 MCP 服务器、Skill 或模型？先在 [NoFly List](https://app.nofly.ai/noflylist?utm_source=github&utm_medium=readme&utm_campaign=agent-zh-cn&utm_content=quickstart) 上查一下：热门的都有安全检查结果。
 
 **看看防火墙如何裁决。** 下面是 Claude Code 在执行一条命令之前，通过钩子交给 NoFly 的调用：
 
@@ -247,7 +249,7 @@ nofly help                            # 所有命令和选项
 
 ## 团队使用
 
-接入 NoFly 组织，即可使用**组织策略**、AI 修复、深度扫描、MCP 与模型安全指数（Security Index）以及仪表盘：
+接入 [NoFly 组织](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent-zh-cn&utm_content=teams)，即可使用**组织策略**、AI 修复、深度扫描、MCP 与模型安全指数（Security Index）以及仪表盘：
 
 ```bash
 nofly init --key nfy_live_… --url https://nofly.your-co.com   # 开发机

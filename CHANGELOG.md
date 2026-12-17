@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Docs
+- **The README links to the NoFly List and nofly.ai.** Quickstart points to the NoFly List for looking up an MCP
+  server, skill or model before you add it, and "For teams" links to nofly.ai, in English, Spanish and Chinese.
+  Links to nofly.ai and the NoFly List carry UTM tags, so the site can tell which README a visit came from.
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
