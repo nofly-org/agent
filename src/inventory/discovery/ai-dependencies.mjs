@@ -11,15 +11,30 @@ const NPM_AI = new Set([
   'mem0ai', 'braintrust', 'promptfoo', 'autoevals',
   'tiktoken', 'js-tiktoken', '@dqbd/tiktoken', 'gpt-tokenizer', 'ollama-ai-provider', 'assemblyai', 'e2b',
   '@inngest/agent-kit', '@browserbasehq/stagehand',
+  '@opentelemetry/instrumentation-openai', 'agents', 'assistant-stream', 'assistant-cloud', '@inngest/ai',
+  '@lovable.dev/ai-gateway', '@lovable.dev/mcp-js', 'mcp-remote', 'mcp-handler', 'mcporter', 'tokenx', 'tokenlens',
+  '@seanmozeik/o200k', 'mastra', '@posthog/ai', '@posthog/mcp', 'ollama-ai-provider-v2', 'gitlab-ai-provider',
+  'venice-ai-sdk-provider', '@daytona/sdk', '@mendable/firecrawl-js', 'firecrawl', '@tavily/core', '@blaxel/core',
+  '@cloudflare/codemode', '@cloudflare/ai-chat', '@cloudflare/think', 'deepagents', '@openclaw/ai', '@ibm-generative-ai/node-sdk',
+  '@convex-dev/agent', '@convex-dev/rag', '@moonshot-ai/kimi-code', 'supermemory', 'claude-mem', 'bedrock-agentcore',
+  '@salesforce/agents', '@microsoft/agents-a365-runtime', 'agentmail', 'bash-tool', 'billion-context', 'dotprompt',
+  '@pydantic/genai-prices', '@andersmyrmel/vard', 'simli-client', '@sanity/assist', '@wix-pilot/core',
+  'opencode-poe-auth', 'opencode-gitlab-auth', '@upstash/context7-mcp', '@wonderwhy-er/desktop-commander',
+  '@bytebase/dbhub', '@notionhq/notion-mcp-server', '@sentry/mcp-server', '@azure/mcp', '@hostinger/mcp',
+  '@clerk/mcp-tools', '@better-auth/mcp', '@storybook/mcp', '@storybook/addon-mcp', '@payloadcms/plugin-mcp',
+  'pi-mcp-adapter', 'dsh-windows-mcp', 'agent-device', 'rea-agents', '@devframes/agentic', '@tanstack/openai-base',
+  '@tanstack/ai', '@effect/ai',
 ]);
 
 const NPM_AI_PREFIX = [
   '@anthropic-ai/', '@google/generative-ai', '@google/genai', '@google/adk', '@ai-sdk/', '@langchain/', '@llamaindex/',
   '@mistralai/', '@huggingface/', '@pinecone-database/', '@qdrant/', '@openai/', '@mastra/', '@genkit-ai/',
-  '@modelcontextprotocol/sdk', '@azure/openai', '@azure-rest/ai-inference', '@azure/ai-projects', '@azure/ai-agents',
+  '@modelcontextprotocol/', '@azure/openai', '@azure-rest/ai-inference', '@azure/ai-projects', '@azure/ai-agents',
   '@aws-sdk/client-bedrock', '@google-cloud/vertexai', '@vercel/ai', '@xenova/transformers', '@mlc-ai/',
   '@arizeai/', '@traceloop/', '@helicone/', '@letta-ai/', '@cerebras/', '@fal-ai/', '@elevenlabs/', '@deepgram/',
   '@openrouter/', '@voltagent/', '@e2b/', '@cohere-ai/', '@together-ai/',
+  '@tanstack/ai-', '@copilotkit/', '@assistant-ui/', '@earendil-works/pi-', '@oh-my-pi/', '@effect/ai-', '@strands-agents/',
+  '@agentclientprotocol/', '@mcp-b/', '@tokenlens/', '@promptbook/', '@opencode-ai/', 'sherpa-onnx',
 ];
 
 const PY_AI = [

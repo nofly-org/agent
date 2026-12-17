@@ -18,6 +18,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`nofly scan` finds more AI apps and vector databases.** Spokenly, BrowserOS, NextChat, SWE-agent, ToolHive and
   TabbyAPI are found, a running exo node is found by its process, and turbopuffer, Vespa, Marqo, sqlite-vec and
   USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only.
+- **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
+  (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
+  TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the
+  OpenTelemetry OpenAI instrumentation, on-device sherpa-onnx speech models and published MCP servers such as
+  Context7, Desktop Commander and the Notion, Sentry and Azure servers are now dependencies. A committed snapshot of
+  the 300 most-downloaded npm packages under AI keywords keeps recognition at or above 74%, and each package left out
+  names its reason.
 - **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
   Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding
   agents (with whether approvals are off), or that writes commit messages with OpenCommit, AI Commits or AICommit2.
