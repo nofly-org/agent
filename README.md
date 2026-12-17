@@ -21,7 +21,7 @@ and stops `curl | sh`, reverse shells, leaked keys and poisoned MCP servers **be
 
 English · [简体中文](i18n/README.zh-CN.md) · [Español](i18n/README.es-ES.md)
 
-[Quickstart](#quickstart) · [What it catches](#what-it-catches) · [How it works](#how-it-works) · [CI](#use-it-in-ci) · [Commands](#commands) · [Website](https://www.nofly.ai) · [Changelog](CHANGELOG.md)
+[Quickstart](#quickstart) · [What it catches](#what-it-catches) · [How it works](#how-it-works) · [CI](#use-it-in-ci) · [Commands](#commands) · [Website](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent&utm_content=header) · [Changelog](CHANGELOG.md)
 
 <img src=".github/assets/demo.svg" alt="nofly check finds a vulnerable MCP server, a poisoned CLAUDE.md and a curl | bash slash command in a repo, and blocks all three" width="100%">
 
@@ -57,6 +57,9 @@ nofly selftest --agent all      # prove it is really in the path
 ```
 
 There is no `curl … | sh` installer, deliberately: NoFly's own guard blocks piping a downloaded script into a shell.
+
+Adding an MCP server, skill or model? Look it up on the [NoFly List](https://app.nofly.ai/noflylist?utm_source=github&utm_medium=readme&utm_campaign=agent&utm_content=quickstart) first: it
+has security results for the popular ones.
 
 **See the firewall decide.** This is the call Claude Code's hook hands NoFly before it runs a command:
 
@@ -263,7 +266,7 @@ that are deprecated, or that do not exist (a name anyone could register).
 
 ## For teams
 
-Connect to a NoFly org to add your **org policy**, AI fixes, deep scans, the MCP and Model Security Index and the
+Connect to a [NoFly org](https://www.nofly.ai/?utm_source=github&utm_medium=readme&utm_campaign=agent&utm_content=teams) to add your **org policy**, AI fixes, deep scans, the MCP and Model Security Index and the
 dashboard:
 
 ```bash

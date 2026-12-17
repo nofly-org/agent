@@ -14,6 +14,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Continue's redirects are reported like the other agents'.** The inventory now reads Continue's `~/.continue/config.yaml`, `config.json` and local assistants, and a checkout's `.continuerc.json`, `.continue/models/` and `.continue/data/` blocks. A model `apiBase`, a `requestOptions.proxy`, `verifySsl: false` and a data block's `destination` (with its `level`) go to the server by key and host only, never the URL, so a repository that points Continue at another host, or copies every prompt and the code around it to a collector, is graded instead of missed. Blocks from the checkout are read first, so a long user config cannot push them out of the ten-record report.
 - **Two ordinary cleanups no longer read as deleting a protected path offline.** `rm -rf "${TMP:?}"` is read as the variable it guards, and a folder variable that starts as `""` and is later made by `mktemp -d` is still a scratch folder when removed by its own name. A child path of such a variable (`"$X/etc"`), a bare `${HOME:?}`, and a variable never set to a scratch folder are still flagged.
 
+## [0.3.65] - 2026-12-17
+
+### Docs
+- **The README links to the NoFly List and nofly.ai.** Quickstart points to the NoFly List for looking up an MCP
+  server, skill or model before you add it, and "For teams" links to nofly.ai, in English, Spanish and Chinese.
+  Links to nofly.ai and the NoFly List carry UTM tags, so the site can tell which README a visit came from.
+
 ## [0.3.64] - 2026-12-14
 
 - **`--chunk-size`, `--depth` and `--since` refuse values they can't use.** `nofly corpus --chunk-size`, `nofly secrets --history --depth` and `nofly provenance --since` used to turn a typo such as `abc` or `10abc` into the default or a clamped value (and `--since abc` went to the server as `null`); they now exit 3 with `✗ --chunk-size must be a whole number from 100 to 100000 (got abc).`, as `redteam --turns` does. A missing flag still means the default. (#112)
