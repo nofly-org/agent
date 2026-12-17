@@ -18,6 +18,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`nofly scan` finds more AI apps and vector databases.** Spokenly, BrowserOS, NextChat, SWE-agent, ToolHive and
   TabbyAPI are found, a running exo node is found by its process, and turbopuffer, Vespa, Marqo, sqlite-vec and
   USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only.
+- **`nofly scan` reads Python AI packages by family.** LangChain, LangGraph, LlamaIndex, Langflow, CrewAI,
+  OpenHands, Microsoft Agents, promptflow, LiteLLM, MCP and `*-mcp`, `*-haystack` and OpenInference or OpenTelemetry
+  AI instrumentation packages are read wherever a manifest declares them, along with model runtimes (PyTorch,
+  TensorFlow, JAX, ONNX Runtime), AI search and browsing APIs (Tavily, Exa, Firecrawl, Browserbase) and AI apps such as
+  Open WebUI, Aider and txtai. A name is read only where a dependency is declared, never from a description, a
+  `keywords` list or a tool setting. Milvus Lite, RedisVL and hnswlib are read as vector stores. A committed snapshot
+  of the 1,241 packages 60 well-known Python AI projects depend on pins what is and is not read.
 - **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
   (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
   TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the

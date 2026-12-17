@@ -81,6 +81,9 @@ const VECTOR_LIBS = {
   marqo: { engine: 'marqo', hosted: true },
   'sqlite-vec': { engine: 'sqlite-vec', hosted: false },
   usearch: { engine: 'usearch', hosted: false },
+  'milvus-lite': { engine: 'milvus', hosted: false },
+  redisvl: { engine: 'redis', hosted: true },
+  hnswlib: { engine: 'hnswlib', hosted: false },
 };
 
 export function vectorLibInfo(pkg) {
@@ -95,7 +98,7 @@ const isVectorLib = (pkg) => !!vectorLibInfo(pkg);
 export const PY_VECTOR = [
   'chromadb', 'faiss-cpu', 'faiss-gpu', 'lancedb', 'pgvector', 'qdrant-client',
   'pinecone-client', 'pinecone', 'weaviate-client', 'pymilvus',
-  'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch',
+  'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch', 'milvus-lite', 'redisvl', 'hnswlib',
 ];
 
 export const VECTOR_ENV = {
@@ -152,6 +155,51 @@ function npmAiDeps(pkg) {
 }
 
 const PY_DECLARED_ONLY = new Set(['together', 'guidance', 'instructor', 'replicate', 'transformers', 'cohere', 'weave', 'opik', 'garak', 'pyrit', 'mcp', 'mlx', 'trl', 'accelerate', 'outlines', 'marvin', 'magentic', 'letta', 'agno', 'ragas', 'e2b', 'peft', 'unsloth', 'deepspeed', 'gradio', 'vertexai', 'smolagents', 'fastmcp']);
+const PY_AI_FAMILY = /^(?:langchain|langflow|langgraph|langsmith|llama-index|openinference|crewai|autogen|ag2|promptflow|litellm|lfx|openhands|microsoft-agents|google-adk|fastmcp|mcp|docling|sglang|sgl|vllm|unsloth|optimum|pydantic-ai|agno|smolagents|semantic-kernel|haystack|llm|openai|anthropic|azure-ai|deepeval|ragas|letta|mem0|strands-agents|e2b|browser-use|guardrails|nemoguardrails|llama-stack|instructor|dspy)-[a-z0-9]|-haystack$|[a-z0-9]-mcp$|^opentelemetry-instrumentation-(?:openai|anthropic|google-genai|google-generativeai|vertexai|bedrock|mistralai|groq|cohere|ollama|langchain|llamaindex|crewai|haystack|together|replicate|watsonx|transformers|openai-agents|mcp|agno|alephalpha|sagemaker)$/;
+const PY_AI_DECLARED = new Set([
+  'torch', 'tensorflow', 'jax', 'flax', 'keras', 'tf-keras', 'paddlepaddle', 'onnx', 'onnxruntime', 'onnxruntime-gpu',
+  'timm', 'xformers', 'flash-attn', 'safetensors', 'tokenizers', 'sentencepiece', 'auto-gptq', 'gptqmodel', 'auto-round',
+  'compressed-tensors', 'xgrammar', 'llguidance', 'outlines-core', 'mistral-common', 'gguf', 'hf-xet', 'hf-transfer',
+  'modelscope', 'model2vec', 'fastembed', 'colbert-ai', 'datasets', 'evaluate', 'wandb', 'mlflow', 'tavily-python',
+  'exa-py', 'firecrawl-py', 'firecrawl', 'crawl4ai', 'scrapegraph-py', 'browserbase', 'stagehand', 'hyperbrowser',
+  'agentql', 'multion', 'composio-core', 'daytona', 'daytona-sdk', 'linkup-sdk', 'perplexityai', 'dashscope', 'zai-sdk',
+  'reka-api', 'llama-api-client', 'writer-sdk', 'cartesia', 'fish-audio-sdk', 'fal-client', 'twelvelabs', 'lmstudio',
+  'aws-sdk-bedrock-runtime', 'aws-bedrock-token-generator', 'bedrock-agentcore', 'any-llm-sdk', 'aci-sdk',
+  'contextual-client', 'chunkr-ai', 'aurelio-sdk', 'infinity-client', 'nv-ingest-client', 'nv-ingest-api',
+  'semantic-router', 'gptcache', 'memori', 'a2a-sdk', 'ag-ui-protocol', 'agent-client-protocol', 'genai-prices',
+  'literalai', 'lmnr', 'openlit', 'patronus', 'monocle-apptrace', 'cursor-sdk', 'google-antigravity',
+  'google-cloud-agentplatform', 'google-cloud-discoveryengine', 'google-cloud-modelarmor', 'microsoft-copilot-sdk',
+  'unstructured', 'unstructured-client', 'unstructured-inference', 'unstructured-ingest', 'marker-pdf', 'pymupdf4llm',
+  'mcpadapt', 'milvus', 'vecs', 'upstash-vector', 'astrapy', 'cassio', 'pinecone-text', 'tokentrim', 'docling', 'lfx',
+  'opentelemetry-semantic-conventions-ai', 'gradio-client', 'hf-gradio',
+  'open-webui', 'aider-chat', 'khoj', 'gpt-researcher', 'txtai', 'promptflow', 'langflow', 'llm', 'shell-gpt',
+  'embedchain', 'swarms', 'langroid', 'griptape', 'superduper', 'r2r', 'gepa', 'flashinfer-python', 'nvidia-modelopt',
+  'runai-model-streamer', 'tensorizer', 'fastsafetensors', 'onnxruntime-genai-cuda', 'ai-edge-litert', 'litert-lm-api',
+  'ggml-python', 'unitxt', 'inspect-scout', 'inspect-sentinel', 'toolbox-adk', 'k8s-agent-sandbox', 'microsandbox',
+  'opensandbox', 'valyu', 'parallel-web', 'dappier', 'wavespeed', 'cache-dit',
+]);
+const TOML_SECTION = /^[ \t]*\[\[?([^\]\n]+)\]\]?[ \t]*$/gm;
+const DEPENDENCY_SECTION = /^(?:project|build-system|dependency-groups)$|depend|packages|requires|envs/i;
+function dependencySection(text, at) {
+  let section = null;
+  for (const m of text.matchAll(TOML_SECTION)) {
+    if (m.index > at) break;
+    section = m[1].trim();
+  }
+  return section == null || DEPENDENCY_SECTION.test(section);
+}
+function listOwner(text, lineStart) {
+  let end = lineStart - 1;
+  for (let i = 0; i < 200 && end > 0; i++) {
+    const start = text.lastIndexOf('\n', end - 1) + 1;
+    const line = text.slice(start, end);
+    if (/[=:\[(]\s*$/.test(line) || /^\s*[\w.-]+\s*[=:]/.test(line)) return line;
+    end = start - 1;
+  }
+  return '';
+}
+const pyName = (n) => n.toLowerCase().replace(/[-_.]+/g, '-');
+const pyIsAi = (name) => PY_AI_DECLARED.has(name) || PY_AI_FAMILY.test(name);
 const NOT_A_DEPENDENCY_LINE = /^\s*(?:keywords|description|classifiers|name|summary|readme|authors|#)/i;
 
 export function pyDeclares(text, pkg) {
@@ -165,6 +213,24 @@ export function pyDeclares(text, pkg) {
   return false;
 }
 
+function pyDeclaredAiDeps(text, known) {
+  const hits = [];
+  const re = /(?:^[ \t]*(?:-[ \t]+)?|["'])([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]\n]*\])?[ \t]*(?:[=<>~!;@]|["']|$)/gm;
+  let m;
+  while ((m = re.exec(text))) {
+    const name = pyName(m[1]);
+    if (known.has(name) || !pyIsAi(name)) continue;
+    const lineStart = text.lastIndexOf('\n', m.index) + 1;
+    const lineEnd = text.indexOf('\n', m.index);
+    const line = text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd);
+    if (NOT_A_DEPENDENCY_LINE.test(line) || !dependencySection(text, m.index)) continue;
+    if (/^[ \t]*["']/.test(line) && NOT_A_DEPENDENCY_LINE.test(listOwner(text, lineStart))) continue;
+    known.add(name);
+    hits.push({ name, spec: pySpecFor(text, m[1]) });
+  }
+  return hits;
+}
+
 function pyAiDeps(text) {
   const hits = [];
   for (const pkg of PY_AI) {
@@ -173,7 +239,7 @@ function pyAiDeps(text) {
     if (PY_DECLARED_ONLY.has(pkg) && !pyDeclares(text, pkg)) continue;
     hits.push({ name: pkg, spec: pySpecFor(text, pkg) });
   }
-  return hits;
+  return hits.concat(pyDeclaredAiDeps(text, new Set([...hits.map((h) => h.name), ...PY_VECTOR].map(pyName))));
 }
 
 export function discoverAiDependencies(roots = [process.cwd()], files = null) {
