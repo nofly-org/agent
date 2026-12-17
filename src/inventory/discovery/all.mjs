@@ -14,6 +14,7 @@ import { discoverIdeExtensions } from './ide-extensions.mjs';
 import { discoverJetbrainsPlugins } from './jetbrains-plugins.mjs';
 import { discoverMcpClients } from './mcp-clients.mjs';
 import { discoverMcpServers } from './mcp-servers.mjs';
+import { discoverNotePlugins } from './note-plugins.mjs';
 import { discoverDotenvKeys, discoverModelKeys } from './model-keys.mjs';
 import { discoverRulesFiles } from './rules-files.mjs';
 import { discoverVectorStores } from './vector-stores.mjs';
@@ -64,6 +65,7 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...fromSource('ai-services', () => discoverAiServices(files)),
     ...fromSource('agent-shortcuts', () => discoverAgentShortcuts({ home })),
     ...fromSource('scheduled-agents', () => discoverScheduledAgents({ home })),
+    ...fromSource('note-plugins', () => discoverNotePlugins({ home })),
   ];
 
   const clamped = all.map(clampAsset);

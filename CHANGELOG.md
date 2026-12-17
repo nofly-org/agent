@@ -29,6 +29,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one of those agents, directly or through a script it calls, is reported with its schedule and whether it runs
   headless with approvals off. Only the agent, the flags, the shortcut or job name and the file are sent; the command
   line and anything set on it stay on the machine.
+- **AI plugins in Obsidian vaults are found.** Every vault Obsidian knows about is read for AI plugins (Copilot,
+  Smart Connections, Text Generator and any plugin whose name or description names an AI model or vendor) and for
+  plugins that open the vault to agents (MCP Tools, Local REST API), with whether each is enabled, how many provider
+  keys its settings hold and which model hosts it calls. The keys themselves are never sent.
 
 ### Fixed
 - **Deleting a scratch folder is no longer a High offline finding.** `rm -rf "${TMP:?}"` reads like `rm -rf "$TMP"`,
