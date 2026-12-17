@@ -17,7 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Opik, Llama Stack) are read as dependencies, including from conda `environment.yml` lists.
 - **`nofly scan` finds more AI apps and vector databases.** Spokenly, BrowserOS, NextChat, SWE-agent, ToolHive and
   TabbyAPI are found, a running exo node is found by its process, and turbopuffer, Vespa, Marqo, sqlite-vec and
-  USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only.
+  USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only. Mentat is found
+  as an installed tool, Mentat and Smol Developer as Python dependencies, and the Vald clients for Python and Node as
+  vector stores.
 - **`nofly scan` reads Python AI packages by family.** LangChain, LangGraph, LlamaIndex, Langflow, CrewAI,
   OpenHands, Microsoft Agents, promptflow, LiteLLM, MCP and `*-mcp`, `*-haystack` and OpenInference or OpenTelemetry
   AI instrumentation packages are read wherever a manifest declares them, along with model runtimes (PyTorch,

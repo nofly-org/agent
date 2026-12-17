@@ -13,6 +13,7 @@ export const AI_CLIS = [
   { vendor: 'open-interpreter', name: 'Open Interpreter', pip: 'open-interpreter' },
   { vendor: 'gptme', name: 'gptme', pip: 'gptme' },
   { vendor: 'gpt-engineer', name: 'GPT Engineer', pip: 'gpt-engineer' },
+  { vendor: 'mentat', name: 'Mentat', pip: 'mentat' },
   { vendor: 'chatblade', name: 'Chatblade', pip: 'chatblade' },
   { vendor: 'elia', name: 'Elia', pip: 'elia-chat' },
   { vendor: 'oterm', name: 'oterm', pip: 'oterm' },

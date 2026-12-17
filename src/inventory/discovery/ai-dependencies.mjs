@@ -96,6 +96,8 @@ const VECTOR_LIBS = {
   hnswlib: { engine: 'hnswlib', hosted: false },
   'chroma-hnswlib': { engine: 'hnswlib', hosted: false },
   'chromadb-client': { engine: 'chroma', hosted: true },
+  'vald-client-python': { engine: 'vald', hosted: true },
+  'vald-client-node': { engine: 'vald', hosted: true },
 };
 
 export function vectorLibInfo(pkg) {
@@ -111,7 +113,7 @@ export const PY_VECTOR = [
   'chromadb', 'faiss-cpu', 'faiss-gpu', 'lancedb', 'pgvector', 'qdrant-client',
   'pinecone-client', 'pinecone', 'weaviate-client', 'pymilvus',
   'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch', 'milvus-lite', 'redisvl', 'hnswlib', 'chroma-hnswlib',
-  'chromadb-client',
+  'chromadb-client', 'vald-client-python',
 ];
 
 export const VECTOR_ENV = {
@@ -192,7 +194,7 @@ const PY_AI_DECLARED = new Set([
   'opensandbox', 'valyu', 'parallel-web', 'dappier', 'wavespeed', 'cache-dit',
   'exllamav2', 'lmdeploy', 'xinference', 'metagpt', 'agentscope', 'praisonaiagents', 'praisonai', 'controlflow', 'burr',
   'apache-burr', 'llmware', 'neo4j-graphrag', 'graphrag', 'lightrag-hku', 'ragatouille', 'colpali-engine', 'whisperx', 'rasa',
-  'rasa-sdk', 'skyvern', 'serena-agent', 'mini-swe-agent', 'gpt-engineer', 'tensorrt-llm', 'optimum', 'torchtune', 'litgpt',
+  'rasa-sdk', 'skyvern', 'serena-agent', 'mini-swe-agent', 'gpt-engineer', 'mentat', 'smol-dev', 'tensorrt-llm', 'optimum', 'torchtune', 'litgpt',
   'ludwig', 'knowledge-storm', 'scrapegraphai', 'llama-parse', 'llama-cloud-services', 'markitdown', 'zep-python', 'cognee',
   'graphiti-core', 'lmql', 'textgrad', 'quivr-core', 'pipecat-ai', 'livekit-agents', 'livekit-local-inference', 'trulens',
   'giskard', 'paper-qa', 'axolotl', 'weaviate-agents', 'autoawq', 'autoevals', 'baml-py', 'chattts', 'clip-openai',

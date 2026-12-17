@@ -185,3 +185,23 @@ test('more vector database clients are read from manifests and settings, and nea
   const region = put(root, 'other/.env', 'TURBOPUFFER_REGION=gcp-us-central1\n');
   assert.deepEqual(discoverVectorStores([root], { vector: [], manifests: [], env: [{ file: region }] }), []);
 });
+
+test('Mentat, Smol Developer and the Vald clients are found, and near names are not', () => {
+  const home = tmp();
+  put(home, 'pipx/mentat/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.0.19' } }));
+  put(home, 'pipx/mentat-ai/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.0' } }));
+  const clis = discoverAiClis({ roots: { ...noRoots, pipx: [path.join(home, 'pipx')] } });
+  assert.deepEqual(clis.map((a) => [a.vendor, a.metadata.version]), [['mentat', '1.0.19']]);
+
+  const root = tmp();
+  const req = put(root, 'requirements.txt', 'mentat==1.0.19\nsmol-dev>=0.0.4\nvald-client-python==1.8.1\n');
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { 'vald-client-node': '^1.8.1' } }));
+  const near = put(root, 'near/requirements.txt', 'mentations==1\nsmol-devtools==1\nvald-client-pythonic==1\nvald==1\n');
+  const deps = discoverAiDependencies([root], { manifests: [{ file: req }], source: [] }).map((a) => a.name).sort();
+  assert.deepEqual(deps, ['mentat (pip)', 'smol-dev (pip)']);
+  assert.deepEqual(discoverAiDependencies([root], { manifests: [{ file: near }], source: [] }), []);
+  const engines = (walk) => discoverVectorStores([root], { vector: [], manifests: [], env: [], ...walk }).map((a) => [a.metadata.engine, a.metadata.hosted]);
+  assert.deepEqual(engines({ manifests: [{ file: req }] }), [['vald', true]]);
+  assert.deepEqual(engines({ manifests: [{ file: pkg }] }), [['vald', true]]);
+  assert.deepEqual(engines({ manifests: [{ file: near }] }), []);
+});
