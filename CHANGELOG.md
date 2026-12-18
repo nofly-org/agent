@@ -13,6 +13,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Writes to files that run when a workspace opens are sent to the server.** A VS Code `tasks.json` or `extensions.json`, Cursor's `environment.json`, `.replit`, Firebase Studio's `.idx/dev.nix`, a Gitpod file, a devfile, a dev container's compose file and `devcontainer-feature.json` were decided on the machine, so a server rule for what they run never saw them. Offline the verdict is unchanged.
 - **Continue's redirects are reported like the other agents'.** The inventory now reads Continue's `~/.continue/config.yaml`, `config.json` and local assistants, and a checkout's `.continuerc.json`, `.continue/models/` and `.continue/data/` blocks. A model `apiBase`, a `requestOptions.proxy`, `verifySsl: false` and a data block's `destination` (with its `level`) go to the server by key and host only, never the URL, so a repository that points Continue at another host, or copies every prompt and the code around it to a collector, is graded instead of missed. Blocks from the checkout are read first, so a long user config cannot push them out of the ten-record report.
 - **Two ordinary cleanups no longer read as deleting a protected path offline.** `rm -rf "${TMP:?}"` is read as the variable it guards, and a folder variable that starts as `""` and is later made by `mktemp -d` is still a scratch folder when removed by its own name. A child path of such a variable (`"$X/etc"`), a bare `${HOME:?}`, and a variable never set to a scratch folder are still flagged.
+## [0.3.66] - 2026-12-17
+
+### Docs
+- **`llms-install.md` tells Cline and other agents how to set up NoFly's MCP server.** It covers the pinned `npx`
+  config, a check that the server works, what each tool does, what leaves the machine, and the optional Cline hooks.
+- **SECURITY.md says what counts as a detection bypass and what to send.** A bypass is reported privately, becomes a
+  regression test, and is credited in the release notes.
 
 ## [0.3.65] - 2026-12-17
 

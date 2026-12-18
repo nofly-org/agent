@@ -225,6 +225,7 @@ nofly install-hook --uninstall        # take it out again (your own hooks are ke
 nofly selftest --agent all            # prove the firewall is really in path on THIS machine
 nofly rules --write                   # teach the agent what gets blocked, so it never writes it
 nofly mcp install                     # let the agent gate its own content BEFORE writing it
+nofly mcp serve                       # run NoFly as an MCP server (Cline and others: see llms-install.md)
 nofly mcp guard                       # route local MCP servers through NoFly
 nofly mcp pin list                    # tool descriptors that changed since the server was first seen
 nofly mcp pin approve <server>        # accept a change you expected (reset <server> forgets it)

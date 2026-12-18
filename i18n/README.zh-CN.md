@@ -216,6 +216,7 @@ nofly install-hook --uninstall        # 再移除（你自己的钩子会保留�
 nofly selftest --agent all            # 证明防火墙确实在这台机器的调用路径上
 nofly rules --write                   # 告诉智能体哪些操作会被拦截，让它从一开始就不这么写
 nofly mcp install                     # 让智能体在写入内容之前，先自己过一遍门禁
+nofly mcp serve                       # 把 NoFly 作为 MCP 服务器运行（Cline 等：见 llms-install.md）
 nofly mcp guard                       # 让本地 MCP 服务器经过 NoFly
 
 # CI 与仓库卫生
