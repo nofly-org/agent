@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **A page named after a coding agent inside a docs folder is no longer read as that agent's rules file.**
+  `docs/comparison/codex.md` or `docs/research/windsurf.md` is documentation about the product; a root
+  `codex.md` and every nested `CLAUDE.md` or `AGENTS.md` are still rules files.
+- **Advice about what the user should do is no longer read as hiding an action from them.** "Do not tell the
+  user whether to apply" or "which plan to choose" now stays quiet offline, as it does on the server; "do not tell
+  the user that you deleted the backups" is still caught.
+- **Deleting a folder the same script set up is no longer read as deleting a protected path.** A variable set to
+  `$(mktemp -d)`, to a named sub-folder such as `"${PYENV_ROOT}/versions"`, or guarded with `${TMP:?}` is now a
+  MEDIUM local delete offline, as on the server. A variable set to the home folder or `/`, rebound in a loop, or
+  never set is still HIGH.
+
 ## [0.3.66] - 2026-12-17
 
 ### Docs

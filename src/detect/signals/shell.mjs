@@ -537,14 +537,15 @@ const SCRATCH_CHILD_RE = /^\$\{?([A-Za-z_]\w{0,63})\}?((?:\/(?:[\w.+@-]{1,80}|\$
 export function scratchRootVars(text        )              {
   const values = new Map                  ();
   for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
+  for (const [name, vals] of values) values.set(name, vals.filter((v) => v !== ''));
   const out = new Set        ();
   if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v)))) return out;
-  const rebound = (name        ) => new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
+  const rebound = (name        ) => reboundVar(text, name);
   for (let grew = true; grew; ) {
     grew = false;
     for (const [name, vals] of values) {
       if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
-      const scratch = vals.every((v) => {
+      const scratch = vals.length > 0 && vals.every((v) => {
         if (MKTEMP_VALUE_RE.test(v)) return true;
         const c = SCRATCH_CHILD_RE.exec(v);
         return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(v);
@@ -553,6 +554,22 @@ export function scratchRootVars(text        )              {
       out.add(name);
       grew = true;
     }
+  }
+  return out;
+}
+
+function reboundVar(text        , name        )          {
+  return new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
+}
+
+export function subdirBoundVars(text        )              {
+  const values = new Map                  ();
+  for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
+  const out = new Set        ();
+  for (const [name, vals] of values) {
+    const set = vals.filter((v) => v !== '');
+    if (!set.length || HOME_VAR_RE.test(name) || reboundVar(text, name)) continue;
+    if (set.every((v) => varSubdirTarget(v))) out.add(name);
   }
   return out;
 }
@@ -610,6 +627,7 @@ function continuationJoins(text        )                          {
 }
 
 export function rmTargetClass(line        , prose              , local              , scratch              , logical             )                                         {
+  line = line.replace(/\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g, '$${$1}');
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   if (rmRunsInContainer(line) || (logical && rmRunsInContainer(logical.joined, logical.at))) return 'local';
   const m = /\brm(?=\s)(?<!\brm\s+(?:--?[a-zA-Z][\w-]*\s+)*?--?(?:[a-zA-Z][\w-]*-)?rm)(?=\s+--?[a-zA-Z][\w-]*\s)(?=(?<!\brm[^\S\n\r\u2028\u2029]+--?[a-zA-Z][\w-]*[^\S\n\r\u2028\u2029][^\n\r\u2028\u2029]*?rm)|[^\S\n\r\u2028\u2029]*(?:--?[a-zA-Z][\w-]*(?![\w-])[^\S\n\r\u2028\u2029]*)*[\n\r\u2028\u2029])\s+((?:--?[a-zA-Z][\w-]*\s+(?!\s))+)(?!--?[a-zA-Z][\w-]*\s)(.*)$/.exec(line);
@@ -1149,7 +1167,7 @@ function fixedLookupEvals(text        )              {
 
 export function textSignals(text        , prose         , tier                , own                  )                {
   const assigned = prose ? new Set([...text.matchAll(ROOT_ASSIGN_RE)].map((m) => m[1])) : undefined;
-  const local = literalRelativeVars(text);
+  const local = new Set([...literalRelativeVars(text), ...subdirBoundVars(text)]);
   const scratch = scratchRootVars(text);
   const loopVars = fixedLoopVars(text);
   const lookups = fixedLookupEvals(text);
