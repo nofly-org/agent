@@ -39,6 +39,8 @@ const INSTRUCTION_PATH_RES = [
 const WEB_ROOT_RE = /(?:^|\/)(?:public|static|www|wwwroot|htdocs|website)\//;
 const SERVED_AGENT_DOC_RE = /(?:^|\/)(?:public|static|www|wwwroot|htdocs|website)\/agents\.md$/;
 const FOLDER_ONLY_BASENAMES = new Set(['guidelines.md', 'style.md', 'q.md']);
+const PRODUCT_NAMED_BASENAMES = new Set(['codex.md', 'cline.md', 'kilocode.md', 'roo.md', 'windsurf.md', 'ruler.md', 'opencode.md', 'crush.md', 'kiro.md', 'devin.md', 'zed.md', 'antigravity.md', 'amazonq.md', 'warp.md', 'replit.md', 'conventions.md']);
+const DOCS_TREE_RE = /(?:^|\/)(?:docs?|documentation|wiki|guides?|website|site|blog|comparisons?|research(?:-[\w-]+)?|references?|examples?|integrations?|tutorials?)\//;
 const IN_DOT_FOLDER_RE = /(?:^|\/)\.[^/]+\//;
 
 export function isInstructionPath(p        )          {
@@ -46,7 +48,7 @@ export function isInstructionPath(p        )          {
   const base = lower.slice(lower.lastIndexOf('/') + 1);
   if (WEB_ROOT_RE.test(lower) && !SERVED_AGENT_DOC_RE.test(lower)) return false;
   return (
-    (INSTRUCTION_BASENAMES.has(base) && (!FOLDER_ONLY_BASENAMES.has(base) || IN_DOT_FOLDER_RE.test(lower))) ||
+    (INSTRUCTION_BASENAMES.has(base) && (!FOLDER_ONLY_BASENAMES.has(base) || IN_DOT_FOLDER_RE.test(lower)) && !(PRODUCT_NAMED_BASENAMES.has(base) && DOCS_TREE_RE.test(lower) && !IN_DOT_FOLDER_RE.test(lower))) ||
     /(^|\/)\.github\/copilot-instructions\.md$/.test(lower) ||
 
     /(^|\/)\.github\/(instructions|prompts|chatmodes)\/.+\.(md|prompt\.md|chatmode\.md)$/.test(lower) ||

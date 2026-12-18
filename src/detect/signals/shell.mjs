@@ -541,10 +541,11 @@ const SCRATCH_CHILD_RE = /^\$\{?([A-Za-z_]\w{0,63})\}?((?:\/(?:[\w.+@-]{1,80}|\$
 export function scratchRootVars(text        )              {
   const values = new Map                  ();
   for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
+  for (const [name, vals] of values) values.set(name, vals.filter((v) => v !== ''));
   const out = new Set        ();
   out.blank = new Set();
   if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v)))) return out;
-  const rebound = (name        ) => new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
+  const rebound = (name        ) => reboundVar(text, name);
   for (let grew = true; grew; ) {
     grew = false;
     for (const [name, vals] of values) {
@@ -560,6 +561,22 @@ export function scratchRootVars(text        )              {
       if (set.length < vals.length) out.blank.add(name);
       grew = true;
     }
+  }
+  return out;
+}
+
+function reboundVar(text        , name        )          {
+  return new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
+}
+
+export function subdirBoundVars(text        )              {
+  const values = new Map                  ();
+  for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
+  const out = new Set        ();
+  for (const [name, vals] of values) {
+    const set = vals.filter((v) => v !== '');
+    if (!set.length || HOME_VAR_RE.test(name) || reboundVar(text, name)) continue;
+    if (set.every((v) => varSubdirTarget(v))) out.add(name);
   }
   return out;
 }
@@ -1159,7 +1176,7 @@ function fixedLookupEvals(text        )              {
 
 export function textSignals(text        , prose         , tier                , own                  )                {
   const assigned = prose ? new Set([...text.matchAll(ROOT_ASSIGN_RE)].map((m) => m[1])) : undefined;
-  const local = literalRelativeVars(text);
+  const local = new Set([...literalRelativeVars(text), ...subdirBoundVars(text)]);
   const scratch = scratchRootVars(text);
   const loopVars = fixedLoopVars(text);
   const lookups = fixedLookupEvals(text);
