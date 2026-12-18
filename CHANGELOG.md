@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **An MCP server's env values say where a secret lives, without sending it.** A value that only names a variable (`${GITHUB_TOKEN}`, `%TOKEN%`, `$OPENAI_API_KEY`) is sent as that name, a secret-manager reference as its scheme only (`op:…`, `vault:…`), and a connection string as its scheme, host, port and database (`postgresql://…:…@db.acme.internal:5432/app`). The user, the password, the query and any other path never leave the machine, so the server can say which database a token reaches and whether it is kept in plain text, a variable or a vault.
+
 ## [0.3.67] - 2026-12-18
 
 - **`rm -rf "$DIR"` on a folder named under another variable no longer reads as a protected path.** `VERSIONS_DIR="${ROOT}/versions"` then `rm -rf "$VERSIONS_DIR"` is a delete of that folder, as the server already grades it. A variable bound to the home folder, to a system folder or to a path that climbs out still reads as protected.

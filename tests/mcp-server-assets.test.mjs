@@ -27,6 +27,64 @@ test('the env shown and stored with an MCP server asset carries keys, never a va
   assert.deepEqual(redactEnv(null), {});
 });
 
+test('a value that only names where a secret lives is sent as that name, never as a secret', () => {
+  assert.deepEqual(redactEnv({
+    A: '${GITHUB_TOKEN}',
+    B: '${env:OPENAI_API_KEY}',
+    C: '%SLACK_BOT_TOKEN%',
+    D: '$ANTHROPIC_API_KEY',
+    E: '{env:LINEAR_KEY}',
+    F: '$env:AZURE_KEY',
+    G: 'op://Engineering/github/credential',
+    H: 'vault:secret/data/db#password',
+    I: 'arn:aws:secretsmanager:us-east-1:123456789012:secret:prod/db-AbCdEf',
+  }), {
+    A: '${GITHUB_TOKEN}',
+    B: '${env:OPENAI_API_KEY}',
+    C: '%SLACK_BOT_TOKEN%',
+    D: '$ANTHROPIC_API_KEY',
+    E: '{env:LINEAR_KEY}',
+    F: '$env:AZURE_KEY',
+    G: 'op:…',
+    H: 'vault:…',
+    I: 'aws-secretsmanager:…',
+  });
+});
+
+test('a value that only looks like a reference is still masked', () => {
+  const out = redactEnv({ A: '$ecretPassw0rd!', B: '${not a name}', C: '$Hunter2isMyPassword', D: 'op-not-a-ref-1234567890abcdef' });
+  assert.deepEqual(out, { A: '…', B: '…', C: '$Hu…rd', D: 'op-…ef' });
+});
+
+test('a connection string is sent as its scheme, host, port and database, never its user, password or query', () => {
+  const out = redactEnv({
+    PG: 'postgresql://admin:S3cretPassw0rd@db.acme.internal:5432/app?sslmode=require',
+    MONGO: 'mongodb+srv://reader@cluster0.ab12.mongodb.net/sales?retryWrites=true',
+    REDIS: 'redis://cache.internal:6379',
+    MULTI: 'mongodb://u:p4ssw0rd@h1.acme.io:27017,h2.acme.io:27017/orders',
+    HOOK: 'https://hooks.slack.com/services/T000/B000/XXXXSECRETXXXX',
+    SITE: 'https://acme.atlassian.net',
+    BASIC: 'https://bob:t0kenValue99@git.acme.io/repo.git',
+  });
+  assert.deepEqual(out, {
+    PG: 'postgresql://…:…@db.acme.internal:5432/app',
+    MONGO: 'mongodb+srv://…@cluster0.ab12.mongodb.net/sales',
+    REDIS: 'redis://cache.internal:6379',
+    MULTI: 'mongodb://…:…@h1.acme.io:27017/orders',
+    HOOK: 'https://hooks.slack.com/…',
+    SITE: 'https://acme.atlassian.net',
+    BASIC: 'https://…:…@git.acme.io/…',
+  });
+  const text = JSON.stringify(out);
+  for (const secret of ['S3cretPassw0rd', 'admin', 'reader', 'p4ssw0rd', 'XXXXSECRETXXXX', 'T000', 't0kenValue99', 'bob', 'sslmode', 'retryWrites']) assert.equal(text.includes(secret), false, secret);
+});
+
+test('a connection string whose host is not a host name is masked whole', () => {
+  const out = redactEnv({ A: 'postgresql://u:p@we!rd$host/app', B: 'mysql://u:pw@/nohost' });
+  assert.equal(out.A.includes('we!rd'), false);
+  assert.equal(out.B.includes('nohost'), false);
+});
+
 test('a discovered MCP server reports its env keys in metadata without the raw values', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-mcp-assets-'));
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-mcp-home-'));

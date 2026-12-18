@@ -89,13 +89,41 @@ export function discoverModelKeys() {
 const NON_SECRET_VALUE_RE = /^(?:true|false|yes|no|on|off|null|none)$/i;
 const FINGERPRINT_MIN_LENGTH = 20;
 
+const ENV_REFERENCE_RE = /^(?:\$\{(?:env:)?[A-Za-z_][A-Za-z0-9_]{0,63}\}|\$[A-Z_][A-Z0-9_]{0,63}|%[A-Za-z_][A-Za-z0-9_]{0,63}%|\{env:[A-Za-z_][A-Za-z0-9_]{0,63}\}|\$env:[A-Za-z_][A-Za-z0-9_]{0,63})$/;
+const SECRET_STORE_RE = /^(op|vault|keychain|bws|doppler|infisical):/i;
+const SECRETS_ARN_RE = /^arn:aws[a-z-]*:secretsmanager:/i;
+const CONNECTION_URL_RE = /^(postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|sqlserver|mssql|clickhouse|cockroachdb|snowflake|https?):\/\/(?:([^@/?#\s]*)@)?([^/?#\s]+)(?:\/([^/?#\s]*))?([^\s]*)$/i;
+const HOST_RE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9-]{1,63})*|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/;
+const DB_NAME_RE = /^[\w.$-]{1,80}$/;
+
+function envShape(s) {
+  if (ENV_REFERENCE_RE.test(s)) return s;
+  const store = SECRET_STORE_RE.exec(s);
+  if (store) return `${store[1].toLowerCase()}:…`;
+  if (SECRETS_ARN_RE.test(s)) return 'aws-secretsmanager:…';
+  const m = CONNECTION_URL_RE.exec(s);
+  if (!m) return null;
+  const scheme = m[1].toLowerCase();
+  const host = m[3].split(',')[0];
+  if (!HOST_RE.test(host)) return null;
+  const auth = m[2] == null ? '' : m[2].includes(':') ? '…:…@' : '…@';
+  if (scheme === 'http' || scheme === 'https') return `${scheme}://${auth}${host}${m[4] || m[5] ? '/…' : ''}`;
+  let name = '';
+  try {
+    name = m[4] ? decodeURIComponent(m[4]) : '';
+  } catch {
+    name = '';
+  }
+  return `${scheme}://${auth}${host}${name && DB_NAME_RE.test(name) ? `/${name}` : ''}`;
+}
+
 export function redactEnv(env) {
   if (!env || typeof env !== 'object') return {};
   const out = {};
   for (const [k, v] of Object.entries(env)) {
     const s = typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : v == null ? '' : '[not a plain value]';
     if (!s || NON_SECRET_VALUE_RE.test(s)) out[k] = s;
-    else out[k] = s.length >= FINGERPRINT_MIN_LENGTH ? `${s.slice(0, 3)}…${s.slice(-2)}` : '…';
+    else out[k] = envShape(s.trim()) ?? (s.length >= FINGERPRINT_MIN_LENGTH ? `${s.slice(0, 3)}…${s.slice(-2)}` : '…');
   }
   return out;
 }
