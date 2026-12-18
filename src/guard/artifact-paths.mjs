@@ -110,6 +110,14 @@ export const ARTIFACT_PATHS                                               = [
 
   { re: /(^|\/)(?:\.devcontainer\/)?devcontainer\.json$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.devcontainer\/[^/]+\/devcontainer\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)devcontainer-feature\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.devcontainer\/(?:[^/]+\/)?(?:docker-)?compose(?:\.[\w-]+)?\.ya?ml$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.vscode\/(?:tasks|extensions)\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.cursor\/environment\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)(?:\.gitpod\.ya?ml|gitpod\.yml)$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.?devfile\.ya?ml$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.replit$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.idx\/dev\.nix$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.openhands\/(?:setup|pre-commit)\.sh$/i, kind: 'exec-script' },
 
   { re: /(^|\/)[\w.-]*modelfile$/i, kind: 'model-config' },

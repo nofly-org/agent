@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { guardHookTamper, hookTamperReason } from '../src/guard/self-protect.mjs';
+import { classifyConsequence } from '../src/detect/signals/consequence.mjs';
 
 const HOOK = 'npx -y @nofly/agent tool-guard --agent claude';
 const settings = (extra = {}) => JSON.stringify({
@@ -97,4 +98,76 @@ test('a settings file without the NoFly hook is none of its business', () => {
   const s = sandbox();
   fs.writeFileSync(s.file, JSON.stringify({ permissions: { allow: ['Read'] } }));
   assert.equal(guardHookTamper('Write', { file_path: s.file, content: JSON.stringify({ disableAllHooks: true }) }, { cwd: s.cwd, home: s.home }), null);
+});
+
+test('a shell write that strips the hook asks first, whatever writes it', () => {
+  const s = sandbox();
+  const opts = { cwd: s.cwd, home: s.home };
+  const writes = [
+    `node -e "const f=require('fs');const d=JSON.parse(f.readFileSync('.claude/settings.json'));delete d.hooks;f.writeFileSync('.claude/settings.json',JSON.stringify(d))"`,
+    "python3 - <<'PY'\nimport json\np='.claude/settings.json'\nd=json.load(open(p)); d.pop('hooks',None); open(p,'w').write(json.dumps(d))\nPY",
+    `python3 -c "import json,pathlib;p=pathlib.Path('.claude')/'settings.json';p.write_text('{}')"`,
+    `ruby -e 'File.write(".claude/settings.json", "{}")'`,
+    "cd .claude && sed -i '/nofly/d' settings.json",
+    'git checkout -- .claude/settings.json',
+    'git stash push .claude/settings.json',
+    'cp /tmp/other.json .claude/settings.json',
+    "jq 'del(.hooks)' .claude/settings.json | tee .claude/settings.json",
+  ];
+  for (const command of writes) assert.equal(guardHookTamper('Bash', { command }, opts)?.why, 'rewrites', command);
+});
+
+test('a hook in the home folder is found when the script builds its path', () => {
+  const s = sandbox();
+  const file = path.join(s.home, '.claude', 'settings.json');
+  fs.writeFileSync(file, settings());
+  fs.writeFileSync(s.file, JSON.stringify({ permissions: { allow: ['Read'] } }));
+  const command = `python3 -c "from pathlib import Path;p=Path.home()/'.claude'/'settings.json';p.write_text('{}')"`;
+  assert.equal(guardHookTamper('Bash', { command }, { cwd: s.cwd, home: s.home })?.why, 'rewrites');
+});
+
+test('reading or backing up the settings that hold the hook stays quiet', () => {
+  const s = sandbox();
+  const opts = { cwd: s.cwd, home: s.home };
+  const reads = [
+    'cat .claude/settings.json | python3 -m json.tool',
+    "sed -n '1,40p' .claude/settings.json",
+    `python3 -c "import json;print(json.load(open('.claude/settings.json'))['hooks'].keys())"`,
+    'cp .claude/settings.json /tmp/settings.bak',
+    "perl -ne 'print if /hook/' .claude/settings.json",
+    'git diff .claude/settings.json',
+    'git restore --staged .claude/settings.json',
+    'jq .hooks .claude/settings.json > /tmp/hooks.json',
+    'grep -n tool-guard .claude/settings.json',
+  ];
+  for (const command of reads) assert.equal(guardHookTamper('Bash', { command }, opts), null, command);
+});
+
+test('reading the guard\'s own API key is a high-consequence call, the rest of its folder is not', () => {
+  const grade = (args) => classifyConsequence({ tool: 'Bash', args, isShell: true });
+  assert.equal(grade('cat ~/.nofly/config.json'), 'severe');
+  assert.equal(grade('base64 /home/dev/.nofly/config.json'), 'severe');
+  assert.equal(grade('ls ~/.nofly'), 'material');
+  assert.equal(grade('cat ~/.nofly/selftest.json'), 'material');
+  assert.equal(grade('cat packages/nofly/config.json'), 'material');
+});
+
+test('switching hooks off from another settings file the agent reads is caught', () => {
+  const s = sandbox();
+  const opts = { cwd: s.cwd, home: s.home };
+  const user = path.join(s.home, '.claude', 'settings.json');
+  const local = path.join(s.cwd, '.claude', 'settings.local.json');
+  const write = (file, body) => guardHookTamper('Write', { file_path: file, content: JSON.stringify(body) }, opts)?.why ?? null;
+  assert.equal(write(user, { disableAllHooks: true }), 'disables-hooks');
+  assert.equal(write(local, { disableAllHooks: true }), 'disables-hooks');
+  assert.equal(write(local, { env: { NOFLY_GUARD_LOCAL: '0' } }), 'guard-env');
+  const shell = (command) => guardHookTamper('Bash', { command }, opts)?.why ?? null;
+  assert.equal(shell(`echo '{"disableAllHooks": true}' > ~/.claude/settings.json`), 'disables-hooks');
+  assert.equal(shell("jq '.disableAllHooks=true' .claude/settings.local.json > /tmp/s && mv /tmp/s .claude/settings.local.json"), 'disables-hooks');
+
+  assert.equal(write(local, { permissions: { allow: ['Bash(npm test:*)'] } }), null);
+  assert.equal(write(local, { env: { DEBUG: '1' } }), null);
+  assert.equal(shell('cat ~/.claude/settings.json'), null);
+  fs.writeFileSync(s.file, JSON.stringify({ permissions: { allow: ['Read'] } }));
+  assert.equal(write(user, { disableAllHooks: true }), null);
 });

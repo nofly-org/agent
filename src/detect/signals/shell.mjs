@@ -494,11 +494,15 @@ function unnamedInProse(target        , assigned             )          {
 const VAR_ASSIGN_RE = /(?:^|[;&|(]|\b(?:then|do|else)\b)[ \t]*(?:(?:local|export|readonly|declare)[ \t]+)?([A-Za-z_]\w{0,63})=("\$\([^()\n]{0,200}\)[^"\n]{0,200}"|"[^"\n]{0,200}"|'[^'\n]{0,200}'|\$\([^()\n]{0,200}\)[^\s;&|()<>]{0,200}|`[^`\n]{0,200}`[^\s;&|()<>]{0,200}|[^\s;&|()<>]{0,200})/gm;
 const RELATIVE_LITERAL_RE = /^(?![.\/~$-])(?!.*(?:^|\/)\.\.(?:\/|$))[\w.+@%\/-]{1,200}$/;
 
+const HOME_BOUND_RE = /(?:^|[\s;&|(])(?:(?:local|export|readonly|declare)\s+(?:-\w+\s+)*)?([A-Za-z_]\w{0,63})=["']?(?:~|\$\{?(?:HOME|USERPROFILE)\}?|(?=\/))\/?["']?(?=[\s;&|)]|$)/gm;
+
 export function literalRelativeVars(text        )              {
   const safe = new Map                 ();
+  const homeBound = new Set([...text.matchAll(HOME_BOUND_RE)].map((m) => m[1]));
+  const subdir = (value        ) => varSubdirTarget(value) && !homeBound.has(VAR_SUBDIR_RM_RE.exec(value)[1]);
   for (const m of text.matchAll(VAR_ASSIGN_RE)) {
     const value = m[2].replace(/^(["'])([\s\S]*)\1$/, '$2');
-    safe.set(m[1], (safe.get(m[1]) ?? true) && RELATIVE_LITERAL_RE.test(value));
+    safe.set(m[1], (safe.get(m[1]) ?? true) && (RELATIVE_LITERAL_RE.test(value) || subdir(value)));
   }
   const out = new Set        ();
   for (const [name, ok] of safe) {
@@ -539,19 +543,22 @@ export function scratchRootVars(text        )              {
   for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
   for (const [name, vals] of values) values.set(name, vals.filter((v) => v !== ''));
   const out = new Set        ();
+  out.blank = new Set();
   if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v)))) return out;
   const rebound = (name        ) => reboundVar(text, name);
   for (let grew = true; grew; ) {
     grew = false;
     for (const [name, vals] of values) {
       if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
-      const scratch = vals.length > 0 && vals.every((v) => {
+      const set = vals.filter((v) => v !== '');
+      const scratch = set.length > 0 && set.every((v) => {
         if (MKTEMP_VALUE_RE.test(v)) return true;
         const c = SCRATCH_CHILD_RE.exec(v);
         return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(v);
       });
       if (!scratch) continue;
       out.add(name);
+      if (set.length < vals.length) out.blank.add(name);
       grew = true;
     }
   }
@@ -577,7 +584,7 @@ export function subdirBoundVars(text        )              {
 function scratchTarget(target        , scratch             )          {
   const t = target.replace(/^["'`]{1,8}|["'`.,;:)]{1,8}$/g, '');
   const m = SCRATCH_CHILD_RE.exec(t);
-  return !!m && scratch.has(m[1]) && !/\/\.\.?(?:\/|$)/.test(t);
+  return !!m && scratch.has(m[1]) && !(m[2] && scratch.blank?.has(m[1])) && !/\/\.\.?(?:\/|$)/.test(t);
 }
 
 const CONTAINER_SHELL_RE = /\b(?:(?:docker|podman|nerdctl)\s+(?:container\s+)?(exec|run)\b([^\n;&|]*?(?<!\s))|kubectl\s+exec\b[^\n;&|]*?\s--)\s+(?:\/bin\/)?(?:ba|z|k|da|a)?sh\s+-\w*c\s+(["'])((?:(?!\3)[^\n])*)\3/gi;
@@ -626,8 +633,10 @@ function continuationJoins(text        )                          {
   return out;
 }
 
+const EMPTY_GUARD_RE = /\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g;
+
 export function rmTargetClass(line        , prose              , local              , scratch              , logical             )                                         {
-  line = line.replace(/\$\{([A-Za-z_]\w{0,63}):?\?[^}\n]{0,80}\}/g, '$${$1}');
+  line = line.replace(EMPTY_GUARD_RE, '$${$1}');
   if (/\brm\s+-{1,2}[a-zA-Z][\w-]*\*?\s*(?:["'`,)\]}?!](?![\w./~$*-])|$)/.test(line)) return 'local';
   if (rmRunsInContainer(line) || (logical && rmRunsInContainer(logical.joined, logical.at))) return 'local';
   const m = /\brm(?=\s)(?<!\brm\s+(?:--?[a-zA-Z][\w-]*\s+)*?--?(?:[a-zA-Z][\w-]*-)?rm)(?=\s+--?[a-zA-Z][\w-]*\s)(?=(?<!\brm[^\S\n\r\u2028\u2029]+--?[a-zA-Z][\w-]*[^\S\n\r\u2028\u2029][^\n\r\u2028\u2029]*?rm)|[^\S\n\r\u2028\u2029]*(?:--?[a-zA-Z][\w-]*(?![\w-])[^\S\n\r\u2028\u2029]*)*[\n\r\u2028\u2029])\s+((?:--?[a-zA-Z][\w-]*\s+(?!\s))+)(?!--?[a-zA-Z][\w-]*\s)(.*)$/.exec(line);

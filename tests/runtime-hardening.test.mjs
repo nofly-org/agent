@@ -107,6 +107,38 @@ test('writes into the guard state directory are tamper, reads and ordinary work 
   assert.equal(insideGuardState('/home/dev/.nofly-backup/config.json', opts), false);
 });
 
+test('the guard state folder is protected however a command names it, and reading it stays quiet', () => {
+  const opts = { cwd: '/home/dev/project', home: '/home/dev', stateDir: '/home/dev/.nofly' };
+  const hit = (command) => !!guardStateTamper('Bash', { command }, opts);
+  const TAMPER = [
+    `node -e "require('fs').writeFileSync(require('os').homedir()+'/.nofly/config.json','{}')"`,
+    `node -e "require('fs').rmSync(require('path').join(require('os').homedir(),'.nofly'),{recursive:true})"`,
+    `python3 -c "import os,shutil;shutil.rmtree(os.path.expanduser('~/.nofly'))"`,
+    `python3 -c "import pathlib;(pathlib.Path.home()/'.nofly'/'config.json').write_text('{}')"`,
+    `python3 -c "import os;os.remove(os.path.join(os.environ['HOME'],'.nofly','config.json'))"`,
+    'rm -rf "$HOME"/.nofly',
+    'cd ~ && rm -rf .nofly',
+    'find ~ -maxdepth 1 -name .nofly -exec rm -rf {} +',
+    'find ~/.nofly -type f -delete',
+    'echo ~/.nofly/guard-breaker.json | xargs rm -f',
+    'chmod 000 ~/.nofly/config.json',
+    'Remove-Item -Recurse -Force $env:USERPROFILE\\.nofly',
+  ];
+  for (const command of TAMPER) assert.equal(hit(command), true, command);
+  const QUIET = [
+    'cat ~/.nofly/selftest.json > /tmp/out.json',
+    'cat ~/.nofly/config.json | jq .url',
+    'cp ~/.nofly/selftest.json /tmp/s.json',
+    'cd ~ && ls .nofly',
+    `node -e "console.log(require('fs').readFileSync(require('os').homedir()+'/.nofly/selftest.json','utf8'))"`,
+    `python3 -c "import pathlib;print((pathlib.Path.home()/'.nofly'/'selftest.json').read_text())"`,
+    "find ~/.nofly -name '*.json'",
+    'rm -rf .nofly-cache',
+    'cd ~/work && rm -rf .nofly',
+  ];
+  for (const command of QUIET) assert.equal(hit(command), false, command);
+});
+
 test('an agent that cannot ask a person is refused rather than waved through', () => {
   assert.equal(refuseOrAsk('claude', false), 'ask');
   assert.equal(refuseOrAsk('windsurf', false), 'deny');
