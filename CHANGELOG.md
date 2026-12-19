@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` finds local model runtimes, MCP managers and AI code reviewers.** AutoGen Studio, OpenLLM, the Nexa
+  SDK and Foundry Local are found as installed tools, MCPM and mcp-get as MCP tooling, and the CodeRabbit CLI,
+  Sourcery and Codebuff or Freebuff as AI coding tools, each by its published package name.
 - **`nofly scan` knows more AI tools by name.** New desktop apps (Enchanted, Ollamac, MindMac, ChatWise, Witsy,
   HuggingChat, Elephas, Notion, the Void and PearAI editors, Topaz, Descript, Mochi Diffusion, Pinokio), command-line
   tools (OpenHands, Cline, Continue, Kilo Code, Jules, Qodo, iFlow, Mistral Vibe, CrewAI, LangGraph, Smithery,

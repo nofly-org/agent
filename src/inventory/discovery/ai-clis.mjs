@@ -61,6 +61,16 @@ export const AI_CLIS = [
   { vendor: 'lm-eval', name: 'LM Evaluation Harness', pip: 'lm-eval', role: 'evaluation' },
   { vendor: 'whisperx', name: 'WhisperX', pip: 'whisperx', role: 'speech' },
   { vendor: 'piper-tts', name: 'Piper TTS', pip: 'piper-tts', role: 'speech' },
+  { vendor: 'autogen-studio', name: 'AutoGen Studio', pip: 'autogenstudio', role: 'agent-platform' },
+  { vendor: 'openllm', name: 'OpenLLM', pip: 'openllm', role: 'local-runtime' },
+  { vendor: 'nexa', name: 'Nexa SDK', pip: 'nexaai', role: 'local-runtime' },
+  { vendor: 'foundry-local', name: 'Foundry Local', brew: 'foundrylocal', role: 'local-runtime' },
+  { vendor: 'mcpm', name: 'MCPM', pip: 'mcpm', brew: 'mcpm', role: 'mcp-tooling' },
+  { vendor: 'mcp-get', name: 'mcp-get', npm: '@michaellatman/mcp-get', role: 'mcp-tooling' },
+  { vendor: 'coderabbit', name: 'CodeRabbit CLI', npm: 'coderabbit', role: 'code-review' },
+  { vendor: 'sourcery', name: 'Sourcery', pip: 'sourcery', role: 'code-review' },
+  { vendor: 'codebuff', name: 'Codebuff', npm: 'codebuff' },
+  { vendor: 'codebuff', name: 'Freebuff', npm: 'freebuff' },
 ];
 
 export const INSTALL_SOURCE_LABEL = {

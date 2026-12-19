@@ -205,3 +205,43 @@ test('Mentat, Smol Developer and the Vald clients are found, and near names are 
   assert.deepEqual(engines({ manifests: [{ file: pkg }] }), [['vald', true]]);
   assert.deepEqual(engines({ manifests: [{ file: near }] }), []);
 });
+
+test('local model runtimes, MCP managers and AI code reviewers are found by their real package names', () => {
+  const home = tmp();
+  put(home, 'pipx/autogenstudio/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '0.4.2' } }));
+  put(home, 'pipx/openllm/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '0.6.30' } }));
+  put(home, 'uv/nexaai/lib/python3.12/site-packages/nexaai-1.0.44.dist-info/METADATA', 'Name: nexaai');
+  put(home, 'pipx/sourcery/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.46.0' } }));
+  fs.mkdirSync(path.join(home, 'Cellar', 'foundrylocal', '0.14.0'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'Cellar', 'mcpm', '2.15.0'), { recursive: true });
+  put(home, 'npm/@michaellatman/mcp-get/package.json', JSON.stringify({ name: '@michaellatman/mcp-get', version: '1.0.116' }));
+  put(home, 'npm/coderabbit/package.json', JSON.stringify({ name: 'coderabbit', version: '1.0.0' }));
+  put(home, 'npm/freebuff/package.json', JSON.stringify({ name: 'freebuff', version: '0.2.39' }));
+  const roots = { ...noRoots, npm: [path.join(home, 'npm')], pipx: [path.join(home, 'pipx')], uv: [path.join(home, 'uv')], brew: [path.join(home, 'Cellar')] };
+  const found = discoverAiClis({ roots });
+  const by = Object.fromEntries(found.map((a) => [a.name, a]));
+  assert.equal(by['AutoGen Studio'].metadata.role, 'agent-platform');
+  assert.equal(by['AutoGen Studio'].metadata.version, '0.4.2');
+  assert.equal(by.OpenLLM.metadata.role, 'local-runtime');
+  assert.equal(by['Nexa SDK'].metadata.version, '1.0.44');
+  assert.equal(by['Foundry Local'].metadata.version, '0.14.0');
+  assert.equal(by['Foundry Local'].vendor, 'foundry-local');
+  assert.equal(by.MCPM.metadata.role, 'mcp-tooling');
+  assert.equal(by['mcp-get'].metadata.version, '1.0.116');
+  assert.equal(by['CodeRabbit CLI'].metadata.role, 'code-review');
+  assert.equal(by.Sourcery.metadata.role, 'code-review');
+  assert.equal(by.Freebuff.vendor, 'codebuff');
+  assert.equal(found.length, 9);
+});
+
+test('a package that only shares a name with an AI tool is not that tool', () => {
+  const home = tmp();
+  put(home, 'npm/mcpm/package.json', JSON.stringify({ name: 'mcpm', description: 'Minecraft Package Manager', version: '0.4.0' }));
+  put(home, 'npm/zencoder/package.json', JSON.stringify({ name: 'zencoder', version: '2.0.1' }));
+  put(home, 'npm/@michaellatman/mcp-get-utils/package.json', JSON.stringify({ name: '@michaellatman/mcp-get-utils', version: '1.0.0' }));
+  put(home, 'pipx/nexa/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.0' } }));
+  put(home, 'pipx/sourcery-analytics/pipx_metadata.json', JSON.stringify({ main_package: { package_version: '1.0' } }));
+  fs.mkdirSync(path.join(home, 'Cellar', 'foundry', '1.0'), { recursive: true });
+  const roots = { ...noRoots, npm: [path.join(home, 'npm')], pipx: [path.join(home, 'pipx')], brew: [path.join(home, 'Cellar')] };
+  assert.deepEqual(discoverAiClis({ roots }), []);
+});
