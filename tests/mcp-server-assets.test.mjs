@@ -204,3 +204,22 @@ test('a client whose servers live in its own database is reported unread, and 5i
   const rows = unreadStoreRows(unread);
   assert.ok(rows.some((r) => r.file === cherry.file), 'the unread store goes into the report the platform receives');
 });
+
+test('one MCP server configured in two clients reports both clients, and two different servers stay apart', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-mcp-clients-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-mcp-clients-home-'));
+  const github = { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_Q7nR2xK9mW4vB8cJ1tL6pS3dF5gH0zYqA9eT' } };
+  fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { github, notes: { command: 'node', args: ['./notes-server.js'] } } }));
+  fs.mkdirSync(path.join(root, '.cursor'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { github, notes: { command: 'node', args: ['./other-notes.js'] } } }));
+  const found = discoverMcpServers([root], null, { home });
+  const gh = found.filter((a) => a.name === 'github');
+  assert.equal(gh.length, 1, 'the same server is one asset');
+  const vendors = gh[0].metadata.clients.map((c) => c.vendor).sort();
+  assert.equal(vendors.length, 2, `both configs are listed: ${JSON.stringify(gh[0].metadata.clients)}`);
+  assert.ok(vendors.includes('cursor'), 'the Cursor config is one of them');
+  assert.ok(gh[0].metadata.clients.every((c) => typeof c.configFile === 'string' && c.configFile.startsWith(root)), 'each client names its own config file');
+  assert.equal(JSON.stringify(gh[0].metadata).includes('ghp_Q7nR2xK9mW4vB8cJ1tL6pS3dF5gH0zYqA9eT'), false, 'no token rides the client list');
+  assert.equal(found.filter((a) => a.name === 'notes').length, 2, 'two different servers sharing a name stay two assets');
+  for (const n of found.filter((a) => a.name === 'notes')) assert.equal(n.metadata.clients.length, 1, 'each keeps only its own client');
+});

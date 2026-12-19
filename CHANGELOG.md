@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` reports every coding agent configured to use an MCP server.** When Claude Desktop, Claude Code,
+  Cursor or any other client configures the same server, the server is still one asset, and it now lists each client
+  and the config file that names it, so the dashboard can show which agents can reach it.
 - **`nofly scan` finds Annoy, Rivet and MCPHub.** Annoy is read as a local vector index from Python manifests and
   `package.json`, Ironclad's Rivet packages as AI dependencies, and MCPHub as MCP tooling when installed from npm.
 - **`nofly scan` reads voice agent SDKs as AI dependencies.** Retell's server SDK on npm and PyPI, Vapi's server and
