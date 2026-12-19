@@ -67,6 +67,7 @@ export const AI_CLIS = [
   { vendor: 'foundry-local', name: 'Foundry Local', brew: 'foundrylocal', role: 'local-runtime' },
   { vendor: 'mcpm', name: 'MCPM', pip: 'mcpm', brew: 'mcpm', role: 'mcp-tooling' },
   { vendor: 'mcp-get', name: 'mcp-get', npm: '@michaellatman/mcp-get', role: 'mcp-tooling' },
+  { vendor: 'mcphub', name: 'MCPHub', npm: '@samanhappy/mcphub', role: 'mcp-tooling' },
   { vendor: 'coderabbit', name: 'CodeRabbit CLI', npm: 'coderabbit', role: 'code-review' },
   { vendor: 'sourcery', name: 'Sourcery', pip: 'sourcery', role: 'code-review' },
   { vendor: 'codebuff', name: 'Codebuff', npm: 'codebuff' },

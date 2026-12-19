@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` finds Annoy, Rivet and MCPHub.** Annoy is read as a local vector index from Python manifests and
+  `package.json`, Ironclad's Rivet packages as AI dependencies, and MCPHub as MCP tooling when installed from npm.
 - **`nofly scan` reads voice agent SDKs as AI dependencies.** Retell's server SDK on npm and PyPI, Vapi's server and
   web SDKs, LiveKit Agents for Node and Cartesia are reported from `package.json` and Python manifests.
 - **`nofly scan` finds local model runtimes, MCP managers and AI code reviewers.** AutoGen Studio, OpenLLM, the Nexa
@@ -96,6 +98,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **An MCP server's env values say where a secret lives, without sending it.** A value that only names a variable (`${GITHUB_TOKEN}`, `%TOKEN%`, `$OPENAI_API_KEY`) is sent as that name, a secret-manager reference as its scheme only (`op:…`, `vault:…`), and a connection string as its scheme, host, port and database (`postgresql://…:…@db.acme.internal:5432/app`). The user, the password, the query and any other path never leave the machine, so the server can say which database a token reaches and whether it is kept in plain text, a variable or a vault.
 
 ### Fixed
+- **A name in a multi-line `keywords` list is not a dependency.** `nofly scan` read a quoted item
+  such as `"together",` under `keywords = [` in `pyproject.toml` as a declared package and reported that AI SDK.
 - **A Hugging Face TGI server is no longer reported as Text Generation WebUI**, and an English word such as
   "together" or "transformers" in a manifest comment is no longer read as an AI library unless it is declared.
 

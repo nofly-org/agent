@@ -260,3 +260,37 @@ test('a package that only shares a name with a voice agent SDK is not one', () =
   const req = put(root, 'requirements.txt', 'retell==0.1\nretell-sdk-mock-helpers==0.2\nvapi==0.3\n');
   assert.deepEqual(discoverAiDependencies([root], { manifests: [{ file: pkg }, { file: req }], source: [] }), []);
 });
+
+test('Annoy, Rivet and MCPHub are found by their real package names', () => {
+  const root = tmp();
+  const req = put(root, 'requirements.txt', 'annoy==1.17.3\n');
+  const toml = put(root, 'svc/pyproject.toml', '[project]\nname = "svc"\ndependencies = [\n  "annoy>=1.17",\n  "together>=1.0",\n]\n');
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { annoy: '^4.0.0', '@ironclad/rivet-core': '^1.25.0', '@ironclad/rivet-node': '^1.25.0' } }));
+  const engines = (file) => discoverVectorStores([root], { vector: [], manifests: [{ file }], env: [] }).map((a) => [a.metadata.engine, a.metadata.hosted]);
+  assert.deepEqual(engines(req), [['annoy', false]]);
+  assert.deepEqual(engines(toml), [['annoy', false]]);
+  assert.deepEqual(engines(pkg), [['annoy', false]]);
+  const deps = discoverAiDependencies([root], { manifests: [{ file: pkg }, { file: toml }], source: [] }).map((a) => a.name).sort();
+  assert.deepEqual(deps, ['@ironclad/rivet-core (npm)', '@ironclad/rivet-node (npm)', 'together (pip)']);
+  const home = tmp();
+  put(home, 'npm/@samanhappy/mcphub/package.json', JSON.stringify({ name: '@samanhappy/mcphub', version: '1.3.15' }));
+  const found = discoverAiClis({ roots: { ...noRoots, npm: [path.join(home, 'npm')] } });
+  assert.equal(found.length, 1);
+  assert.equal(found[0].name, 'MCPHub');
+  assert.equal(found[0].vendor, 'mcphub');
+  assert.equal(found[0].metadata.role, 'mcp-tooling');
+  assert.equal(found[0].metadata.version, '1.3.15');
+});
+
+test('the word annoy, a keyword list and look-alike packages are not Annoy, Rivet or MCPHub', () => {
+  const root = tmp();
+  const toml = put(root, 'pyproject.toml', '[project]\nname = "calm"\ndescription = "A CLI that will not annoy you"\nkeywords = [\n  "annoy",\n  "together",\n]\ndependencies = [\n  "requests>=2",\n]\n');
+  const req = put(root, 'near/requirements.txt', '# annoy\nannoyance==1.0\npy-annoy-utils==0.1\n');
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { rivetkit: '^2.0.0', rivet: '^1.0.0', '@ironclad/ui-kit': '^1.0.0', annoyance: '^1.0.0' } }));
+  for (const file of [toml, req, pkg]) assert.deepEqual(discoverVectorStores([root], { vector: [], manifests: [{ file }], env: [] }), []);
+  assert.deepEqual(discoverAiDependencies([root], { manifests: [{ file: toml }, { file: req }, { file: pkg }], source: [] }), []);
+  const home = tmp();
+  put(home, 'npm/mcphub/package.json', JSON.stringify({ name: 'mcphub', version: '0.1.0' }));
+  put(home, 'npm/@samanhappy/mcphub-utils/package.json', JSON.stringify({ name: '@samanhappy/mcphub-utils', version: '1.0.0' }));
+  assert.deepEqual(discoverAiClis({ roots: { ...noRoots, npm: [path.join(home, 'npm')] } }), []);
+});

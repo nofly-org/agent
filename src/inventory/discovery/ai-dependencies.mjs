@@ -45,7 +45,7 @@ const NPM_AI_PREFIX = [
   '@tanstack/ai-', '@copilotkit/', '@assistant-ui/', '@earendil-works/pi-', '@oh-my-pi/', '@effect/ai-', '@strands-agents/',
   '@agentclientprotocol/', '@mcp-b/', '@tokenlens/', '@promptbook/', '@opencode-ai/', 'sherpa-onnx',
   '@ruvector/', 'ruvector', '@lmnr-ai/', '@claude-flow/shared', '@supermemory/', '@braintrust/', '@sailresearch/',
-  '@noetic-tools/', '@metaharness/', '@microsoft/agents-a365-', '@react-native-ai/', 'openai-',
+  '@noetic-tools/', '@metaharness/', '@microsoft/agents-a365-', '@react-native-ai/', 'openai-', '@ironclad/rivet-',
 ];
 
 const PY_AI = [
@@ -92,6 +92,7 @@ const VECTOR_LIBS = {
   marqo: { engine: 'marqo', hosted: true },
   'sqlite-vec': { engine: 'sqlite-vec', hosted: false },
   usearch: { engine: 'usearch', hosted: false },
+  annoy: { engine: 'annoy', hosted: false },
   'milvus-lite': { engine: 'milvus', hosted: false },
   redisvl: { engine: 'redis', hosted: true },
   hnswlib: { engine: 'hnswlib', hosted: false },
@@ -114,7 +115,7 @@ export const PY_VECTOR = [
   'chromadb', 'faiss-cpu', 'faiss-gpu', 'lancedb', 'pgvector', 'qdrant-client',
   'pinecone-client', 'pinecone', 'weaviate-client', 'pymilvus',
   'turbopuffer', 'pyvespa', 'marqo', 'sqlite-vec', 'usearch', 'milvus-lite', 'redisvl', 'hnswlib', 'chroma-hnswlib',
-  'chromadb-client', 'vald-client-python',
+  'chromadb-client', 'vald-client-python', 'annoy',
 ];
 
 export const VECTOR_ENV = {
@@ -241,7 +242,10 @@ export function pyDeclares(text, pkg) {
   while ((m = re.exec(text))) {
     const lineStart = text.lastIndexOf('\n', m.index) + 1;
     const lineEnd = text.indexOf('\n', m.index);
-    if (!NOT_A_DEPENDENCY_LINE.test(text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd))) return true;
+    const line = text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd);
+    if (NOT_A_DEPENDENCY_LINE.test(line)) continue;
+    if (/^[ \t]*["']/.test(line) && NOT_A_DEPENDENCY_LINE.test(listOwner(text, lineStart))) continue;
+    return true;
   }
   return false;
 }
