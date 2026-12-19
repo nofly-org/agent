@@ -219,6 +219,26 @@ test('compose AI services report published ports, auth switched off and floating
   assert.ok(!JSON.stringify(found).includes('secret-value-here'), 'environment values never leave the machine');
 });
 
+test('a self-hosted Plandex server is an AI service by its official image, and a look-alike is not', () => {
+  const doc = parseYaml([
+    'services:',
+    '  plandex:',
+    '    image: plandexai/plandex-server:server-v2.2.1',
+    '  pinned:',
+    '    image: docker.io/plandexai/plandex-server@sha256:' + 'a'.repeat(64),
+    '  lookalike:',
+    '    image: notplandexai/plandex-server:1.0',
+    '  fork:',
+    '    image: plandexai/plandex-server-fork:latest',
+  ].join('\n'));
+  const found = composeServices(doc, '/repo/compose.yaml');
+  assert.deepEqual(found.map((s) => s.metadata.service), ['plandex', 'pinned']);
+  assert.ok(found.every((s) => s.vendor === 'plandex' && s.metadata.category === 'agent-platform'));
+  assert.equal(found[0].name, 'Plandex Server (plandex)');
+  assert.equal(found[0].metadata.imagePinned, 'tag');
+  assert.equal(found[1].metadata.imagePinned, 'digest');
+});
+
 test('compose port forms are read the way Docker reads them', () => {
   assert.deepEqual(parsePort('8080:80'), { container: 80, published: 8080, hostIp: null });
   assert.deepEqual(parsePort('127.0.0.1:8080:80/tcp'), { container: 80, published: 8080, hostIp: '127.0.0.1' });

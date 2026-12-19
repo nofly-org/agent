@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.3.68] - 2026-12-19
 
 ### Added
+- **A self-hosted Plandex server is found as an AI service.** A compose service running the official
+  `plandexai/plandex-server` image is reported as Plandex Server, with its tag or digest, published ports and the
+  environment variable names it sets, never their values.
 - **`nofly scan` reports every coding agent configured to use an MCP server.** When Claude Desktop, Claude Code,
   Cursor or any other client configures the same server, the server is still one asset, and it now lists each client
   and the config file that names it, so the dashboard can show which agents can reach it.

@@ -51,6 +51,7 @@ export const AI_IMAGES = [
   { re: /letta\/letta|memgpt/, vendor: 'letta', name: 'Letta', category: 'agent-platform' },
   { re: /mem0/, vendor: 'mem0', name: 'Mem0', category: 'agent-platform' },
   { re: /langchain\/langgraph-api|langchain\/langgraph-server/, vendor: 'langgraph', name: 'LangGraph Server', category: 'agent-platform' },
+  { re: /(?:^|\/)plandexai\/plandex-server(?:[:@]|$)/, vendor: 'plandex', name: 'Plandex Server', category: 'agent-platform' },
 ];
 
 const AUTH_OFF = [
