@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.3.68] - 2026-12-19
 
 ### Added
+- **`nofly scan` reports the AI assistants built into Brave and Opera.** Wherever a Brave profile exists, Brave Leo
+  is reported as a built-in browser assistant; on Linux the managed `BraveAIChatEnabled` policy in
+  `/etc/brave/policies/managed` is read, and Leo turned off by it is not reported. Wherever an Opera or Opera GX
+  profile exists, Opera AI (formerly Aria) is reported. Whether a person turned either assistant off in the browser's
+  own settings is not read.
 - **A self-hosted Plandex server is found as an AI service.** A compose service running the official
   `plandexai/plandex-server` image is reported as Plandex Server, with its tag or digest, published ports and the
   environment variable names it sets, never their values.

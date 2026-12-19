@@ -6,6 +6,7 @@ import { discoverAiClis } from './ai-clis.mjs';
 import { discoverAiDependencies, discoverAiUsageInCode } from './ai-dependencies.mjs';
 import { discoverAiServices } from './ai-services.mjs';
 import { discoverAiWorkflows } from './ai-workflows.mjs';
+import { discoverBrowserAssistants } from './browser-assistants.mjs';
 import { discoverBrowserExtensions } from './browser-extensions.mjs';
 import { discoverLocalModels } from './local-models.mjs';
 import { discoverAiTools } from './ai-tools.mjs';
@@ -61,6 +62,7 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
     ...fromSource('ai-apps', () => discoverAiApps({ home, own })),
     ...fromSource('ai-clis', () => discoverAiClis({ home })),
     ...(extensions ? fromSource('browser-extensions', () => discoverBrowserExtensions({ home, onCap: (c) => failures.push(c) })) : []),
+    ...fromSource('browser-assistants', () => discoverBrowserAssistants({ home })),
     ...fromSource('local-models', () => discoverLocalModels({ home, files, onCap: (c) => failures.push(c) })),
     ...fromSource('ai-workflows', () => discoverAiWorkflows(files)),
     ...fromSource('ai-services', () => discoverAiServices(files)),

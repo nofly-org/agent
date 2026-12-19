@@ -3,6 +3,7 @@ export { discoverAiClis } from './discovery/ai-clis.mjs';
 export { discoverAiDependencies, discoverAiUsageInCode } from './discovery/ai-dependencies.mjs';
 export { discoverAiServices } from './discovery/ai-services.mjs';
 export { discoverAiWorkflows } from './discovery/ai-workflows.mjs';
+export { discoverBrowserAssistants } from './discovery/browser-assistants.mjs';
 export { discoverBrowserExtensions } from './discovery/browser-extensions.mjs';
 export { discoverLocalModels } from './discovery/local-models.mjs';
 export { discoverAiTools } from './discovery/ai-tools.mjs';
