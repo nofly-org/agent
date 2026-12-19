@@ -245,3 +245,18 @@ test('a package that only shares a name with an AI tool is not that tool', () =>
   const roots = { ...noRoots, npm: [path.join(home, 'npm')], pipx: [path.join(home, 'pipx')], brew: [path.join(home, 'Cellar')] };
   assert.deepEqual(discoverAiClis({ roots }), []);
 });
+
+test('voice agent SDKs from Retell, Vapi, LiveKit and Cartesia are read as AI dependencies', () => {
+  const root = tmp();
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { 'retell-sdk': '^4.66.0', '@vapi-ai/server-sdk': '^0.10.0', '@vapi-ai/web': '^2.3.0', '@livekit/agents': '^1.0.0', '@cartesia/cartesia-js': '^2.2.0' } }));
+  const req = put(root, 'requirements.txt', 'retell-sdk==4.40.0\nvapi_server_sdk==1.2.0\n');
+  const names = discoverAiDependencies([root], { manifests: [{ file: pkg }, { file: req }], source: [] }).map((a) => a.name).sort();
+  assert.deepEqual(names, ['@cartesia/cartesia-js (npm)', '@livekit/agents (npm)', '@vapi-ai/server-sdk (npm)', '@vapi-ai/web (npm)', 'retell-sdk (npm)', 'retell-sdk (pip)', 'vapi-server-sdk (pip)']);
+});
+
+test('a package that only shares a name with a voice agent SDK is not one', () => {
+  const root = tmp();
+  const pkg = put(root, 'web/package.json', JSON.stringify({ dependencies: { retell: '^1.0.0', 'retelling-utils': '^2.0.0', 'vapi-ai': '^0.1.0', '@livekit/components-react': '^2.0.0', express: '^5.0.0' } }));
+  const req = put(root, 'requirements.txt', 'retell==0.1\nretell-sdk-mock-helpers==0.2\nvapi==0.3\n');
+  assert.deepEqual(discoverAiDependencies([root], { manifests: [{ file: pkg }, { file: req }], source: [] }), []);
+});

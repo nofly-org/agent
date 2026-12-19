@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly scan` reads voice agent SDKs as AI dependencies.** Retell's server SDK on npm and PyPI, Vapi's server and
+  web SDKs, LiveKit Agents for Node and Cartesia are reported from `package.json` and Python manifests.
 - **`nofly scan` finds local model runtimes, MCP managers and AI code reviewers.** AutoGen Studio, OpenLLM, the Nexa
   SDK and Foundry Local are found as installed tools, MCPM and mcp-get as MCP tooling, and the CodeRabbit CLI,
   Sourcery and Codebuff or Freebuff as AI coding tools, each by its published package name.
