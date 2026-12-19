@@ -17,6 +17,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `$(mktemp -d)`, to a named sub-folder such as `"${PYENV_ROOT}/versions"`, or guarded with `${TMP:?}` is now a
   MEDIUM local delete offline, as on the server. A variable set to the home folder or `/`, rebound in a loop, or
   never set is still HIGH.
+## [0.3.68] - 2026-12-19
+
 ### Added
 - **`nofly scan` reports every coding agent configured to use an MCP server.** When Claude Desktop, Claude Code,
   Cursor or any other client configures the same server, the server is still one asset, and it now lists each client
