@@ -6,6 +6,106 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`nofly scan` reports every coding agent configured to use an MCP server.** When Claude Desktop, Claude Code,
+  Cursor or any other client configures the same server, the server is still one asset, and it now lists each client
+  and the config file that names it, so the dashboard can show which agents can reach it.
+- **`nofly scan` finds Annoy, Rivet and MCPHub.** Annoy is read as a local vector index from Python manifests and
+  `package.json`, Ironclad's Rivet packages as AI dependencies, and MCPHub as MCP tooling when installed from npm.
+- **`nofly scan` reads voice agent SDKs as AI dependencies.** Retell's server SDK on npm and PyPI, Vapi's server and
+  web SDKs, LiveKit Agents for Node and Cartesia are reported from `package.json` and Python manifests.
+- **`nofly scan` finds local model runtimes, MCP managers and AI code reviewers.** AutoGen Studio, OpenLLM, the Nexa
+  SDK and Foundry Local are found as installed tools, MCPM and mcp-get as MCP tooling, and the CodeRabbit CLI,
+  Sourcery and Codebuff or Freebuff as AI coding tools, each by its published package name.
+- **`nofly scan` knows more AI tools by name.** New desktop apps (Enchanted, Ollamac, MindMac, ChatWise, Witsy,
+  HuggingChat, Elephas, Notion, the Void and PearAI editors, Topaz, Descript, Mochi Diffusion, Pinokio), command-line
+  tools (OpenHands, Cline, Continue, Kilo Code, Jules, Qodo, iFlow, Mistral Vibe, CrewAI, LangGraph, Smithery,
+  FastMCP, mcp-proxy, Modal, garak, PyRIT, DeepEval, Inspect, LM Evaluation Harness, WhisperX, Piper), running model
+  servers (TGI, llama.cpp, Triton, whisper.cpp) and image or training front-ends (SwarmUI, Forge, Kohya SS). Browser
+  extensions are now read in Chrome, Edge and Brave beta, dev and canary channels and in Opera GX, and more AI
+  vendors are named from extension titles. Newer agent frameworks (Strands, BeeAI, Claude Agent SDK, Weave, AgentOps,
+  Opik, Llama Stack) are read as dependencies, including from conda `environment.yml` lists.
+- **`nofly scan` finds more AI apps and vector databases.** Spokenly, BrowserOS, NextChat, SWE-agent, ToolHive and
+  TabbyAPI are found, a running exo node is found by its process, and turbopuffer, Vespa, Marqo, sqlite-vec and
+  USearch clients are read from manifests, with a `TURBOPUFFER_API_KEY` setting reported by name only. Mentat is found
+  as an installed tool, Mentat and Smol Developer as Python dependencies, and the Vald clients for Python and Node as
+  vector stores.
+- **`nofly scan` reads Python AI packages by family.** LangChain, LangGraph, LlamaIndex, Langflow, CrewAI,
+  OpenHands, Microsoft Agents, promptflow, LiteLLM, MCP and `*-mcp`, `*-haystack` and OpenInference or OpenTelemetry
+  AI instrumentation packages are read wherever a manifest declares them, along with model runtimes (PyTorch,
+  TensorFlow, JAX, ONNX Runtime), AI search and browsing APIs (Tavily, Exa, Firecrawl, Browserbase) and AI apps such as
+  Open WebUI, Aider and txtai. A name is read only where a dependency is declared, never from a description, a
+  `keywords` list or a tool setting. LiveKit Agents plugins, Pipecat, GraphRAG, TruLens, Giskard, PaperQA, Axolotl,
+  speech and vision model libraries and LLM training kernels are read too, and Milvus Lite, RedisVL and hnswlib are
+  read as vector stores. A committed snapshot of the 2,003 packages 146 well-known Python AI projects depend on pins
+  what is and is not read.
+- **`nofly scan` reads AI libraries in Go, Rust, Java and Kotlin, .NET, Ruby, PHP and Dart projects.** `go.mod`,
+  `Cargo.toml`, `pom.xml`, Gradle build files and version catalogs, `.csproj` and `packages.config`, `Gemfile`,
+  `composer.json` and `pubspec.yaml` are read for model SDKs (OpenAI, Anthropic, Gemini, Bedrock, Azure OpenAI),
+  agent frameworks (LangChain4j, Spring AI, Semantic Kernel, Microsoft Agent Framework, Koog, Genkit, Eino, Rig,
+  langchaingo, RubyLLM, Prism, Neuron), local runtimes (ONNX Runtime, llama.cpp, Candle, Burn, LLamaSharp, ML.NET),
+  MCP SDKs and vector database clients. Only direct dependencies are read; indirect Go requirements, Maven
+  dependency management, build plugins, exclusions and package caches are not. Every name was checked against its
+  own registry, and a committed snapshot pins the result.
+- **`nofly scan` reads Swift packages and C/C++ builds.** `Package.swift` and `Package.resolved` report Swift packages
+  for OpenAI, Anthropic, Gemini, Ollama, LangChain, MLX, WhisperKit, swift-transformers, llama.cpp, whisper.cpp and the
+  MCP Swift SDK, named by repository. `CMakeLists.txt` (`find_package`, `FetchContent`, `ExternalProject`, CPM),
+  `vcpkg.json`, `conanfile.txt`, `conanfile.py` and `.gitmodules` report LibTorch, ONNX Runtime, OpenVINO, ncnn,
+  llama.cpp, whisper.cpp, GGML, MLC LLM and others. SwiftPM `.build`, Xcode `DerivedData` and CMake `_deps` folders
+  are skipped, so a dependency's own dependencies are not reported as yours.
+- **`nofly scan` reads the Swift packages an Xcode project adds.** Each `project.pbxproj` reports its remote Swift
+  packages by repository with their requirement (exact, up to next major or minor, range, branch or revision), so an
+  iOS or macOS app that adds OpenAI, WhisperKit or the MCP Swift SDK through Xcode rather than `Package.swift` is
+  found. A large project is read from its end, where Xcode writes those references; local packages are not read.
+- **`nofly scan` reads iOS `Podfile`s.** Pods for on-device models (TensorFlow Lite, MediaPipe Tasks including its
+  LLM inference, ONNX Runtime, LibTorch, Google ML Kit) and cloud AI SDKs (Firebase AI, the OpenAI and ChatGPT
+  clients) are reported with their version requirement. A subspec counts as its pod, and the `Pods` folder is not
+  read. Every pod name was checked against the CocoaPods registry.
+- **`nofly scan` reads many more AI packages from `package.json`.** The split MCP TypeScript SDK
+  (`@modelcontextprotocol/server`, `/client`, `/core`, `/node`, `/express`, `/hono`) and the rest of that scope,
+  TanStack AI, CopilotKit, assistant-ui, Effect AI, Strands, Cloudflare Agents, Deep Agents, the pi coding agent, the
+  OpenTelemetry OpenAI instrumentation, on-device sherpa-onnx speech models and published MCP servers such as
+  Context7, Desktop Commander and the Notion, Sentry and Azure servers are now dependencies. A committed snapshot of
+  the 500 most-downloaded npm packages under AI keywords keeps recognition at or above 71%, and each package left out
+  names its reason.
+- **`nofly scan` finds coding agents and AI commit tools run by git hooks.** It reads `.git/hooks`, Husky and
+  Lefthook in each scanned repository and reports a hook that runs Claude Code, Codex, Gemini and the other coding
+  agents (with whether approvals are off), or that writes commit messages with OpenCommit, AI Commits or AICommit2.
+  Commented-out lines and `.sample` hooks are skipped, and the prompt text is never sent.
+- **`nofly scan` finds far more AI on a machine.** Alongside coding agents and MCP servers it now lists: AI desktop
+  apps (chat, meeting notes, dictation, AI terminals, agentic browsers, image generation) with their version; AI
+  command-line tools installed with npm, pipx, uv, Homebrew, Cargo, Go or `gh` (`llm`, `aichat`, `fabric`, `repomix`,
+  `promptfoo`, `huggingface-cli` and more); AI browser extensions in Chrome, Edge, Brave, Arc, Vivaldi, Opera and
+  Firefox with their host access, sensitive permissions, store and enabled state; local models in Ollama, LM Studio,
+  GPT4All, Jan and the Hugging Face cache, with format, size, quantization and whether loading the file runs code;
+  agent workflows (LangGraph, CrewAI, AutoGen, Prompt Flow, Google ADK); AI services in Compose files, LiteLLM and
+  Kong gateway configs, and model or observability endpoints set in `.env` files; Copilot, Cursor, Windsurf, Kiro,
+  Cline, Roo, Continue, Amazon Q, Junie and Prompty rule and prompt files with their kind and front matter; and the
+  account each coding agent is signed in to (email and plan, never a token). Compose environment values, gateway keys
+  and endpoint credentials never leave the machine: only key names, counts and the host are sent.
+- **Shortcuts and schedules that run coding agents without approvals are found.** A shell alias, function, fish
+  abbreviation or PowerShell function that starts Claude Code, Codex, Gemini CLI, Qwen Code, Aider, Cursor Agent,
+  Amp, Copilot CLI, Kiro, Droid, Crush, Kimi or Open Interpreter with its approvals switched off (and `GOOSE_MODE=auto`)
+  is reported with the flags it passes. A Launch Agent, systemd unit, crontab line or Windows scheduled task that runs
+  one of those agents, directly or through a script it calls, is reported with its schedule and whether it runs
+  headless with approvals off. Only the agent, the flags, the shortcut or job name and the file are sent; the command
+  line and anything set on it stay on the machine.
+- **AI plugins in Obsidian vaults are found.** Every vault Obsidian knows about is read for AI plugins (Copilot,
+  Smart Connections, Text Generator and any plugin whose name or description names an AI model or vendor) and for
+  plugins that open the vault to agents (MCP Tools, Local REST API), with whether each is enabled, how many provider
+  keys its settings hold and which model hosts it calls. The keys themselves are never sent.
+- **Jupyter AI and the Docker MCP Toolkit are read.** Jupyter AI is reported with the models and providers it uses,
+  the names of the provider keys stored in its config and the hosts it calls. Every MCP server enabled in Docker's MCP
+  Toolkit is reported with its catalog entry: the image and whether it is pinned to a digest, the remote host, the
+  names of the secrets it needs and the tools it offers and has switched on.
+- **An MCP server's env values say where a secret lives, without sending it.** A value that only names a variable (`${GITHUB_TOKEN}`, `%TOKEN%`, `$OPENAI_API_KEY`) is sent as that name, a secret-manager reference as its scheme only (`op:…`, `vault:…`), and a connection string as its scheme, host, port and database (`postgresql://…:…@db.acme.internal:5432/app`). The user, the password, the query and any other path never leave the machine, so the server can say which database a token reaches and whether it is kept in plain text, a variable or a vault.
+
+### Fixed
+- **A name in a multi-line `keywords` list is not a dependency.** `nofly scan` read a quoted item
+  such as `"together",` under `keywords = [` in `pyproject.toml` as a declared package and reported that AI SDK.
+- **A Hugging Face TGI server is no longer reported as Text Generation WebUI**, and an English word such as
+  "together" or "transformers" in a manifest comment is no longer read as an AI library unless it is declared.
+
 ## [0.3.67] - 2026-12-18
 
 - **`rm -rf "$DIR"` on a folder named under another variable no longer reads as a protected path.** `VERSIONS_DIR="${ROOT}/versions"` then `rm -rf "$VERSIONS_DIR"` is a delete of that folder, as the server already grades it. A variable bound to the home folder, to a system folder or to a path that climbs out still reads as protected.

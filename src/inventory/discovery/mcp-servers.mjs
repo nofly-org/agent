@@ -231,10 +231,12 @@ export function collectMcpServerSources(roots = [process.cwd()], files = null, o
   return sources;
 }
 
+const MAX_CLIENTS_PER_SERVER = 20;
+
 export function discoverMcpServers(roots = [process.cwd()], files = null, opts = {}) {
   const sources = collectMcpServerSources(roots, files, opts);
   const assets = [];
-  const seen = new Set();
+  const byKey = new Map();
 
   for (const { vendor, file, servers } of sources) {
     for (const raw of servers) {
@@ -242,9 +244,14 @@ export function discoverMcpServers(roots = [process.cwd()], files = null, opts =
       const command = [s.command, ...(s.args ?? [])].filter(Boolean).join(' ');
       const identifier = s.url || command || s.name;
       const key = `${s.name}:${identifier}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      assets.push({
+      const client = { vendor, configFile: file, ...(s.scope ? { projectScope: s.scope } : {}), ...(s.disabled ? { disabled: true } : {}) };
+      const prior = byKey.get(key);
+      if (prior) {
+        const clients = prior.metadata.clients;
+        if (clients.length < MAX_CLIENTS_PER_SERVER && !clients.some((c) => c.vendor === vendor && c.configFile === file)) clients.push(client);
+        continue;
+      }
+      const asset = {
         type: 'MCP_SERVER',
         name: s.name,
         identifier,
@@ -254,11 +261,14 @@ export function discoverMcpServers(roots = [process.cwd()], files = null, opts =
           url: s.url || null,
           configFile: file,
           env: redactEnv(raw.env),
+          clients: [client],
           ...(s.scope ? { projectScope: s.scope } : {}),
           ...(s.disabled ? { disabled: true } : {}),
         },
         content: boundedJson({ command, url: s.url, env: s.env || {}, server: s }),
-      });
+      };
+      byKey.set(key, asset);
+      assets.push(asset);
     }
   }
   const local = assets.filter((a) => localPortOf(a.metadata.url));

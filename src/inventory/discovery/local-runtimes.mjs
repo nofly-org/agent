@@ -15,7 +15,16 @@ export function discoverLocalRuntimes(opts = {}) {
     { vendor: 'gpt4all', name: 'GPT4All', dirs: [path.join(HOME, '.cache', 'gpt4all'), path.join(HOME, 'Library', 'Application Support', 'nomic.ai', 'GPT4All'), path.join(LOCALAPPDATA, 'nomic.ai', 'GPT4All')], proc: ['gpt4all'] },
     { vendor: 'huggingface', name: 'Hugging Face cache', dirs: [path.join(HOME, '.cache', 'huggingface'), ...(own && process.env.HF_HOME && path.isAbsolute(process.env.HF_HOME) ? [path.join(process.env.HF_HOME, 'hub')] : [])], proc: [] },
     { vendor: 'localai', name: 'LocalAI', dirs: [path.join(HOME, '.localai')], proc: ['local-ai', 'localai'] },
-    { vendor: 'textgen', name: 'Text Generation WebUI', dirs: [], proc: ['text-generation', 'oobabooga'] },
+    { vendor: 'textgen', name: 'Text Generation WebUI', dirs: [path.join(HOME, 'text-generation-webui')], proc: ['text-generation-webui', 'oobabooga'] },
+    { vendor: 'huggingface-tgi', name: 'Text Generation Inference', dirs: [], proc: ['text-generation-launcher', 'text-generation-router'], procExact: ['text-generation'] },
+    { vendor: 'llama-cpp', name: 'llama.cpp Server', dirs: [], proc: ['llama-server'] },
+    { vendor: 'tabbyapi', name: 'TabbyAPI', dirs: [path.join(HOME, 'tabbyAPI')], proc: [] },
+    { vendor: 'exo', name: 'exo', dirs: [], proc: [], procExact: ['exo'] },
+    { vendor: 'nvidia-triton', name: 'NVIDIA Triton Inference Server', dirs: [], proc: ['tritonserver'] },
+    { vendor: 'whisper-cpp', name: 'whisper.cpp Server', dirs: [], proc: ['whisper-server'] },
+    { vendor: 'swarmui', name: 'SwarmUI', dirs: [path.join(HOME, 'SwarmUI')], proc: [] },
+    { vendor: 'sd-forge', name: 'Stable Diffusion WebUI Forge', dirs: [path.join(HOME, 'stable-diffusion-webui-forge')], proc: [] },
+    { vendor: 'kohya-ss', name: 'Kohya SS (LoRA Training)', dirs: [path.join(HOME, 'kohya_ss')], proc: [] },
     { vendor: 'vllm', name: 'vLLM', dirs: [], proc: ['vllm'] },
     { vendor: 'comfyui', name: 'ComfyUI', dirs: [path.join(HOME, 'ComfyUI'), path.join(HOME, 'Documents', 'ComfyUI'), path.join(APPDATA, 'ComfyUI')], proc: ['comfyui'] },
     { vendor: 'langflow', name: 'Langflow', dirs: [], proc: ['langflow'], role: 'agent-platform' },
@@ -28,7 +37,7 @@ export function discoverLocalRuntimes(opts = {}) {
   let listenCtx;
   for (const r of runtimes) {
     const at = firstExisting(r.dirs);
-    const running = r.proc.some((tok) => procs.some((p) => p.includes(tok)));
+    const running = r.proc.some((tok) => procs.some((p) => p.includes(tok))) || (r.procExact ?? []).some((tok) => procs.includes(tok));
     if (!at && !running) continue;
     const meta = { category: 'local-runtime', detectedAt: at || null, running, ...(r.role ? { role: r.role } : {}) };
     if (running) {
