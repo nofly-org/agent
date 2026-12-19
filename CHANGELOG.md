@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.68] - 2026-12-19
+
 ### Added
 - **`nofly scan` reports every coding agent configured to use an MCP server.** When Claude Desktop, Claude Code,
   Cursor or any other client configures the same server, the server is still one asset, and it now lists each client
