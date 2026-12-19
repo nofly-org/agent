@@ -329,12 +329,20 @@ function cargoToml(text) {
 
 const xmlTag = (block, tag) => block.match(new RegExp(`<${tag}>\\s*([^<]*?)\\s*</${tag}>`))?.[1] ?? null;
 
+function stripXmlCommentsStable(input) {
+  let current = String(input ?? '');
+  while (true) {
+    const next = current.replace(/<!--[\s\S]*?-->/g, '');
+    if (next === current) return next;
+    current = next;
+  }
+}
+
 function pomXml(text) {
   const props = {};
   const propBlock = text.match(/<properties>([\s\S]*?)<\/properties>/)?.[1] ?? '';
   for (const m of propBlock.matchAll(/<([A-Za-z0-9_.-]+)>\s*([^<]*?)\s*<\/\1>/g)) props[m[1]] = m[2];
-  const body = text
-    .replace(/<!--[\s\S]*?-->/g, '')
+  const body = stripXmlCommentsStable(text)
     .replace(/<dependencyManagement>[\s\S]*?<\/dependencyManagement>/g, '')
     .replace(/<pluginManagement>[\s\S]*?<\/pluginManagement>/g, '')
     .replace(/<plugin>[\s\S]*?<\/plugin>/g, '')
