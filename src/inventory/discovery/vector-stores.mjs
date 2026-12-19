@@ -1,6 +1,7 @@
 import path from 'node:path';
-import { PY_VECTOR, VECTOR_ENV, vectorLibInfo } from './ai-dependencies.mjs';
+import { PY_VECTOR, VECTOR_ENV, pyDeclares, vectorLibInfo } from './ai-dependencies.mjs';
 import { readJson, readText } from './fs-read.mjs';
+import { declaredPackages, polyglotManifestText, polyglotEcosystemOf, polyglotVectorInfo } from './polyglot-dependencies.mjs';
 import { walkWorkspace } from './workspace.mjs';
 
 const MAX_ENV_BYTES = 100_000;
@@ -75,24 +76,37 @@ function npmVectorLibraries(file) {
   return Object.keys(dependencies).map(vectorLibInfo).filter(Boolean);
 }
 
+const PY_VECTOR_DECLARED_ONLY = new Set(['annoy']);
+
 function pythonVectorLibraries(file) {
   const text = readText(file, MAX_ENV_BYTES);
   if (text == null) return [];
   return PY_VECTOR
     .filter((pkg) => {
       const escaped = pkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return new RegExp(`(^|[^a-z0-9_.-])${escaped}([^a-z0-9_.-]|$)`, 'im').test(text);
+      if (!new RegExp(`(^|[^a-z0-9_.-])${escaped}([^a-z0-9_.-]|$)`, 'im').test(text)) return false;
+      return !PY_VECTOR_DECLARED_ONLY.has(pkg) || pyDeclares(text, pkg);
     })
     .map(vectorLibInfo)
     .filter(Boolean);
 }
 
-function clientLibraryAssets(manifestFiles) {
+function polyglotVectorLibraries(file) {
+  const base = path.basename(file);
+  const eco = polyglotEcosystemOf(base);
+  const text = polyglotManifestText(file);
+  if (!eco || text == null) return [];
+  return declaredPackages(base, text).map((hit) => polyglotVectorInfo(eco, hit.name)).filter(Boolean);
+}
+
+function clientLibraryAssets(manifestFiles, polyglotFiles = []) {
   const byEngine = new Map();
-  for (const { file } of manifestFiles) {
-    const libraries = path.basename(file) === 'package.json'
-      ? npmVectorLibraries(file)
-      : pythonVectorLibraries(file);
+  for (const { file, polyglot } of [...manifestFiles, ...polyglotFiles.map((f) => ({ ...f, polyglot: true }))]) {
+    const libraries = polyglot
+      ? polyglotVectorLibraries(file)
+      : path.basename(file) === 'package.json'
+        ? npmVectorLibraries(file)
+        : pythonVectorLibraries(file);
     for (const { engine, hosted } of libraries) {
       if (!byEngine.has(engine)) byEngine.set(engine, { hosted, manifests: new Set() });
       byEngine.get(engine).manifests.add(file);
@@ -170,7 +184,7 @@ export function discoverVectorStores(roots = [process.cwd()], files = null) {
   const walk = files || walkWorkspace(roots);
   return [
     ...localIndexAssets(walk.vector),
-    ...clientLibraryAssets(walk.manifests),
+    ...clientLibraryAssets(walk.manifests, walk.polyglot ?? []),
     ...cloudEndpointAssets(walk.env),
   ];
 }

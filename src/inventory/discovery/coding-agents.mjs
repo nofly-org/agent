@@ -5,6 +5,7 @@ import { projectRoots } from '../project-roots.mjs';
 import { readEnvRedirects } from '../env-redirect.mjs';
 import { exists, readText } from './fs-read.mjs';
 import { agentVersionMeta } from './installed-versions.mjs';
+import { agentAccount } from './agent-accounts.mjs';
 import { PLAT, kimiHome, userDirs } from './platform.mjs';
 import { execFileSync } from 'node:child_process';
 
@@ -50,6 +51,10 @@ export function discoverCodingAgents(roots = [process.cwd()], opts = {}) {
     { vendor: 'roo', name: 'Roo Code', probes: ['Code', 'Cursor', 'Windsurf'].map((app) => path.join(vscodeUserDir(app), 'globalStorage', 'rooveterinaryinc.roo-cline')), hookFiles: [inCwd('.roo', 'hooks.json')].filter(Boolean) },
     { vendor: 'aider', name: 'Aider', probes: [path.join(HOME, '.aider.conf.yml'), inCwd('.aider.conf.yml'), path.join(HOME, '.aider')].filter(Boolean), hookFiles: [path.join(HOME, '.aider.conf.yml'), inCwd('.aider.conf.yml')].filter(Boolean) },
   ];
+  const accountOf = (vendor) => {
+    const account = agentAccount(vendor, HOME, { env: own ? process.env : {} });
+    return account ? { account } : {};
+  };
   const assets = [];
   let projects = null;
   for (const a of agents) {
@@ -72,6 +77,7 @@ export function discoverCodingAgents(roots = [process.cwd()], opts = {}) {
       metadata: {
         detectedAt: installedAt,
         ...agentVersionMeta(a.vendor, opts.home),
+        ...accountOf(a.vendor),
         guarded: !!guardFile,
         guardFile: guardFile || null,
         envRedirects: readEnvRedirects(a.vendor, cwd, own ? process.env : {}, { home: opts.home }),

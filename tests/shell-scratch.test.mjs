@@ -84,3 +84,19 @@ test('a variable bound to a named folder under another variable is not a protect
     'V="${R}/a"\nfor V in / ; do ' + RM + ' "$V"; done\n',
   ]) assert.equal(loud(text, PROTECTED), true, text);
 });
+
+test('a folder named under a build root is an ordinary delete, and a value later moved, read or pointed home is not', () => {
+  for (const text of [
+    'BUILD="$ROOT/build/out"\n' + RM + ' "$BUILD"\n',
+    'export CACHE_DIR="${WORKSPACE}/.cache"; ' + RM + ' "${CACHE_DIR}"\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  for (const text of [
+    'UI_TMP=""\nUI_TMP="$HOME"\n' + RM + ' "$UI_TMP"\n',
+    'UI_TMP=""\nUI_TMP="$(mktemp -d)"\nread -r UI_TMP\n' + RM + ' "$UI_TMP"\n',
+    'P="$HOME"\nX="$P/.ssh"\n' + RM + ' "$X"\n',
+    'P=/\nX="$P/boot2"\n' + RM + ' "$X"\n',
+    'X="${ROOT}/../.."\n' + RM + ' "$X"\n',
+    'X="${ROOT}/build"\nX=/\n' + RM + ' "$X"\n',
+    'X="${ROOT}/build"\nread -r X\n' + RM + ' "$X"\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});

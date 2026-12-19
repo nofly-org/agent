@@ -11,11 +11,12 @@ export function printAssets(assets) {
   console.log(
     '  ' +
     Object.entries(byType)
-      .map(([t, n]) => `${cyan(n)} ${dim(t.replace('_', ' ').toLowerCase())}`)
+      .map(([t, n]) => `${cyan(n)} ${dim(t.replace(/_/g, ' ').toLowerCase())}`)
       .join(dim('  ·  ')),
   );
   for (const a of rest) {
-    console.log(`  ${gray('•')} ${bold(a.name)} ${dim(a.type)} ${a.vendor ? gray('(' + a.vendor + ')') : ''}`);
+    const label = a.metadata?.categoryLabel ?? a.metadata?.frameworkLabel ?? a.metadata?.ruleKindLabel;
+    console.log(`  ${gray('•')} ${bold(a.name)} ${dim(a.type)}${label ? dim(' · ' + label) : ''} ${a.vendor ? gray('(' + a.vendor + ')') : ''}`);
     if (a.identifier && a.identifier !== a.name) console.log(`      ${dim(a.identifier)}`);
   }
   printExtensions(extensions);

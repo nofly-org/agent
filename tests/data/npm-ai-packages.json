@@ -1,0 +1,4200 @@
+{
+ "source": "registry.npmjs.org search, keywords: llm, openai, anthropic, claude, ai-sdk, langchain, gpt, chatgpt, generative-ai, genai, embeddings, vector-database, vector-search, rag, ai-agents, agents, mcp, model-context-protocol, ollama, gemini, mistral, huggingface, llamaindex, ai; the 500 packages with the most weekly downloads",
+ "minedAt": "2026-12-17",
+ "reasons": {
+  "not-ai-specific": "A general-purpose library that carries an AI keyword on npm. Depending on it says nothing about the project using AI.",
+  "display-only": "Renders chat, agent or generated output and calls no model itself; the model client it sits beside is what the reader finds.",
+  "command-line-tool": "A command-line tool run with npx rather than imported by an app, so a dependency on it says little about what the app itself does.",
+  "agent-detection": "Tells whether code is running inside a coding agent. It uses no model.",
+  "ambiguous-name": "The name also belongs, or belonged, to an unrelated package still found in lockfiles, so a dependency on it does not prove AI use."
+ },
+ "excluded": {
+  "@a2ui/lit": "display-only",
+  "@a2ui/markdown-it": "display-only",
+  "@a2ui/react": "display-only",
+  "@a2ui/web_core": "display-only",
+  "@agents-dev/cli": "command-line-tool",
+  "@ai-hero/sandcastle": "command-line-tool",
+  "@arcjet/next": "not-ai-specific",
+  "@bastani/atomic": "command-line-tool",
+  "@better-auth/cimd": "not-ai-specific",
+  "@cargo-ai/api": "not-ai-specific",
+  "@cargo-ai/cdk": "not-ai-specific",
+  "@cargo-ai/cli": "command-line-tool",
+  "@chat-adapter/discord": "not-ai-specific",
+  "@chat-adapter/gchat": "not-ai-specific",
+  "@chat-adapter/github": "not-ai-specific",
+  "@chat-adapter/linear": "not-ai-specific",
+  "@chat-adapter/notion": "not-ai-specific",
+  "@chat-adapter/slack": "not-ai-specific",
+  "@chat-adapter/teams": "not-ai-specific",
+  "@chat-adapter/telegram": "not-ai-specific",
+  "@chat-adapter/twilio": "not-ai-specific",
+  "@chat-adapter/web": "not-ai-specific",
+  "@chat-adapter/whatsapp": "not-ai-specific",
+  "@chat-adapter/x": "not-ai-specific",
+  "@claude-flow/cli": "command-line-tool",
+  "@cloudflare/nimbus-docs": "not-ai-specific",
+  "@comark/vue": "not-ai-specific",
+  "@expo/agent-cli": "command-line-tool",
+  "@fission-ai/openspec": "command-line-tool",
+  "@gemini-wallet/core": "not-ai-specific",
+  "@genspark/cli": "command-line-tool",
+  "@gitkraken/gk": "not-ai-specific",
+  "@glidemq/dashboard": "not-ai-specific",
+  "@hasna/contracts": "not-ai-specific",
+  "@intellectronica/ruler": "command-line-tool",
+  "@interfere/landmines": "not-ai-specific",
+  "@jongleberry/vurst-markdown": "not-ai-specific",
+  "@json-render/chat": "display-only",
+  "@json-render/core": "display-only",
+  "@json-render/ink": "display-only",
+  "@json-render/react": "display-only",
+  "@json-render/react-native": "display-only",
+  "@json-render/shadcn": "display-only",
+  "@json-render/vue": "display-only",
+  "@legioncli/cli-linux-x64": "command-line-tool",
+  "@legioncli/cli-linux-x64-baseline": "command-line-tool",
+  "@legioncli/cli-linux-x64-baseline-musl": "command-line-tool",
+  "@legioncli/cli-linux-x64-musl": "command-line-tool",
+  "@m2d/core": "not-ai-specific",
+  "@microsoft/teams.api": "not-ai-specific",
+  "@microsoft/teams.apps": "not-ai-specific",
+  "@microsoft/teams.cards": "not-ai-specific",
+  "@microsoft/teams.common": "not-ai-specific",
+  "@mui/x-chat": "display-only",
+  "@mui/x-chat-headless": "display-only",
+  "@openuidev/lang-core": "display-only",
+  "@openuidev/react-headless": "display-only",
+  "@openuidev/react-lang": "display-only",
+  "@openuidev/react-ui": "display-only",
+  "@photon-ai/advanced-imessage": "not-ai-specific",
+  "@raishin/vanguard-frontier-agentic": "command-line-tool",
+  "@reactuses/core": "not-ai-specific",
+  "@sanity-labs/oclif-plugin-skills-flag": "command-line-tool",
+  "@scalar/asyncapi-to-markdown": "not-ai-specific",
+  "@scalar/openapi-to-markdown": "not-ai-specific",
+  "@scruple/cli": "command-line-tool",
+  "@shadcn/helpers": "not-ai-specific",
+  "@shikijs/stream": "display-only",
+  "@solidjs/diagnostics": "not-ai-specific",
+  "@stripe/link-sdk": "not-ai-specific",
+  "@syncfusion/ej2-interactive-chat": "display-only",
+  "@toon-format/toon": "not-ai-specific",
+  "@typia/core": "not-ai-specific",
+  "@typia/interface": "not-ai-specific",
+  "@typia/transform": "not-ai-specific",
+  "@typia/utils": "not-ai-specific",
+  "@ui-sdk/core": "not-ai-specific",
+  "@ui-sdk/react": "not-ai-specific",
+  "@ui-sdk/solid": "not-ai-specific",
+  "@ui-sdk/web": "not-ai-specific",
+  "@vercel/agent-readability": "agent-detection",
+  "@vercel/detect-agent": "agent-detection",
+  "@zernio/node": "not-ai-specific",
+  "acpx": "command-line-tool",
+  "agent-cli-detector": "agent-detection",
+  "agent-install": "command-line-tool",
+  "ai-motion": "display-only",
+  "am-i-vibing": "agent-detection",
+  "arcjet": "not-ai-specific",
+  "blume": "not-ai-specific",
+  "bot-avatars": "display-only",
+  "cf": "not-ai-specific",
+  "chat": "not-ai-specific",
+  "clerk": "not-ai-specific",
+  "comark": "not-ai-specific",
+  "cz-git": "not-ai-specific",
+  "czg": "not-ai-specific",
+  "e2e": "ambiguous-name",
+  "eve": "ambiguous-name",
+  "evmole": "not-ai-specific",
+  "fallow": "not-ai-specific",
+  "flint-chart": "not-ai-specific",
+  "genkit-cli": "command-line-tool",
+  "glide-mq": "not-ai-specific",
+  "guess-parser": "not-ai-specific",
+  "hdbscan-ts": "not-ai-specific",
+  "hog": "command-line-tool",
+  "html-minifier": "not-ai-specific",
+  "hyparquet": "not-ai-specific",
+  "hyparquet-writer": "not-ai-specific",
+  "hyperframes": "not-ai-specific",
+  "impeccable": "command-line-tool",
+  "kordoc": "not-ai-specific",
+  "langfuse-cli": "command-line-tool",
+  "lemmascript-claimcheck": "not-ai-specific",
+  "mailslurp-client": "not-ai-specific",
+  "metaharness": "command-line-tool",
+  "mockserver-client": "not-ai-specific",
+  "momentic": "command-line-tool",
+  "mppx": "not-ai-specific",
+  "novel": "display-only",
+  "officeparser": "not-ai-specific",
+  "openwiki": "command-line-tool",
+  "outtrue": "not-ai-specific",
+  "paperclipai": "command-line-tool",
+  "prompt-area": "display-only",
+  "rapidoc": "not-ai-specific",
+  "react-native-sse": "not-ai-specific",
+  "repomix": "command-line-tool",
+  "rivetkit": "not-ai-specific",
+  "ruflo": "command-line-tool",
+  "rulesync": "command-line-tool",
+  "schema-stream": "not-ai-specific",
+  "sculta-3d": "not-ai-specific",
+  "skills": "command-line-tool",
+  "stably": "command-line-tool",
+  "stream-markdown-parser": "not-ai-specific",
+  "testerarmy": "command-line-tool",
+  "thinking-orbs": "display-only",
+  "typia": "not-ai-specific",
+  "vitepress-plugin-llms": "not-ai-specific"
+ },
+ "top": [
+  {
+   "name": "@modelcontextprotocol/sdk",
+   "weekly": 103175024,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/provider",
+   "weekly": 96202762,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/provider-utils",
+   "weekly": 79790167,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/core",
+   "weekly": 52778768,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "ai",
+   "weekly": 51077854,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "genai",
+    "embeddings",
+    "mcp",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/gateway",
+   "weekly": 49809513,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/server",
+   "weekly": 40984433,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/openai",
+   "weekly": 27018148,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai-sdk",
+    "gpt",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/anthropic",
+   "weekly": 26776830,
+   "keywords": [
+    "llm",
+    "anthropic",
+    "claude",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/client",
+   "weekly": 25644247,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@anthropic-ai/claude-agent-sdk",
+   "weekly": 22687751,
+   "keywords": [
+    "anthropic",
+    "claude",
+    "ai"
+   ]
+  },
+  {
+   "name": "agent-cli-detector",
+   "weekly": 17351250,
+   "keywords": [
+    "claude"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-ai",
+   "weekly": 16558260,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/openai-compatible",
+   "weekly": 15687081,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ollama",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/google",
+   "weekly": 15449704,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/react",
+   "weekly": 14894565,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@opentelemetry/instrumentation-openai",
+   "weekly": 12904972,
+   "keywords": [
+    "llm",
+    "openai",
+    "genai"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-agent-core",
+   "weekly": 12476686,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/mcp",
+   "weekly": 11932236,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-coding-agent",
+   "weekly": 10554399,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "am-i-vibing",
+   "weekly": 10220036,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/node",
+   "weekly": 10043694,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@langchain/core",
+   "weekly": 9682080,
+   "keywords": [
+    "llm",
+    "openai",
+    "chatgpt",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "@vercel/detect-agent",
+   "weekly": 8930200,
+   "keywords": [
+    "claude",
+    "ai"
+   ]
+  },
+  {
+   "name": "chat",
+   "weekly": 8568129,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-mcp",
+   "weekly": 8229553,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@ai-sdk/amazon-bedrock",
+   "weekly": 7568681,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/google-vertex",
+   "weekly": 7175729,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@huggingface/jinja",
+   "weekly": 6193928,
+   "keywords": [
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@langchain/openai",
+   "weekly": 5877818,
+   "keywords": [
+    "llm",
+    "openai",
+    "chatgpt",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "agent-install",
+   "weekly": 5873404,
+   "keywords": [
+    "claude",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@langchain/protocol",
+   "weekly": 5588355,
+   "keywords": [
+    "langchain",
+    "agents"
+   ]
+  },
+  {
+   "name": "@json-render/core",
+   "weekly": 5582798,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai",
+   "weekly": 5289980,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "generative-ai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-event-client",
+   "weekly": 5241545,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-utils",
+   "weekly": 5179009,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/deepseek",
+   "weekly": 5023141,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/xai",
+   "weekly": 4981553,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openrouter/ai-sdk-provider",
+   "weekly": 4855387,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-client",
+   "weekly": 4801946,
+   "keywords": [
+    "ai-sdk",
+    "generative-ai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@huggingface/transformers",
+   "weekly": 4763020,
+   "keywords": [
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@tanstack/openai-base",
+   "weekly": 4632733,
+   "keywords": [
+    "openai",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "skills",
+   "weekly": 4630449,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "langchain",
+   "weekly": 4601305,
+   "keywords": [
+    "llm",
+    "openai",
+    "chatgpt",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-react",
+   "weekly": 4584022,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-openai",
+   "weekly": 4511425,
+   "keywords": [
+    "openai",
+    "ai-sdk",
+    "gpt",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/azure",
+   "weekly": 4462600,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@storybook/addon-mcp",
+   "weekly": 4450932,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "hyparquet",
+   "weekly": 4199517,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "assistant-stream",
+   "weekly": 4170063,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "agents",
+   "weekly": 3992058,
+   "keywords": [
+    "llm",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/slack",
+   "weekly": 3942749,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "assistant-cloud",
+   "weekly": 3942404,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/core",
+   "weekly": 3916642,
+   "keywords": [
+    "llm",
+    "embeddings",
+    "rag",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "e2b",
+   "weekly": 3884036,
+   "keywords": [
+    "ai-agents",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-anthropic",
+   "weekly": 3829738,
+   "keywords": [
+    "openai",
+    "anthropic"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react",
+   "weekly": 3806201,
+   "keywords": [
+    "openai",
+    "anthropic",
+    "claude",
+    "chatgpt",
+    "mcp",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@assistant-ui/core",
+   "weekly": 3678974,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/otel",
+   "weekly": 3631620,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "fallow",
+   "weekly": 3329737,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@inngest/ai",
+   "weekly": 3317773,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "html-minifier",
+   "weekly": 3270996,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@toon-format/toon",
+   "weekly": 3169762,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@ai-sdk/vue",
+   "weekly": 3118348,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/mistral",
+   "weekly": 3117418,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "@storybook/mcp",
+   "weekly": 3112753,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@json-render/react",
+   "weekly": 3073014,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@lovable.dev/ai-gateway",
+   "weekly": 2837581,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/groq",
+   "weekly": 2822103,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "mcp-remote",
+   "weekly": 2651898,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@promptbook/utils",
+   "weekly": 2636034,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "generative-ai",
+    "embeddings",
+    "rag",
+    "ai-agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@a2ui/web_core",
+   "weekly": 2623666,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/ui-utils",
+   "weekly": 2600383,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "tokenx",
+   "weekly": 2584558,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/agents-core",
+   "weekly": 2540678,
+   "keywords": [
+    "openai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ui-sdk/core",
+   "weekly": 2525064,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@langchain/anthropic",
+   "weekly": 2497403,
+   "keywords": [
+    "llm",
+    "anthropic",
+    "chatgpt",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-durable",
+   "weekly": 2484442,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@browserbasehq/stagehand",
+   "weekly": 2468030,
+   "keywords": [
+    "llm",
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/codex-sdk",
+   "weekly": 2387307,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "@better-auth/cimd",
+   "weekly": 2378641,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/express",
+   "weekly": 2298640,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@fal-ai/client",
+   "weekly": 2295111,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/agents-realtime",
+   "weekly": 2293040,
+   "keywords": [
+    "openai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/agents-openai",
+   "weekly": 2285426,
+   "keywords": [
+    "openai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/agents",
+   "weekly": 2230587,
+   "keywords": [
+    "openai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@microsoft/teams.cards",
+   "weekly": 2223049,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@microsoft/teams.common",
+   "weekly": 2213489,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@microsoft/teams.api",
+   "weekly": 2169517,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "eve",
+   "weekly": 2162382,
+   "keywords": [
+    "ai-sdk",
+    "ai-agents",
+    "agents",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@better-auth/mcp",
+   "weekly": 2154545,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "mcp-handler",
+   "weekly": 2137865,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@microsoft/teams.apps",
+   "weekly": 2114979,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/shared",
+   "weekly": 2083061,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/cerebras",
+   "weekly": 2081403,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ui-sdk/react",
+   "weekly": 2039501,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@ai-sdk/perplexity",
+   "weekly": 2030209,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@fission-ai/openspec",
+   "weekly": 2020787,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "langfuse",
+   "weekly": 1964623,
+   "keywords": [
+    "llm",
+    "openai"
+   ]
+  },
+  {
+   "name": "agent-device",
+   "weekly": 1953575,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@scalar/openapi-to-markdown",
+   "weekly": 1951991,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "hyperframes",
+   "weekly": 1803717,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@openuidev/lang-core",
+   "weekly": 1790703,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "hyparquet-writer",
+   "weekly": 1786250,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "cf",
+   "weekly": 1733325,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@mendable/firecrawl-js",
+   "weekly": 1649026,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@agentclientprotocol/claude-agent-acp",
+   "weekly": 1647512,
+   "keywords": [
+    "anthropic",
+    "claude"
+   ]
+  },
+  {
+   "name": "officeparser",
+   "weekly": 1627221,
+   "keywords": [
+    "rag"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react-markdown",
+   "weekly": 1622381,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "thinking-orbs",
+   "weekly": 1615809,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "e2e",
+   "weekly": 1602829,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/togetherai",
+   "weekly": 1602543,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@openrouter/sdk",
+   "weekly": 1579945,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "firecrawl",
+   "weekly": 1578442,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@interfere/landmines",
+   "weekly": 1541079,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-node",
+   "weekly": 1464614,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "mastra",
+   "weekly": 1426481,
+   "keywords": [
+    "llm",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@posthog/ai",
+   "weekly": 1365914,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "agents",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/cohere",
+   "weekly": 1355265,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@scalar/asyncapi-to-markdown",
+   "weekly": 1302713,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "ollama-ai-provider-v2",
+   "weekly": 1289909,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "embeddings",
+    "ollama",
+    "ai"
+   ]
+  },
+  {
+   "name": "@huggingface/tasks",
+   "weekly": 1265584,
+   "keywords": [
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@chat-adapter/teams",
+   "weekly": 1242752,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@devframes/agentic",
+   "weekly": 1228239,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@copilotkit/runtime",
+   "weekly": 1222232,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/react-core",
+   "weekly": 1215789,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/runtime-client-gql",
+   "weekly": 1157411,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@daytona/sdk",
+   "weekly": 1154573,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@copilotkit/a2ui-renderer",
+   "weekly": 1144477,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@openuidev/react-lang",
+   "weekly": 1143344,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-linux-x64",
+   "weekly": 1138117,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@upstash/context7-mcp",
+   "weekly": 1133897,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@posthog/mcp",
+   "weekly": 1130715,
+   "keywords": [
+    "llm",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@opencode-ai/models",
+   "weekly": 1129847,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@wonderwhy-er/desktop-commander",
+   "weekly": 1084814,
+   "keywords": [
+    "claude",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "@cloudflare/codemode",
+   "weekly": 1082324,
+   "keywords": [
+    "llm",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/aimock",
+   "weekly": 1080462,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "embeddings",
+    "mcp",
+    "ollama",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@e2b/code-interpreter",
+   "weekly": 1078275,
+   "keywords": [
+    "ai-agents",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tokenlens/core",
+   "weekly": 1043830,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/web-components",
+   "weekly": 1041820,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@tokenlens/helpers",
+   "weekly": 1035752,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tokenlens/fetch",
+   "weekly": 1035345,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "tokenlens",
+   "weekly": 1032379,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai-sdk",
+    "gemini",
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tokenlens/models",
+   "weekly": 1031330,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "gemini",
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/channels-core",
+   "weekly": 1009159,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/channels-ui",
+   "weekly": 999195,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/channels-teams",
+   "weekly": 989929,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/channels-slack",
+   "weekly": 989392,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/channels-intelligence",
+   "weekly": 982017,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@sanity-labs/oclif-plugin-skills-flag",
+   "weekly": 973420,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@lovable.dev/mcp-js",
+   "weekly": 970876,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@photon-ai/advanced-imessage",
+   "weekly": 906683,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@anthropic-ai/sandbox-runtime",
+   "weekly": 888559,
+   "keywords": [
+    "anthropic",
+    "claude"
+   ]
+  },
+  {
+   "name": "react-native-sse",
+   "weekly": 883733,
+   "keywords": [
+    "chatgpt"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/pi-ai",
+   "weekly": 880512,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/pi-catalog",
+   "weekly": 872896,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/harness",
+   "weekly": 867651,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/fireworks",
+   "weekly": 867567,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@gemini-wallet/core",
+   "weekly": 855432,
+   "keywords": [
+    "gemini"
+   ]
+  },
+  {
+   "name": "@langchain/classic",
+   "weekly": 841995,
+   "keywords": [
+    "llm",
+    "openai",
+    "chatgpt",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/ai-sdk",
+   "weekly": 829672,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/typesafe-ai",
+   "weekly": 826419,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@strands-agents/sdk",
+   "weekly": 814373,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/devtools",
+   "weekly": 796331,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@cloudflare/ai-chat",
+   "weekly": 790851,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/telegram",
+   "weekly": 784933,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react-ai-sdk",
+   "weekly": 779647,
+   "keywords": [
+    "openai",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@bytebase/dbhub",
+   "weekly": 773163,
+   "keywords": [
+    "claude",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "pi-mcp-adapter",
+   "weekly": 754764,
+   "keywords": [
+    "llm",
+    "claude",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "deepagents",
+   "weekly": 747722,
+   "keywords": [
+    "llm",
+    "langchain",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/pi-agent-core",
+   "weekly": 744765,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/snapcompact",
+   "weekly": 743261,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@shikijs/stream",
+   "weekly": 706785,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@json-render/chat",
+   "weekly": 701492,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/mcp-apps-renderer",
+   "weekly": 700653,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "dsh-windows-mcp",
+   "weekly": 699773,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@a2ui/markdown-it",
+   "weekly": 695911,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@huggingface/hub",
+   "weekly": 674407,
+   "keywords": [
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@a2ui/react",
+   "weekly": 671233,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "add-mcp",
+   "weekly": 660882,
+   "keywords": [
+    "ai-agents",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "acpx",
+   "weekly": 653796,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@xenova/transformers",
+   "weekly": 627633,
+   "keywords": [
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@chat-adapter/discord",
+   "weekly": 606437,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "gitlab-ai-provider",
+   "weekly": 594944,
+   "keywords": [
+    "llm",
+    "anthropic",
+    "claude",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@arizeai/openinference-core",
+   "weekly": 588793,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@stripe/link-sdk",
+   "weekly": 587816,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "mailslurp-client",
+   "weekly": 582390,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@openclaw/ai",
+   "weekly": 581443,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "@huggingface/inference",
+   "weekly": 576599,
+   "keywords": [
+    "huggingface",
+    "ai"
+   ]
+  },
+  {
+   "name": "@e2b/desktop",
+   "weekly": 550007,
+   "keywords": [
+    "ai-agents",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "mppx",
+   "weekly": 540046,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@ai-sdk/harness-claude-code",
+   "weekly": 538801,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@wix-pilot/core",
+   "weekly": 523292,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-openai",
+   "weekly": 520342,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "@tavily/core",
+   "weekly": 517759,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@langchain/mcp-adapters",
+   "weekly": 517293,
+   "keywords": [
+    "langchain",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "@azure/openai-assistants",
+   "weekly": 504479,
+   "keywords": [
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-langchain",
+   "weekly": 502633,
+   "keywords": [
+    "langchain"
+   ]
+  },
+  {
+   "name": "@hostinger/mcp",
+   "weekly": 489111,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@azure/openai",
+   "weekly": 485367,
+   "keywords": [
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "bash-tool",
+   "weekly": 478621,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-anthropic",
+   "weekly": 472868,
+   "keywords": [
+    "anthropic",
+    "claude",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "agentmail",
+   "weekly": 467300,
+   "keywords": [
+    "llm",
+    "langchain",
+    "ai"
+   ]
+  },
+  {
+   "name": "billion-context",
+   "weekly": 467004,
+   "keywords": [
+    "openai",
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-llamaindex",
+   "weekly": 464634,
+   "keywords": [
+    "llamaindex"
+   ]
+  },
+  {
+   "name": "@chat-adapter/whatsapp",
+   "weekly": 464318,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@ai-sdk/elevenlabs",
+   "weekly": 462231,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/github",
+   "weekly": 452811,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@copilotkit/react-ui",
+   "weekly": 451340,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@effect/ai-openai",
+   "weekly": 450888,
+   "keywords": [
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/deepinfra",
+   "weekly": 443034,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "hog",
+   "weekly": 440020,
+   "keywords": [
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/code-mode",
+   "weekly": 434876,
+   "keywords": [
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "rulesync",
+   "weekly": 432279,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@notionhq/notion-mcp-server",
+   "weekly": 429709,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "typia",
+   "weekly": 426211,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@ai-sdk/deepgram",
+   "weekly": 425787,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@reactuses/core",
+   "weekly": 423305,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/alibaba",
+   "weekly": 421338,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "impeccable",
+   "weekly": 417822,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@assistant-ui/ai-sdk",
+   "weekly": 408447,
+   "keywords": [
+    "openai",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/pi-coding-agent",
+   "weekly": 407564,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ibm-generative-ai/node-sdk",
+   "weekly": 403579,
+   "keywords": [
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/linear",
+   "weekly": 397854,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "mcporter",
+   "weekly": 390968,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "momentic",
+   "weekly": 389998,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/workflow",
+   "weekly": 381722,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@convex-dev/agent",
+   "weekly": 379706,
+   "keywords": [
+    "llm",
+    "rag",
+    "ai"
+   ]
+  },
+  {
+   "name": "@hasna/contracts",
+   "weekly": 379212,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/omp-stats",
+   "weekly": 370093,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@oh-my-pi/pi-mnemopi",
+   "weekly": 365981,
+   "keywords": [
+    "embeddings",
+    "mcp"
+   ]
+  },
+  {
+   "name": "@raishin/vanguard-frontier-agentic",
+   "weekly": 359320,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@moonshot-ai/kimi-code",
+   "weekly": 357100,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-mcp",
+   "weekly": 356415,
+   "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "supermemory",
+   "weekly": 337030,
+   "keywords": [
+    "llm",
+    "rag",
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "bedrock-agentcore",
+   "weekly": 336947,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/svelte",
+   "weekly": 335934,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "venice-ai-sdk-provider",
+   "weekly": 332659,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "prompt-area",
+   "weekly": 331425,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@arizeai/openinference-genai",
+   "weekly": 329571,
+   "keywords": [
+    "llm",
+    "genai"
+   ]
+  },
+  {
+   "name": "@json-render/shadcn",
+   "weekly": 319065,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@clerk/mcp-tools",
+   "weekly": 317058,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@chat-adapter/gchat",
+   "weekly": 316449,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-persistence",
+   "weekly": 312047,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@effect/ai-openrouter",
+   "weekly": 309952,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "node-llama-cpp",
+   "weekly": 308231,
+   "keywords": [
+    "llm",
+    "gpt",
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "@sanity/assist",
+   "weekly": 307689,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/hono",
+   "weekly": 305144,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@cloudflare/think",
+   "weekly": 296704,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react-streamdown",
+   "weekly": 295692,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@payloadcms/plugin-mcp",
+   "weekly": 291873,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "dotprompt",
+   "weekly": 291698,
+   "keywords": [
+    "genai"
+   ]
+  },
+  {
+   "name": "chromadb",
+   "weekly": 289751,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "rea-agents",
+   "weekly": 285299,
+   "keywords": [
+    "agents",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "comark",
+   "weekly": 283929,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@genkit-ai/core",
+   "weekly": 281455,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-win-x64",
+   "weekly": 279342,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@genkit-ai/ai",
+   "weekly": 277791,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "genkit",
+   "weekly": 277222,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@pydantic/genai-prices",
+   "weekly": 275594,
+   "keywords": [
+    "llm",
+    "genai"
+   ]
+  },
+  {
+   "name": "@blaxel/core",
+   "weekly": 273973,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "repomix",
+   "weekly": 273806,
+   "keywords": [
+    "llm",
+    "generative-ai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@seanmozeik/o200k",
+   "weekly": 266883,
+   "keywords": [
+    "gpt"
+   ]
+  },
+  {
+   "name": "@ai-sdk/harness-codex",
+   "weekly": 263597,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@sentry/mcp-server",
+   "weekly": 260108,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "blume",
+   "weekly": 258311,
+   "keywords": [
+    "agents",
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@elevenlabs/react-native",
+   "weekly": 258287,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "claude-mem",
+   "weekly": 256881,
+   "keywords": [
+    "claude",
+    "mcp"
+   ]
+  },
+  {
+   "name": "rivetkit",
+   "weekly": 256179,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "opencode-poe-auth",
+   "weekly": 255451,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "opencode-gitlab-auth",
+   "weekly": 254912,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/sandbox-vercel",
+   "weekly": 253461,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@salesforce/agents",
+   "weekly": 249722,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "simli-client",
+   "weekly": 248730,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "evmole",
+   "weekly": 247194,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@arizeai/openinference-vercel",
+   "weekly": 246707,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@effect/ai-anthropic",
+   "weekly": 244883,
+   "keywords": [
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openai/agents-extensions",
+   "weekly": 243602,
+   "keywords": [
+    "openai",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@genkit-ai/google-cloud",
+   "weekly": 241083,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@genkit-ai/firebase",
+   "weekly": 240630,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openrouter/agent",
+   "weekly": 240572,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-gemini",
+   "weekly": 237636,
+   "keywords": [
+    "ai-sdk",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@typia/interface",
+   "weekly": 237299,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@effect/ai-openai-compat",
+   "weekly": 237151,
+   "keywords": [
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/rag",
+   "weekly": 236982,
+   "keywords": [
+    "llm",
+    "embeddings",
+    "vector-search",
+    "rag",
+    "ai"
+   ]
+  },
+  {
+   "name": "@genspark/cli",
+   "weekly": 236463,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@typia/utils",
+   "weekly": 236448,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@intellectronica/ruler",
+   "weekly": 232137,
+   "keywords": [
+    "claude",
+    "ai"
+   ]
+  },
+  {
+   "name": "@andersmyrmel/vard",
+   "weekly": 231239,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "rag",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-openrouter",
+   "weekly": 230263,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "generative-ai",
+    "ai"
+   ]
+  },
+  {
+   "name": "bot-avatars",
+   "weekly": 228611,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/twilio",
+   "weekly": 226259,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@azure/mcp",
+   "weekly": 225785,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "outtrue",
+   "weekly": 224681,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mlc-ai/web-llm",
+   "weekly": 215215,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@microsoft/agents-a365-runtime",
+   "weekly": 210843,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@convex-dev/rag",
+   "weekly": 210066,
+   "keywords": [
+    "llm",
+    "embeddings",
+    "vector-search",
+    "rag",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mcp-b/transports",
+   "weekly": 209609,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "chatgpt",
+    "ai-agents",
+    "mcp",
+    "model-context-protocol",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@mcp-b/webmcp-ts-sdk",
+   "weekly": 204426,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "chatgpt",
+    "ai-agents",
+    "mcp",
+    "model-context-protocol",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@mcp-b/global",
+   "weekly": 204369,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "chatgpt",
+    "ai-agents",
+    "mcp",
+    "model-context-protocol",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@ai-hero/sandcastle",
+   "weekly": 204243,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@jongleberry/vurst-prompt",
+   "weekly": 203431,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react-lexical",
+   "weekly": 202561,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "ollama-ai-provider",
+   "weekly": 200304,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ui-sdk/web",
+   "weekly": 197492,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@chat-adapter/x",
+   "weekly": 195569,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "dsh-windows-parallel-mcp",
+   "weekly": 192935,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "pi-subagents",
+   "weekly": 191233,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "cz-git",
+   "weekly": 189361,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "@openuidev/react-ui",
+   "weekly": 189143,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@sailresearch/sdk",
+   "weekly": 188818,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-skills",
+   "weekly": 188244,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@cargo-ai/api",
+   "weekly": 187578,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@zereight/mcp-gitlab",
+   "weekly": 187485,
+   "keywords": [
+    "claude",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@bastani/atomic",
+   "weekly": 187416,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "retell-client-js-sdk",
+   "weekly": 186204,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@cargo-ai/cli",
+   "weekly": 185796,
+   "keywords": [
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "browser-use-sdk",
+   "weekly": 185177,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@bastani/atomic-ai",
+   "weekly": 184658,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "mem0ai",
+   "weekly": 183645,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@cargo-ai/cdk",
+   "weekly": 183440,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@bastani/atomic-agent-core",
+   "weekly": 182962,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-darwin-arm64",
+   "weekly": 181171,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/sandbox-just-bash",
+   "weekly": 181072,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/notion",
+   "weekly": 180328,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "ai-sdk-sandbox-local",
+   "weekly": 180198,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/sona",
+   "weekly": 179328,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/harness-pi",
+   "weekly": 179235,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@cloudflare/nimbus-docs",
+   "weekly": 178960,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "clerk",
+   "weekly": 178886,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/solid",
+   "weekly": 177119,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@perplexity-ai/mcp-server",
+   "weekly": 177005,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/moonshotai",
+   "weekly": 176980,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@noetic-tools/types",
+   "weekly": 176706,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "testerarmy",
+   "weekly": 175799,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "judgeval",
+   "weekly": 173491,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "llamaindex",
+   "weekly": 173395,
+   "keywords": [
+    "llm",
+    "openai",
+    "gpt",
+    "chatgpt",
+    "llamaindex"
+   ]
+  },
+  {
+   "name": "@metaharness/darwin",
+   "weekly": 172692,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@zernio/node",
+   "weekly": 170821,
+   "keywords": [
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "@factory/droid-sdk",
+   "weekly": 167915,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@a2ui/lit",
+   "weekly": 167140,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@genkit-ai/google-genai",
+   "weekly": 165840,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@fly/sprites",
+   "weekly": 165674,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "glide-mq",
+   "weekly": 165651,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "ai-sdk-ollama",
+   "weekly": 165304,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "embeddings",
+    "ollama",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-bedrock",
+   "weekly": 164426,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "use-webmcp-tool",
+   "weekly": 164193,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@braintrust/core",
+   "weekly": 162830,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@glidemq/dashboard",
+   "weekly": 162818,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@comark/vue",
+   "weekly": 162562,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@openuidev/react-headless",
+   "weekly": 161014,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "tokenjuice",
+   "weekly": 159436,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "firecrawl-mcp",
+   "weekly": 158689,
+   "keywords": [
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-linux-arm64",
+   "weekly": 158673,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-sandbox",
+   "weekly": 158292,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "ruvector",
+   "weekly": 157251,
+   "keywords": [
+    "embeddings",
+    "vector-database",
+    "vector-search",
+    "rag",
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@assistant-ui/generative-ui",
+   "weekly": 156570,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@samchon/openapi",
+   "weekly": 156277,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt"
+   ]
+  },
+  {
+   "name": "@shadcn/helpers",
+   "weekly": 154872,
+   "keywords": [
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@azure/mcp-linux-x64",
+   "weekly": 153741,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@microsoft/agents-a365-notifications",
+   "weekly": 153169,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "mockserver-client",
+   "weekly": 150811,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ui-sdk/solid",
+   "weekly": 150621,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@jongleberry/vurst-markdown",
+   "weekly": 148220,
+   "keywords": [
+    "rag"
+   ]
+  },
+  {
+   "name": "lemmascript-claimcheck",
+   "weekly": 147007,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@syncfusion/ej2-interactive-chat",
+   "weekly": 146198,
+   "keywords": [
+    "openai",
+    "chatgpt",
+    "ai"
+   ]
+  },
+  {
+   "name": "@launchdarkly/mcp-server",
+   "weekly": 146030,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@sailresearch/sdk-linux-x64-musl",
+   "weekly": 145706,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@sailresearch/sdk-linux-x64-gnu",
+   "weekly": 145246,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-code-mode",
+   "weekly": 144143,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "figma-developer-mcp",
+   "weekly": 143500,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@hyperbrowser/sdk",
+   "weekly": 141891,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ai-sdk/rsc",
+   "weekly": 141889,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/react-textarea",
+   "weekly": 141257,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "hdbscan-ts",
+   "weekly": 136883,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@lmnr-ai/lmnr",
+   "weekly": 136753,
+   "keywords": [
+    "ai-agents"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-codex",
+   "weekly": 135403,
+   "keywords": [
+    "openai",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "guess-parser",
+   "weekly": 134064,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@typia/core",
+   "weekly": 131811,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt",
+    "gemini"
+   ]
+  },
+  {
+   "name": "@assistant-ui/react-ag-ui",
+   "weekly": 131314,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-harness",
+   "weekly": 131210,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "schema-stream",
+   "weekly": 130753,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-mistral",
+   "weekly": 129362,
+   "keywords": [
+    "mistral",
+    "ai"
+   ]
+  },
+  {
+   "name": "context-mode",
+   "weekly": 129318,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "stream-markdown-parser",
+   "weekly": 129248,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@json-render/react-native",
+   "weekly": 129157,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-utils",
+   "weekly": 129091,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@ai-sdk/fal",
+   "weekly": 128982,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@typia/transform",
+   "weekly": 128687,
+   "keywords": [
+    "llm",
+    "openai",
+    "claude",
+    "chatgpt",
+    "gemini"
+   ]
+  },
+  {
+   "name": "flint-chart",
+   "weekly": 127330,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@shopify/dev-mcp",
+   "weekly": 127311,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@kubb/mcp",
+   "weekly": 126592,
+   "keywords": [
+    "llm",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "@chat-adapter/web",
+   "weekly": 125558,
+   "keywords": [
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "@ai-sdk/langchain",
+   "weekly": 124701,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "nx-mcp",
+   "weekly": 124412,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@softeria/ms-365-mcp-server",
+   "weekly": 123682,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ai-sdk/replicate",
+   "weekly": 122844,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@effect/ai-typesafe",
+   "weekly": 120661,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@copilotkit/react-native",
+   "weekly": 120504,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@claude-flow/cli",
+   "weekly": 120408,
+   "keywords": [
+    "llm",
+    "anthropic",
+    "claude",
+    "embeddings",
+    "vector-database",
+    "ai-agents",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "stably",
+   "weekly": 120188,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@expo/agent-cli",
+   "weekly": 120118,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@lmnr-ai/claude-code-proxy",
+   "weekly": 116992,
+   "keywords": [
+    "anthropic",
+    "claude"
+   ]
+  },
+  {
+   "name": "@vercel/agent-readability",
+   "weekly": 116910,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@hypothesi/tauri-mcp-server",
+   "weekly": 116171,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@tanstack/ai-compaction",
+   "weekly": 115508,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/slack",
+   "weekly": 115164,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@docling/docling-core",
+   "weekly": 115077,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "vitepress-plugin-llms",
+   "weekly": 114995,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@legioncli/cli-linux-x64-baseline",
+   "weekly": 114272,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "kordoc",
+   "weekly": 113968,
+   "keywords": [
+    "rag",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@legioncli/cli-linux-x64-musl",
+   "weekly": 113428,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/ruvllm",
+   "weekly": 113405,
+   "keywords": [
+    "llm",
+    "vector-database",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/core",
+   "weekly": 113220,
+   "keywords": [
+    "embeddings",
+    "vector-database",
+    "vector-search",
+    "rag"
+   ]
+  },
+  {
+   "name": "@legioncli/cli-linux-x64",
+   "weekly": 113027,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@legioncli/cli-linux-x64-baseline-musl",
+   "weekly": 112866,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "cc-session-io",
+   "weekly": 112857,
+   "keywords": [
+    "claude"
+   ]
+  },
+  {
+   "name": "@temporalio/vercel-ai-sdk",
+   "weekly": 111405,
+   "keywords": [
+    "llm",
+    "ai-sdk",
+    "embeddings",
+    "ai"
+   ]
+  },
+  {
+   "name": "@metaharness/router",
+   "weekly": 111056,
+   "keywords": [
+    "llm",
+    "embeddings"
+   ]
+  },
+  {
+   "name": "n8n-nodes-palatine-speech",
+   "weekly": 109569,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@remotion/install-whisper-cpp",
+   "weekly": 109398,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "arcjet",
+   "weekly": 108814,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@arizeai/phoenix-otel",
+   "weekly": 108670,
+   "keywords": [
+    "llm",
+    "agents"
+   ]
+  },
+  {
+   "name": "@ruvector/rvf-node",
+   "weekly": 107876,
+   "keywords": [
+    "vector-database",
+    "vector-search"
+   ]
+  },
+  {
+   "name": "fastembed",
+   "weekly": 106636,
+   "keywords": [
+    "embeddings"
+   ]
+  },
+  {
+   "name": "agentdb",
+   "weekly": 105652,
+   "keywords": [
+    "embeddings",
+    "vector-database",
+    "vector-search",
+    "rag",
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "@ruvector/attention",
+   "weekly": 103911,
+   "keywords": [
+    "embeddings",
+    "vector-database",
+    "vector-search",
+    "rag"
+   ]
+  },
+  {
+   "name": "@earendil-works/pi-env",
+   "weekly": 102756,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "@hasna/todos",
+   "weekly": 102738,
+   "keywords": [
+    "claude",
+    "mcp",
+    "gemini",
+    "ai"
+   ]
+  },
+  {
+   "name": "@stll/folio-agents",
+   "weekly": 102304,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/discord",
+   "weekly": 101266,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "czg",
+   "weekly": 100872,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "langfuse-cli",
+   "weekly": 100824,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "rapidoc",
+   "weekly": 100524,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@workflow/ai",
+   "weekly": 100371,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@helicone/helpers",
+   "weekly": 100032,
+   "keywords": [
+    "openai",
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@vercel/agent-eval",
+   "weekly": 100020,
+   "keywords": [
+    "claude",
+    "ai"
+   ]
+  },
+  {
+   "name": "novel",
+   "weekly": 99150,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@supermemory/tools",
+   "weekly": 99077,
+   "keywords": [
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@modelcontextprotocol/fastify",
+   "weekly": 97881,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "langfuse-vercel",
+   "weekly": 97613,
+   "keywords": [
+    "llm",
+    "ai-sdk"
+   ]
+  },
+  {
+   "name": "supergateway",
+   "weekly": 96284,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@arcjet/next",
+   "weekly": 95958,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "ruvector-core-linux-x64-gnu",
+   "weekly": 95257,
+   "keywords": [
+    "vector-database",
+    "vector-search",
+    "ai"
+   ]
+  },
+  {
+   "name": "@amplitude/ai",
+   "weekly": 95221,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai"
+   ]
+  },
+  {
+   "name": "@helicone/ai-sdk-provider",
+   "weekly": 94711,
+   "keywords": [
+    "llm",
+    "openai",
+    "anthropic",
+    "ai-sdk",
+    "ai"
+   ]
+  },
+  {
+   "name": "@scruple/cli",
+   "weekly": 94161,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@json-render/vue",
+   "weekly": 93520,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@flightradar24/fr24api-mcp",
+   "weekly": 93441,
+   "keywords": [
+    "claude",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  },
+  {
+   "name": "@traceloop/instrumentation-azure",
+   "weekly": 92785,
+   "keywords": [
+    "openai"
+   ]
+  },
+  {
+   "name": "agentic-flow",
+   "weekly": 92739,
+   "keywords": [
+    "anthropic",
+    "claude",
+    "ai-agents",
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/rvf",
+   "weekly": 91799,
+   "keywords": [
+    "vector-database",
+    "vector-search"
+   ]
+  },
+  {
+   "name": "genkit-cli",
+   "weekly": 90957,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mui/x-chat-headless",
+   "weekly": 90399,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@gitkraken/gk",
+   "weekly": 90336,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@solidjs/diagnostics",
+   "weekly": 90096,
+   "keywords": [
+    "agents"
+   ]
+  },
+  {
+   "name": "n8n-nodes-elevenlabs",
+   "weekly": 89230,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@noetic-tools/core",
+   "weekly": 89219,
+   "keywords": [
+    "llm",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@aikidosec/mcp",
+   "weekly": 88249,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@m2d/core",
+   "weekly": 88222,
+   "keywords": [
+    "generative-ai"
+   ]
+  },
+  {
+   "name": "ai-motion",
+   "weekly": 88083,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@noetic-tools/context",
+   "weekly": 88042,
+   "keywords": [
+    "llm",
+    "agents"
+   ]
+  },
+  {
+   "name": "@ruvector/gnn",
+   "weekly": 87522,
+   "keywords": [
+    "vector-database"
+   ]
+  },
+  {
+   "name": "@genkit-ai/telemetry-server",
+   "weekly": 87311,
+   "keywords": [
+    "generative-ai",
+    "genai",
+    "ai"
+   ]
+  },
+  {
+   "name": "langbase",
+   "weekly": 86671,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "paperclipai",
+   "weekly": 86213,
+   "keywords": [
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mlc-ai/web-tokenizers",
+   "weekly": 85777,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@a2ui/agent",
+   "weekly": 85763,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@arizeai/openinference-instrumentation-anthropic",
+   "weekly": 85222,
+   "keywords": [
+    "llm",
+    "anthropic",
+    "claude",
+    "ai"
+   ]
+  },
+  {
+   "name": "@mastra/telegram",
+   "weekly": 84976,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "openvino-node",
+   "weekly": 84887,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/rvf-wasm",
+   "weekly": 84735,
+   "keywords": [
+    "vector-database",
+    "vector-search"
+   ]
+  },
+  {
+   "name": "@mastra/teams",
+   "weekly": 84328,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "ruvector-onnx-embeddings-wasm",
+   "weekly": 83818,
+   "keywords": [
+    "embeddings",
+    "rag",
+    "huggingface"
+   ]
+  },
+  {
+   "name": "@nationaldesignstudio/rampart-edge",
+   "weekly": 83783,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@ai-sdk/minimax",
+   "weekly": 83662,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/graph-node",
+   "weekly": 83484,
+   "keywords": [
+    "vector-database",
+    "rag",
+    "ai"
+   ]
+  },
+  {
+   "name": "metaharness",
+   "weekly": 83464,
+   "keywords": [
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@mui/x-chat",
+   "weekly": 82895,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "ruvector-attention-wasm",
+   "weekly": 82171,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@arizeai/phoenix-client",
+   "weekly": 82053,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@metamask/client-mcp-core",
+   "weekly": 82042,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@mlc-ai/web-xgrammar",
+   "weekly": 81620,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@mlc-ai/web-runtime",
+   "weekly": 81409,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@ruvector/router",
+   "weekly": 81289,
+   "keywords": [
+    "llm",
+    "embeddings",
+    "vector-search",
+    "ai-agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "openai-harmony-js",
+   "weekly": 81157,
+   "keywords": [
+    "llm",
+    "openai",
+    "ai"
+   ]
+  },
+  {
+   "name": "openwiki",
+   "weekly": 80935,
+   "keywords": [
+    "langchain",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "@ruvector/ruvllm-linux-x64-gnu",
+   "weekly": 80759,
+   "keywords": [
+    "llm"
+   ]
+  },
+  {
+   "name": "@json-render/ink",
+   "weekly": 79962,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@claude-flow/shared",
+   "weekly": 78825,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "@react-native-ai/apple",
+   "weekly": 78764,
+   "keywords": [
+    "llm",
+    "ai"
+   ]
+  },
+  {
+   "name": "@jerome-benoit/sap-ai-provider",
+   "weekly": 78714,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "mcp-server-axiom",
+   "weekly": 78210,
+   "keywords": [
+    "mcp",
+    "ai"
+   ]
+  },
+  {
+   "name": "oh-my-opencode",
+   "weekly": 78000,
+   "keywords": [
+    "llm",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "sherpa-onnx-darwin-x64",
+   "weekly": 77797,
+   "keywords": [
+    "ai"
+   ]
+  },
+  {
+   "name": "@e2b/cli",
+   "weekly": 77711,
+   "keywords": [
+    "ai-agents",
+    "agents",
+    "ai"
+   ]
+  },
+  {
+   "name": "sculta-3d",
+   "weekly": 77365,
+   "keywords": [
+    "llm",
+    "ai-agents",
+    "mcp"
+   ]
+  },
+  {
+   "name": "@agents-dev/cli",
+   "weekly": 77087,
+   "keywords": [
+    "agents",
+    "mcp",
+    "model-context-protocol"
+   ]
+  },
+  {
+   "name": "@ui5/mcp-server",
+   "weekly": 76713,
+   "keywords": [
+    "mcp"
+   ]
+  },
+  {
+   "name": "ruflo",
+   "weekly": 76535,
+   "keywords": [
+    "anthropic",
+    "claude",
+    "ai-agents",
+    "mcp",
+    "model-context-protocol",
+    "ai"
+   ]
+  }
+ ]
+}
