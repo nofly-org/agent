@@ -468,8 +468,18 @@ function pubspec(text) {
 
 const xmlAttr = (attrs, name) => attrs.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i'))?.[1] ?? null;
 
+function stripXmlComments(text) {
+  let prev;
+  let next = text;
+  do {
+    prev = next;
+    next = next.replace(/<!--[\s\S]*?-->/g, '');
+  } while (next !== prev);
+  return next;
+}
+
 function dotnetProject(text) {
-  const body = text.replace(/<!--[\s\S]*?-->/g, '');
+  const body = stripXmlComments(text);
   const out = [];
   for (const m of body.matchAll(/<PackageReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/PackageReference>)/gi)) {
     const id = xmlAttr(m[1], 'Include');
