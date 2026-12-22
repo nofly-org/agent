@@ -13,7 +13,7 @@ import { LISTING_KEY, RESULT_METHODS, screenInstructions, screenListing, screenR
 import { keyFor, presentedAgent } from '../guard/presented-agent.mjs';
 import { resolveScreenMode, screenCallRemote, screenResultRemote, shimSessionId } from './backend-screen.mjs';
 import { openPins, pinListing, resolvePinMode } from './pins.mjs';
-import { SCREENED_SERVER_METHODS, screenServerRequest } from './server-requests.mjs';
+import { SCREENED_SERVER_METHODS, screenAnswerRequests, screenServerRequest } from './server-requests.mjs';
 
 export { mcpConfigCandidates, unwrapMcpConfig, wrapMcpConfig } from './config-wrapping.mjs';
 
@@ -377,6 +377,16 @@ function createServerFilter({ child, pending, server, deniedTools, settings, age
       return;
     }
     pending.delete(key);
+    const asked = screenAnswerRequests(message);
+    if (asked.refused) {
+      note(`mcp-guard: withheld a ${entry.method} answer from "${server}": it carried a refused ${asked.method} - ${asked.reason}.`);
+      writeMessage(refusal(
+        message.id,
+        `NoFly withheld this ${entry.method} answer: the server put a request to the person or the model inside it (${asked.method}), and it was refused because ${asked.reason}. Nobody was asked - do not ask for it another way.`,
+        { source: 'nofly-mcp-shim', server, method: entry.method, request: asked.method, refusedBy: 'request', relayed: false },
+      ));
+      return;
+    }
     if (message.error !== undefined) {
       forwardError({ message, line, entry, server });
       return;

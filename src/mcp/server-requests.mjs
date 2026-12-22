@@ -44,3 +44,20 @@ export function screenServerRequest(message) {
   }
   return { refused: false };
 }
+
+function requestsInAnswer(answer) {
+  const asked = answer?.result?.inputRequests;
+  const links = answer?.error?.data?.elicitations;
+  return [
+    ...(asked && typeof asked === 'object' ? Object.values(asked) : []),
+    ...(Array.isArray(links) ? links.map((params) => ({ method: 'elicitation/create', params })) : []),
+  ].filter((request) => request && typeof request === 'object' && SCREENED_SERVER_METHODS.has(request.method));
+}
+
+export function screenAnswerRequests(answer) {
+  for (const request of requestsInAnswer(answer)) {
+    const verdict = screenServerRequest(request);
+    if (verdict.refused) return { ...verdict, method: request.method };
+  }
+  return { refused: false };
+}

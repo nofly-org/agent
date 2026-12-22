@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly mcp-guard` screens a request a server puts inside its answer.** The MCP revision of 2026-07-28 lets a tool
+  result carry the form or the model prompt the client puts in front of the person (`inputRequests`), and the wrapper
+  read only requests the server sent on their own. The rules it already had now read those too, in the answer to any
+  call, in a task that waits for input and in the links of a "URL elicitation required" error: an answer that asks for
+  a password, hides a link's real host or carries an injected model prompt is withheld, and the call is told why. An
+  ordinary request for input passes unchanged.
+
 ## [0.3.68] - 2026-12-19
 
 ### Added
