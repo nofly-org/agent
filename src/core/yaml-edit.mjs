@@ -208,7 +208,7 @@ function listEdit(text, node, from, to, lines, keyEnd) {
   if (node.type === 'flow') {
     if (extra !== -1) return dropEntry(text, node, extra, commentEnd);
     const added = scalarText(to[kept]);
-    return added === null ? null : addEntry(text, node, () => added, { commentEnd, unit: '', multiline: false });
+    return added === null ? null : addEntry(text, node, () => added, { commentEnd, unit: '', multiline: false, spaced: node.entries.length < 2 });
   }
   if (extra !== -1) return dropItem(text, node, extra, lines, keyEnd);
   const added = scalarText(to[kept]);

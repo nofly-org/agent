@@ -62,6 +62,14 @@ const JSON_CASES = [
     lines('{', '    "a": 1', '}', ''),
     (d) => { d.hooks = { PreToolUse: [{ matcher: '*' }] }; },
     lines('{', '    "a": 1,', '    "hooks": {', '        "PreToolUse": [', '            {', '                "matcher": "*"', '            }', '        ]', '    }', '}', '')],
+  ['a short list added to an object written on one line stays on that line',
+    lines('{', '  "tools": { "allowed": ["run_shell_command", "read_file"] },', '  "ui": {}', '}'),
+    (d) => { d.tools = { allowed: ['read_file'], confirmationRequired: ['run_shell_command'] }; },
+    lines('{', '  "tools": { "allowed": ["read_file"], "confirmationRequired": ["run_shell_command"] },', '  "ui": {}', '}')],
+  ['a long value added to an object written on one line gets its own lines',
+    lines('{', '  "tools": { "allowed": [] },', '  "ui": {}', '}'),
+    (d) => { d.tools.exclude = ['a_tool_with_a_long_name_1', 'a_tool_with_a_long_name_2', 'a_tool_with_a_long_name_3']; },
+    lines('{', '  "tools": { "allowed": [], "exclude": [', '    "a_tool_with_a_long_name_1",', '    "a_tool_with_a_long_name_2",', '    "a_tool_with_a_long_name_3"', '  ] },', '  "ui": {}', '}')],
 ];
 
 for (const [name, text, change, expected] of JSON_CASES) {
@@ -303,6 +311,8 @@ const YAML_CASES = [
   ['the only item of a list, and a list that was not there', 'allow:\n  - Bash\n', moveYaml('Bash'), 'allow: []\nask: [Bash]\n'],
   ['lists level with their key', 'allow:\n- Bash\n- Read\nask:\n', moveYaml('Bash'), 'allow:\n- Read\nask: [Bash]\n'],
   ['inline lists', 'allow: [Bash, Read]\nask: []\n', moveYaml('Bash'), 'allow: [Read]\nask: [Bash]\n'],
+  ['an inline list that holds one item', 'allow: [Bash]\nask: [Edit]\n', moveYaml('Bash'), 'allow: []\nask: [Edit, Bash]\n'],
+  ['an inline list written without spaces', 'allow: [Bash,Read]\nask: [Edit,Write]\n', moveYaml('Bash'), 'allow: [Read]\nask: [Edit,Write,Bash]\n'],
   ['a file with no newline at the end', 'allow:\n  - Read\n  - "Bash(*)"\nask:\n  - Edit', moveYaml('Bash(*)'), "allow:\n  - Read\nask:\n  - Edit\n  - 'Bash(*)'"],
   ['a word in a list of rules', 'rules:\n  - capability: shell\n    match: ["*"]\n    effect: allow # yes\n  - capability: fs\n    effect: allow\n', (d) => { d.rules[0].effect = 'ask'; }, 'rules:\n  - capability: shell\n    match: ["*"]\n    effect: ask # yes\n  - capability: fs\n    effect: allow\n'],
   ['a whole rule in a list of rules', 'rules:\n  # all\n  - capability: shell\n    match: ["*"]\n    effect: allow # yes\n  # narrow\n  - capability: shell\n    match:\n      - git status\n    effect: allow\nx: 1\n', (d) => { d.rules.shift(); }, 'rules:\n  # all\n  # narrow\n  - capability: shell\n    match:\n      - git status\n    effect: allow\nx: 1\n'],

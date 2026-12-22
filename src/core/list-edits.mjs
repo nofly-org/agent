@@ -107,7 +107,7 @@ export function dropEntry(text, list, index, commentEnd) {
   return /^[ \t\r\n]*$/.test(next.slice(list.open + 1, close)) ? next.slice(0, list.open + 1) + next.slice(close) : next;
 }
 
-export function addEntry(text, list, render, { commentEnd, unit, multiline, eol: usual }) {
+export function addEntry(text, list, render, { commentEnd, unit, multiline, spaced = multiline, eol: usual }) {
   const base = indentAt(text, list.open);
   const eol = eolNear(text, list.close, usual);
   const last = list.entries[list.entries.length - 1];
@@ -123,8 +123,9 @@ export function addEntry(text, list, render, { commentEnd, unit, multiline, eol:
       if (comma !== -1) return splice(text, [added]);
       return at === last.end ? splice(text, [{ ...added, text: `,${added.text}` }]) : splice(text, [{ start: last.end, end: last.end, text: ',' }, added]);
     }
-    const gap = multiline || /[,:] /.test(text.slice(list.open, list.close)) ? ' ' : '';
-    return splice(text, [{ start: from, end: from, text: `${trailing ? '' : ','}${gap}${render(base, eol)}${trailing}` }]);
+    const inside = text.slice(list.open, list.close);
+    const gap = spaced || /[,:] /.test(inside) ? ' ' : '';
+    return splice(text, [{ start: from, end: from, text: `${trailing ? '' : ','}${gap}${render(base, eol, !inside.includes('\n'))}${trailing}` }]);
   }
   const inner = text.slice(list.open + 1, list.close);
   const indent = `${base}${unit}`;

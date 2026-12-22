@@ -3,6 +3,7 @@ import { addEntry, dropEntry, indentAt, eolNear, startsLine } from './list-edits
 
 const MAX_DEPTH = 200;
 const MAX_EDITS = 2000;
+const SHORT = 80;
 const LITERAL = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -113,8 +114,9 @@ function styleOf(text, root) {
 }
 
 function renderer(value, { multiline, unit, colon }, key = null) {
-  return (indent, eol) => {
-    const body = multiline ? JSON.stringify(value, null, unit).replace(/\n/g, `${eol}${indent}`) : JSON.stringify(value);
+  return (indent, eol, inline = false) => {
+    const flat = JSON.stringify(value);
+    const body = multiline && !(inline && flat.length <= SHORT) ? JSON.stringify(value, null, unit).replace(/\n/g, `${eol}${indent}`) : flat;
     return key === null ? body : `${JSON.stringify(key)}${colon}${body}`;
   };
 }
