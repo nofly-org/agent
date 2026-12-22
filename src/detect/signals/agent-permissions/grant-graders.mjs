@@ -29,6 +29,8 @@ export function gradeSandbox(ctx     , key        , value     , where        ) {
   }, 'sandbox');
 }
 
+const EVERY_PREFIX = /^[\s:]*\*[*:\s]*$/;
+
 export function gradeGrant(ctx     , raw        , where        , literal = true) {
   if (WILDCARD_TOOL.test(raw)) {
     ctx.wildcardTools = true;
@@ -48,7 +50,7 @@ export function gradeGrant(ctx     , raw        , where        , literal = true)
   const unscoped = UNSCOPED(arg);
 
   if (EXEC_TOOLS.has(t)) {
-    gradeExec(ctx, raw, unscoped || /^[*:\s]+$/.test(arg) ? null : commandOf(arg ?? ''), where, undefined, literal && tool === 'Bash' && arg !== null && !arg.includes('*') ? arg : null);
+    gradeExec(ctx, raw, unscoped || EVERY_PREFIX.test(arg) ? null : commandOf(arg ?? ''), where, undefined, literal && tool === 'Bash' && arg !== null && !arg.includes('*') ? arg : null);
     return;
   }
   if (t === 'mcp' && (unscoped || /^\s*\*\s*:\s*\*\s*$/.test(arg ?? ''))) {

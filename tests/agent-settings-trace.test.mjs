@@ -14,6 +14,7 @@ const FOUND = [
   ['a bare shell grant', claude(['Bash']), ['shell permissions > allow > 0']],
   ['a wildcard shell grant', claude(['Bash(*)']), ['shell permissions > allow > 0']],
   ['a colon wildcard shell grant', claude(['Read(src/**)', 'Bash(:*)']), ['shell permissions > allow > 1']],
+  ['a wildcard with blanks and colons around it', claude(['Bash( : * )', 'Bash(*:*)', 'Bash(* )']), ['shell permissions > allow > 0', 'shell permissions > allow > 1', 'shell permissions > allow > 2']],
   ['a shell program grant', claude(['Bash(bash -c:*)']), ['shell permissions > allow > 0']],
   ['a bare write grant', claude(['Write', 'Edit(~/**)', 'Edit(/**)', 'Edit(../**)']), ['write permissions > allow > 0', 'write permissions > allow > 1', 'write permissions > allow > 2', 'write permissions > allow > 3']],
   ['a whole infrastructure command line', claude(['Bash(docker:*)', 'Bash(aws *)', 'Bash(terraform:*)']), ['infrastructure permissions > allow > 0', 'infrastructure permissions > allow > 1', 'infrastructure permissions > allow > 2']],
@@ -44,6 +45,7 @@ for (const [name, doc, expected] of FOUND) {
 }
 
 const QUIET = [
+  ['a shell rule of colons with no wildcard', claude(['Bash(::)', 'Bash(:)', 'Bash( : : )'])],
   ['narrow shell rules', claude(['Bash(npm test:*)', 'Bash(git status)', 'Bash(npm:*)', 'Bash(docker ps:*)', 'Bash(aws s3 ls:*)'])],
   ['writes that stay in the project', claude(['Edit(src/**)', 'Edit(./**)', 'Write(docs/*.md)', 'Edit(../shared/**)'])],
   ['reads', claude(['Read', 'Glob', 'Grep', 'WebFetch(domain:example.com)'])],
