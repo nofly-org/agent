@@ -9,7 +9,7 @@ const MAX_ROWS = 20;
 
 let sqlite;
 
-function loadSqlite() {
+export function loadSqlite() {
   if (sqlite !== undefined) return sqlite;
   const original = process.emitWarning;
   process.emitWarning = function (warning, ...rest) {
@@ -30,7 +30,7 @@ export function stateDbAvailable() {
   return !!loadSqlite()?.DatabaseSync;
 }
 
-function openCopy(file) {
+export function openCopy(file) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-state-'));
   const copy = path.join(dir, 'state.vscdb');
   fs.copyFileSync(file, copy);
