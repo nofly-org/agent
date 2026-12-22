@@ -15,7 +15,7 @@ import { discoverCodingAgents } from './coding-agents.mjs';
 import { discoverIdeExtensions } from './ide-extensions.mjs';
 import { discoverJetbrainsPlugins } from './jetbrains-plugins.mjs';
 import { discoverMcpClients } from './mcp-clients.mjs';
-import { discoverMcpServers } from './mcp-servers.mjs';
+import { MAX_CLIENTS_PER_SERVER, discoverMcpServers } from './mcp-servers.mjs';
 import { discoverNotePlugins } from './note-plugins.mjs';
 import { discoverDotenvKeys, discoverModelKeys } from './model-keys.mjs';
 import { discoverRulesFiles } from './rules-files.mjs';
@@ -37,6 +37,13 @@ function fromSource(source, read) {
     failures.push({ reason: 'source-failed', path: source, detail: String(error?.message ?? error).slice(0, 200) });
     return [];
   }
+}
+
+function addClients(server, same) {
+  const clients = server.metadata?.clients;
+  if (!Array.isArray(clients) || !Array.isArray(same.metadata?.clients)) return;
+  const named = same.name === server.name ? {} : { name: same.name };
+  clients.push(...same.metadata.clients.map((client) => ({ ...client, ...named })).slice(0, MAX_CLIENTS_PER_SERVER - clients.length));
 }
 
 export function discoverAll(roots = [process.cwd()], opts = {}) {
@@ -76,13 +83,12 @@ export function discoverAll(roots = [process.cwd()], opts = {}) {
 
   const clamped = all.map(clampAsset);
 
-  const seen = new Set();
-  const out = [];
+  const seen = new Map();
   for (const a of clamped) {
     const key = `${a.type}::${a.identifier || a.name}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(a);
+    const first = seen.get(key);
+    if (!first) seen.set(key, a);
+    else if (a.type === 'MCP_SERVER') addClients(first, a);
   }
-  return out;
+  return [...seen.values()];
 }

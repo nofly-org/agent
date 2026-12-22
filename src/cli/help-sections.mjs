@@ -364,6 +364,10 @@ const ENV = () => `${bold('ENV')}
   NOFLY_MODEL_GUARD=0        Disable the model-load screen in the PreToolUse hook
   NOFLY_MODEL_CACHE=0        Disable the on-machine model-index verdict cache
   NOFLY_MODEL_CACHE_TTL_MS   Model-cache freshness window (default 7 days)
+  NOFLY_SCAN_USE=0           Do not read the agents' own history for how often each MCP server, skill, plugin,
+                              subagent and command was used. Names, counts and dates only are read out of it,
+                              never a prompt, an argument, a result or a file name
+  NOFLY_SCAN_USE_MS=20000    How long one scan may read that history (100-120000); past it the counts are a floor
   NOFLY_ALLOW_USER_NODE=1    Let a machine-wide schedule or managed hook run a Node or NoFly a normal user
                               can change (same as --allow-user-writable)
   NODE_USE_ENV_PROXY=1        Send the CLI's requests through HTTPS_PROXY / HTTP_PROXY, honouring NO_PROXY

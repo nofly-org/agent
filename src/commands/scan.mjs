@@ -11,6 +11,8 @@ import { discoverAgentArtifacts } from '../inventory/agent-artifacts.mjs';
 import { discoverAll, discoveryFailures } from '../inventory/discovery.mjs';
 import { unreadMcpStores } from '../inventory/discovery/mcp-servers.mjs';
 import { mergeHomeArtifacts, mergeHomeAssets } from '../inventory/multi-home.mjs';
+import { attachUse } from '../inventory/use/attach.mjs';
+import { useBudgetMs } from '../inventory/use/budget.mjs';
 import { consoleUser, isPrivileged, listUserHomes, orderHomes } from '../core/user-homes.mjs';
 import { syncRulePacks } from '../core/rule-packs.mjs';
 
@@ -25,18 +27,23 @@ function discoverArtifacts(flags) {
   return discoverAgentArtifacts(cwd);
 }
 
+const withUse = (found, opts) => ({ ...found, ...attachUse(found, opts) });
+
 function discoverAllUsers(flags) {
   const cwd = flags.path ? path.resolve(String(flags.path)) : process.cwd();
   const homes = listUserHomes();
   const ordered = orderHomes(homes, consoleUser({ homes }));
   const runs = [];
   const unreadStores = [];
-  for (const h of ordered) {
+  let useMs = useBudgetMs();
+  ordered.forEach((h, i) => {
     const assets = discoverAll(h.invoking ? [cwd] : [], { autoExpand: !flags.path, home: h.home });
     for (const s of unreadMcpStores()) unreadStores.push(h.invoking ? s : { ...s, osUser: h.user });
     const found = discoverAgentArtifacts(cwd, null, { home: h.home });
-    runs.push({ ...h, assets, ...found });
-  }
+    const started = Date.now();
+    runs.push({ ...h, ...withUse({ assets, ...found }, { home: h.home, project: h.invoking ? cwd : null, deadline: started + useMs / (ordered.length - i) }) });
+    useMs = Math.max(0, useMs - (Date.now() - started));
+  });
   return { assets: mergeHomeAssets(runs), ...mergeHomeArtifacts(runs), unreadStores, homes: ordered.map((h) => ({ user: h.user, home: h.home })) };
 }
 
@@ -49,7 +56,8 @@ function discoverEverything(flags) {
   if (flags['all-users']) return withFailures(discoverAllUsers(flags));
   const assets = discover(flags);
   const found = discoverArtifacts(flags);
-  return withFailures({ assets, ...found, unreadStores: unreadMcpStores() });
+  const unreadStores = unreadMcpStores();
+  return withFailures({ ...withUse({ assets, ...found }, { project: flags.path ? path.resolve(String(flags.path)) : process.cwd() }), unreadStores });
 }
 
 export async function cmdScan(flags) {

@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`nofly scan` says what is really used, not only what is configured.** The scan reads the history that Claude Code,
+  Codex CLI, Gemini CLI, Qwen Code, GitHub Copilot CLI, Cline, OpenCode and Kimi Code keep on the machine and shows, for
+  the last 30 days, how often each MCP server was called, when last and which of its tools, the same count and date for
+  every skill, plugin, subagent and slash command, and the sessions of each agent. An MCP server that was called and that
+  no config names any more is listed under the agent that called it. A server is matched by the name each agent writes in
+  its history, so one with spaces or dots in its name is found too.
+- **An unread history is never called unused.** A history that is missing, cut short, deleted early or kept by an agent
+  NoFly cannot read is reported as not read, and a count from a history read in part is shown as "at least". One scan
+  reads at most 4,000 files and 1 GB per agent for 20 seconds (`NOFLY_SCAN_USE_MS`), newest first.
+- **Only names, counts and dates are sent.** `nofly report` adds these numbers to the asset they belong to and never sends
+  a prompt, an argument, a result, a file name or a folder from the history. `NOFLY_SCAN_USE=0` turns the reading off. An
+  older server ignores the new field.
+- **`nofly scan` reads the Cline CLI's own MCP settings** (`~/.cline/data/settings/cline_mcp_settings.json`), and a server
+  that two agents configure under different names lists both of them.
+
 ### Fixed
 - **`nofly mcp-guard` screens a request a server puts inside its answer.** The MCP revision of 2026-07-28 lets a tool
   result carry the form or the model prompt the client puts in front of the person (`inputRequests`), and the wrapper

@@ -278,6 +278,18 @@ In CI, set `NOFLY_API_KEY` (a scoped `nfy_ci_` key) and `NOFLY_URL` instead. Wit
 back to the on-machine result. Secret values are replaced on the machine by a same-shape stand-in before anything is
 sent, so the backend sees that a credential is there, never the credential.
 
+`nofly report` and the scheduled scan also say how much each thing is really used, so a team can tell a live MCP server
+from one nobody has touched. They read the history that Claude Code, Codex CLI, Gemini CLI, Qwen Code, GitHub Copilot
+CLI, Cline, OpenCode and Kimi Code keep on the machine, and from it send only this, for the last 30 days:
+
+- for each MCP server: how often it was called, when last, and the names of the tools called
+- for each skill, plugin, subagent and slash command: how often it was used and when last
+- for each agent: how many sessions it had and when last, and the names of MCP servers it called that no config names
+
+Never a prompt, an argument, a result, a file name or a folder from that history. What could not be read is reported as
+not read, never as unused. `nofly scan` shows the same numbers without sending anything, and `NOFLY_SCAN_USE=0` turns
+the reading off.
+
 Each agent can also get its own identity, an `nfy_agt_` credential with a least-privilege policy that the firewall
 presents from the next call:
 

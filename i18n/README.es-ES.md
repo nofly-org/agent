@@ -281,6 +281,19 @@ En CI, define en su lugar `NOFLY_API_KEY` (una clave `nfy_ci_` con alcance limit
 función del backend vuelve al resultado local. Los valores secretos se sustituyen en la máquina por un sustituto de la
 misma forma antes de enviar nada, así que el backend ve que hay una credencial, nunca la credencial.
 
+`nofly report` y el escaneo programado también dicen cuánto se usa de verdad cada cosa, para que un equipo distinga un
+servidor MCP activo de uno que nadie toca. Leen el historial que Claude Code, Codex CLI, Gemini CLI, Qwen Code, GitHub
+Copilot CLI, Cline, OpenCode y Kimi Code guardan en la máquina, y de él envían solo esto, de los últimos 30 días:
+
+- de cada servidor MCP: cuántas veces se llamó, cuándo fue la última y los nombres de las herramientas llamadas
+- de cada skill, plugin, subagente y comando de barra: cuántas veces se usó y cuándo fue la última
+- de cada agente: cuántas sesiones tuvo y cuándo fue la última, y los nombres de los servidores MCP que llamó y que
+  ninguna configuración menciona
+
+Nunca un prompt, un argumento, un resultado, un nombre de archivo ni una carpeta de ese historial. Lo que no se pudo
+leer se informa como no leído, nunca como no usado. `nofly scan` muestra los mismos números sin enviar nada, y
+`NOFLY_SCAN_USE=0` desactiva la lectura.
+
 Cada agente también puede tener su propia identidad, una credencial `nfy_agt_` con una política de mínimo privilegio que
 el firewall presenta desde la siguiente llamada:
 

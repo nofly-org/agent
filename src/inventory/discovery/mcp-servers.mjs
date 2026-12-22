@@ -155,6 +155,7 @@ function globalMcpCandidates(home) {
       c.push({ vendor: 'roo', file: path.join(user, 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json') });
     }
   }
+  c.push({ vendor: 'cline', file: path.join(HOME, '.cline', 'data', 'settings', 'cline_mcp_settings.json') });
   c.push({ vendor: 'zed', file: PLAT === 'darwin' ? path.join(HOME, 'Library', 'Application Support', 'Zed', 'settings.json') : PLAT === 'win32' ? path.join(APPDATA, 'Zed', 'settings.json') : path.join(HOME, '.config', 'zed', 'settings.json') });
   return c;
 }
@@ -231,7 +232,7 @@ export function collectMcpServerSources(roots = [process.cwd()], files = null, o
   return sources;
 }
 
-const MAX_CLIENTS_PER_SERVER = 20;
+export const MAX_CLIENTS_PER_SERVER = 20;
 
 export function discoverMcpServers(roots = [process.cwd()], files = null, opts = {}) {
   const sources = collectMcpServerSources(roots, files, opts);

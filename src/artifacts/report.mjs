@@ -1,6 +1,16 @@
 import path from 'node:path';
 import { bold, cyan, dim, gray, yellow } from '../core/terminal.mjs';
 import { rollupArtifacts } from '../inventory/agent-artifacts.mjs';
+import { describeUse } from '../inventory/use/describe.mjs';
+
+function printUse(use) {
+  const text = describeUse(use);
+  if (text) console.log(`      ${dim(text)}`);
+  const missing = use?.notConfigured ?? [];
+  if (!missing.length) return;
+  const more = use.notConfiguredMore ? `, and ${use.notConfiguredMore} more` : '';
+  console.log(`      ${yellow('MCP servers it used that no config here names:')} ${dim(missing.map((s) => `${s.name} (${s.calls})`).join(', ') + more)}`);
+}
 
 export function printAssets(assets) {
   const extensions = assets.filter((a) => a.metadata?.category === 'ide-extension');
@@ -18,6 +28,7 @@ export function printAssets(assets) {
     const label = a.metadata?.categoryLabel ?? a.metadata?.frameworkLabel ?? a.metadata?.ruleKindLabel;
     console.log(`  ${gray('•')} ${bold(a.name)} ${dim(a.type)}${label ? dim(' · ' + label) : ''} ${a.vendor ? gray('(' + a.vendor + ')') : ''}`);
     if (a.identifier && a.identifier !== a.name) console.log(`      ${dim(a.identifier)}`);
+    printUse(a.metadata?.use);
   }
   printExtensions(extensions);
 }
@@ -58,6 +69,7 @@ export function printArtifacts(artifacts, capped = [], available = []) {
     console.log(`  ${gray('•')} ${bold(a.name)} ${dim(a.kind)} ${scope} ${a.vendor ? gray('(' + a.vendor + ')') : ''}`);
     console.log(`      ${dim(a.path)}`);
     if (a.files?.length) console.log(`      ${dim(a.files.length + ' bundled file(s)')}`);
+    printUse(a.metadata?.use);
   }
   if (available.length) {
     const total = available.reduce((n, a) => n + a.count, 0);

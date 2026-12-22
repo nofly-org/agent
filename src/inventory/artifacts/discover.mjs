@@ -61,6 +61,7 @@ function buildArtifact({ kind, content, read, relativePath, site, project, marke
     metadata: {
       bytes: read.bytes,
       truncated: read.truncated,
+      changedAt: read.changedAt,
       project: site.scope === 'project' ? project : null,
       activation,
       marketplace,

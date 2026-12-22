@@ -26,7 +26,7 @@ export function readText(file, cap = MAX_FILE_BYTES) {
     const n = fs.readSync(fd, buf, 0, len, 0);
     const data = buf.subarray(0, n);
     if (data.includes(0)) return null;
-    return { text: data.toString('utf8'), truncated: st.size > cap, bytes: st.size };
+    return { text: data.toString('utf8'), truncated: st.size > cap, bytes: st.size, changedAt: st.ctime.toISOString() };
   } catch {
     return null;
   } finally {
