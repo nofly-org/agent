@@ -91,6 +91,7 @@ function hideJson(text) {
 
 const HEADER_FLAG_RE = /^(?:-H|--(?:http-)?headers?)$/;
 const ENV_FLAG_RE = /^(?:-e|--env|--build-arg)$/;
+const SCRIPT_FLAG_RE = /^(?:-[a-z]{0,3}c|\/[ck]|-command)$/i;
 const ASSIGNED_RE = /^(-e|(?:--env|--build-arg)=)?([A-Za-z_][\w.-]*)=(?!=)/;
 const FLAG_VALUE_RE = /^(--?[\w.-]+)=/;
 const OPAQUE_RE = /^(?:[a-f0-9]{32,}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
@@ -113,6 +114,7 @@ function hideArgs(args, lines = true) {
   return args.map((arg, i) => {
     const before = args[i - 1] ?? '';
     if (opensSecret(before)) return HIDDEN;
+    if (lines && SCRIPT_FLAG_RE.test(before) && /\s/.test(arg)) return hideLine(arg, false);
     const at = hiddenValueAt(arg, before);
     if (at !== -1) return arg.slice(0, at) + HIDDEN;
     if (OPAQUE_RE.test(arg) || OPAQUE_MIXED_RE.test(arg)) return HIDDEN;
@@ -121,11 +123,12 @@ function hideArgs(args, lines = true) {
 }
 
 const QUOTED_RE = /^(?:[\w.-]+[:=])?(["'])/;
+const STARTER_RE = /^(?:npx|npm|pnpx|pnpm|yarn|bunx?|uvx?|pipx?|deno|node|python[\d.]*|java|dotnet|go|docker|podman|cmd|powershell|pwsh|(?:ba|z|da)?sh)(?:\.(?:exe|cmd))?$/i;
 
 function goesOn(value, next, rest, loose) {
   const quoted = QUOTED_RE.exec(value);
   if (quoted) return !value.includes(quoted[1], quoted[0].length) && rest.some((word) => word.includes(quoted[1]));
-  return value.endsWith(':') || (loose && !/^-|\//.test(next));
+  return value.endsWith(':') || (loose && !/^-|\//.test(next) && !STARTER_RE.test(next));
 }
 
 function joinSplitValues(words, loose) {

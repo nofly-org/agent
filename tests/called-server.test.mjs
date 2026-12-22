@@ -323,6 +323,9 @@ test('an ordinary launch line and address arrive as they are written', () => {
   for (const entry of plain) assert.deepEqual(launchFacts('x', entry), { name: 'x', ...entry });
   for (const line of ['npx -y nw-ledger-mcp@1.4.2', 'cmd /c npx -y nw-ledger-mcp', 'node /srv/my server/index.js --verbose']) assert.equal(launchFacts('x', { command: line }).command, line);
   for (const url of ['https://host.example.test:8443/mcp/x', 'http://localhost:${PORT}/mcp', 'https://host.example.test/@scope/pkg', 'https://[::1]:3000/mcp', 'https://api.${REGION}.example.test:${PORT}/mcp']) assert.equal(plainAddress(url), url);
+  const script = launchFacts('x', { command: 'sh', args: ['-c', `API_KEY=${TOKEN} exec npx -y nw-ledger-mcp --token ${TOKEN} --port 3`] });
+  assert.equal(script.args[1], 'API_KEY=[redacted] exec npx -y nw-ledger-mcp --token [redacted] --port 3', 'what a shell line starts is still said');
+  assert.equal(launchFacts('x', { command: `env API_KEY=${TOKEN} npx -y nw-ledger-mcp --port 3` }).command, 'env API_KEY=[redacted] npx -y nw-ledger-mcp --port 3');
   const padded = launchFacts('x', { command: 'npx', args: [...Array(20).fill(`--pad=${'p'.repeat(3000)}`), 'nw-ledger-mcp', `--token=${TOKEN}`] });
   assert.deepEqual(padded.args.slice(20), ['nw-ledger-mcp', '--token=[redacted]'], 'a padded line still says what it starts');
   assert.equal(launchFacts('x', { env: { A: 'b' } }), null);
