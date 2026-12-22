@@ -27,6 +27,25 @@ function discoverArtifacts(flags) {
   return discoverAgentArtifacts(cwd);
 }
 
+const shown = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+const count = (value) => (Number.isFinite(value) && value > 0 ? value : 0);
+
+function printOpenFiles(res) {
+  const open = res.openFiles;
+  if (!open || !Array.isArray(open.files)) {
+    const found = { critical: count(res.artifacts?.critical), high: count(res.artifacts?.high) };
+    if (found.critical + found.high > 0) console.log(yellow('  ⚠ ') + `Skills, rules or hooks on this machine have problems. ${dim('The dashboard names each file.')}`);
+    return { ...found, unread: open === null };
+  }
+  for (const f of open.files) {
+    const worst = f.findings?.[0]?.severity;
+    console.log(`  ${SEV_COLOR[String(worst)]('●')} ${bold(shown(f.name))} ${dim([f.kind, f.at].map(shown).filter(Boolean).join(' · '))}`);
+    for (const x of f.findings ?? []) console.log(`      ${SEV_COLOR[String(x.severity)](String(x.severity).padEnd(8))} ${shown(x.title)}`);
+  }
+  if (count(open.more)) console.log(dim(`  …and ${open.more} more file${open.more === 1 ? '' : 's'} with open findings`));
+  return { critical: count(open.critical), high: count(open.high) };
+}
+
 const withUse = (found, opts) => ({ ...found, ...attachUse(found, opts) });
 
 function discoverAllUsers(flags) {
@@ -174,11 +193,14 @@ async function sendReport(cfg, assets, flags, extra = {}) {
     }
     const crit = res.critical ?? 0;
     const high = res.high ?? 0;
+    const inFiles = printOpenFiles(res);
+    const worst = crit + inFiles.critical;
+    const serious = high + inFiles.high;
     console.log(
       '\n  ' +
-        (crit + high > 0
-          ? `${red(crit + ' critical')} · ${yellow(high + ' high')} ${dim('- view & remediate at the NoFly dashboard')}`
-          : green('No high-severity findings. ') + dim('Nice and clean.')),
+        (worst + serious > 0
+          ? `${red(worst + ' critical')} · ${yellow(serious + ' high')} ${dim('- view & remediate at the NoFly dashboard')}`
+          : green('No high-severity findings. ') + dim(inFiles.unread ? 'The files of your agents could not be checked this time.' : 'Nice and clean.')),
     );
     console.log(dim(`  Endpoint: ${res.endpointId}\n`));
     if (crit > 0) process.exitCode = 1;

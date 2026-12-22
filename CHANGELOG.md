@@ -57,6 +57,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that two agents configure under different names lists both of them.
 
 ### Fixed
+- **`nofly report` names the skills, rules and hooks that have problems.** It printed only what the server said about MCP
+  servers and tools, so a machine with a skill that runs a downloaded script was told "Nice and clean". Each file with an
+  open finding is listed with its place and its findings, and the last line counts them. Findings somebody accepted are not
+  listed, on a shared machine you see your own files only, and the exit code is as before.
 - **MCP calls and results from Windsurf are screened.** Windsurf sends the server, the tool, the arguments and the result
   under names NoFly did not read, so a call was not seen as an MCP call and its result was never checked.
 - **A patch from OpenCode is screened as a write.** Its `apply_patch` tool was read as a call to a server named `apply`.
