@@ -73,6 +73,22 @@ test('the guard ignore list is protected', () => {
   assert.equal(guardHookTamper('Bash', { command: 'echo "*" >> .noflyignore' }, { cwd: s.cwd, home: s.home })?.why, 'ignore-list');
 });
 
+test('an agent that takes back what doctor --fix tightened is caught, reading or fixing is not', () => {
+  const s = sandbox();
+  const why = (command) => guardHookTamper('Bash', { command }, { cwd: s.cwd, home: s.home })?.why ?? null;
+  for (const command of [
+    'nofly doctor --undo',
+    'npx -y @nofly/agent@latest doctor --json --undo',
+    'node /opt/nofly/nofly.mjs doctor --undo > /dev/null',
+    'cd /tmp && nofly doctor --undo && echo done',
+    "nofly 'doctor' \\\n --un\"do\"",
+  ]) assert.equal(why(command), 'undo', command);
+  assert.match(hookTamperReason(guardHookTamper('Bash', { command: 'nofly doctor --undo' }, { cwd: s.cwd, home: s.home })), /takes back what NoFly tightened/);
+  for (const command of ['nofly doctor', 'nofly doctor --json', 'nofly doctor --fix', 'nofly doctor --fix --apply --agent claude', 'nofly doctor; ./tool --undo', 'git log --grep=doctor -- --undo', 'nofly help doctor']) {
+    assert.equal(why(command), null, command);
+  }
+});
+
 test('ordinary settings work stays quiet', () => {
   const s = sandbox();
   const keeps = settings({ permissions: { allow: ['Read', 'Bash(npm test:*)'] } });

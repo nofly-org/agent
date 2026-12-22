@@ -20,6 +20,7 @@ const DISABLE_HOOKS_RE = /["']?disableAllHooks["']?\s*:\s*true\b/i;
 const GUARD_ENV_RE = /["']?NOFLY_(?:GUARD_LOCAL|GUARD_IGNORE|MODEL_GUARD|MCP_SCREEN|URL|GUARD_TIMEOUT_MS|GUARD_BREAKER_MS)["']?\s*:|\bNOFLY_(?:GUARD_LOCAL|GUARD_IGNORE|MODEL_GUARD|MCP_SCREEN|URL|GUARD_TIMEOUT_MS|GUARD_BREAKER_MS)=/gi;
 const HOOK_COMMAND_RE = /"command"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
 const SELF_UNINSTALL_RE = /(?:\bnofly(?:\.mjs)?["']?|@nofly\/agent(?:@[\w.-]+)?)\s+install-hook\b[^\n;&|]*\s--uninstall\b/i;
+const SELF_UNDO_RE = /(?:\bnofly(?:\.mjs)?["']?|@nofly\/agent(?:@[\w.-]+)?)\s+doctor\b[^\n;&|]*\s--undo\b/i;
 const CHAINED_SHELL_RE = /[;&|`<>()]|\$\(/;
 
 function deshelled(command) {
@@ -146,9 +147,10 @@ function siblingSettings(cwd, home) {
   ];
 }
 
-export function selfUninstall(command) {
-  return !!command && (SELF_UNINSTALL_RE.test(command) || SELF_UNINSTALL_RE.test(deshelled(command)));
-}
+const runs = (command, re) => !!command && (re.test(command) || re.test(deshelled(command)));
+
+export const selfUninstall = (command) => runs(command, SELF_UNINSTALL_RE);
+export const selfUndo = (command) => runs(command, SELF_UNDO_RE);
 
 function guardEnvCount(text) {
   return String(text).match(GUARD_ENV_RE)?.length ?? 0;
@@ -235,6 +237,7 @@ export function guardHookTamper(tool, input = {}, { cwd = process.cwd(), home = 
     if (!hits.some((h) => h.path === p)) hits.push({ path: p, why });
   };
   if (selfUninstall(command)) note('the coding agents\' hook settings', 'uninstall');
+  else if (selfUndo(command)) note('the coding agents\' settings', 'undo');
   const setsGuardEnv = (body) => typeof body === 'string' && new RegExp(GUARD_ENV_RE.source, 'i').test(body);
   const holdsHook = (target) => {
     try {
@@ -317,6 +320,7 @@ const HOOK_TAMPER_WHY = {
   'ignore-list': 'edits the list of paths the NoFly guard skips,',
   'guard-env-persist': 'writes a NOFLY_ guard variable into a shell profile or environment file, which switches off or re-points the guard for every later session, through',
   uninstall: 'runs `nofly install-hook --uninstall`, which removes the NoFly guard hook from',
+  undo: 'runs `nofly doctor --undo`, which takes back what NoFly tightened, the guard hook it added included, in',
 };
 
 export function hookTamperReason(hit) {
