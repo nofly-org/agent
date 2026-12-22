@@ -53,6 +53,7 @@ function undoOne({ folder, record }, home) {
     const shared = !found.reason && !found.settled && (entry.hooks ?? []).some((agent) => held.has(agent)) ? { reason: 'held' } : null;
     const blocked = found.reason ? found : shared ?? (found.settled ? null : putBack(folder, entry, rootOf(entry)));
     if (blocked) {
+      for (const agent of entry.hooks ?? []) held.add(agent);
       const { reason, ...details } = blocked;
       refused.push({ file, scope, agents, reason, why: reasonFor(reason, details), copy: entry.copy && path.join(folder, entry.copy) });
       fresh ||= !entry.refused;

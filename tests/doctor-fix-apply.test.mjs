@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { applyFix } from '../src/agents/settings-fix/apply.mjs';
+import { digest, keptCopy } from '../src/agents/settings-fix/backups.mjs';
 import { undoLastFix } from '../src/agents/settings-fix/undo.mjs';
 import { ownsHome } from '../src/core/user-homes.mjs';
 import { planFor, settingsHome, tree } from './helpers/settings-home.mjs';
@@ -17,6 +18,16 @@ const names = (box, files) => files.map(({ file }) => path.relative(box.home, fi
 const reasons = (box, files) => files.map(({ file, reason }) => [path.relative(box.home, file).split(path.sep).join('/'), reason]);
 const content = (box) => Object.fromEntries(Object.entries(tree(box.home)).filter(([name]) => !name.startsWith('.nofly')).map(([name, { mode, holds }]) => [name, { mode, holds }]));
 const fix = (box, vendors, options) => applyFix(planFor(box, vendors, options));
+const NOT_TEXT = Buffer.from([0x7b, 0xff, 0x7d]);
+const noModes = WINDOWS ? 'scripts have no execute bit on Windows' : false;
+
+function failWrites(t, refuse) {
+  const rename = fs.renameSync;
+  return t.mock.method(fs, 'renameSync', (from, to) => {
+    if (refuse(to)) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+    return rename(from, to);
+  });
+}
 
 test('an apply writes exactly the planned text, keeps the file mode and keeps the old file for its owner only', (t) => {
   const key = 'ghp_Zx8vQ2mN5kLr7TyWb3HcJd9FgS4pXuAe6RnV';
@@ -80,6 +91,31 @@ test('a file that changed after the plan is left alone, the others are changed',
   assert.match(refused[0].why, /It changed while NoFly was working, so NoFly left it alone/);
 });
 
+test('a file that changes while the others are being written is left alone', (t) => {
+  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']), [LOCAL]: claude(['Write']) });
+  const plan = planFor(box, 'claude-code');
+  failWrites(t, (to) => {
+    if (to === box.at(CLAUDE)) box.put(LOCAL, claude(['Write', 'Read']));
+    return false;
+  });
+  const { files, refused } = applyFix(plan);
+  assert.deepEqual([names(box, files), reasons(box, refused)], [[CLAUDE], [[LOCAL, 'changed']]]);
+  assert.deepEqual(JSON.parse(box.read(LOCAL)), claude(['Write', 'Read']));
+});
+
+test('a file that can no longer be read as text is left alone, by an apply and by an undo', (t) => {
+  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']) });
+  const plan = planFor(box, 'claude-code');
+  const before = box.read(CLAUDE);
+  fs.writeFileSync(box.at(CLAUDE), NOT_TEXT);
+  assert.deepEqual(reasons(box, applyFix(plan).refused), [[CLAUDE, 'unread']]);
+  box.put(CLAUDE, before);
+  assert.deepEqual(applyFix(plan).refused, []);
+  fs.writeFileSync(box.at(CLAUDE), NOT_TEXT);
+  assert.deepEqual(reasons(box, undoLastFix(box.home).refused), [[CLAUDE, 'unread']]);
+  assert.deepEqual(fs.readFileSync(box.at(CLAUDE)), NOT_TEXT);
+});
+
 test('a file that appeared, or is gone, after the plan is left alone', (t) => {
   const box = settingsHome(t, { [LOCAL]: claude(['Write']) });
   const plan = planFor(box, 'claude-code', { hook: true });
@@ -128,14 +164,32 @@ test('one blocked file of a hook leaves out the whole hook, and nothing of anoth
   assert.equal(fs.existsSync(box.at('.augment/settings.json')), false);
 });
 
+test('only the old text of files that were changed is kept', (t) => {
+  const box = settingsHome(t, { '.augment/settings.json': { theme: 'dark' }, [CLAUDE]: claude(['Bash(*)']) });
+  const plan = planFor(box, ['augment', 'claude-code'], { hook: true });
+  const script = plan.files.find(({ mode }) => mode)?.file ?? plan.files.find(({ agents, parts }) => agents.includes('augment') && parts.length).file;
+  fs.mkdirSync(path.dirname(script), { recursive: true });
+  fs.writeFileSync(script, 'mine');
+  const { files, backup } = applyFix(plan);
+  assert.deepEqual(names(box, files), [CLAUDE]);
+  assert.deepEqual(fs.readdirSync(backup).sort(), ['1.before', 'record.json']);
+  assert.deepEqual(JSON.parse(box.read('.augment/settings.json')), { theme: 'dark' });
+});
+
+test('when no file could be written, no backup is left', (t) => {
+  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']) });
+  const before = content(box);
+  failWrites(t, (to) => to === box.at(CLAUDE));
+  const { files, refused, backup } = fix(box, 'claude-code');
+  assert.deepEqual([files, reasons(box, refused), backup], [[], [[CLAUDE, 'failed']], null]);
+  assert.equal(fs.existsSync(box.at('.nofly/doctor')), false);
+  assert.deepEqual(content(box), before);
+});
+
 test('a write that fails is said, and the files written before it are kept and can be put back', (t) => {
   const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']), [LOCAL]: claude(['Write']) });
   const before = content(box);
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (from, to) => {
-    if (to === box.at(LOCAL)) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
-    return rename(from, to);
-  });
+  failWrites(t, (to) => to === box.at(LOCAL));
   const { files, refused } = fix(box, 'claude-code');
   assert.deepEqual([names(box, files), reasons(box, refused)], [[CLAUDE], [[LOCAL, 'failed']]]);
   assert.match(refused[0].why, /NoFly could not write it \(ENOSPC\)\./);
@@ -167,12 +221,8 @@ test('a copy that fails half way leaves no copy behind and changes nothing', (t)
 test('trouble with the record after the files were written neither fails the fix nor hides it', (t) => {
   const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']), [LOCAL]: claude(['Write']) });
   const before = content(box);
-  const rename = fs.renameSync;
   let records = 0;
-  t.mock.method(fs, 'renameSync', (from, to) => {
-    if (to.endsWith('record.json') && ++records > 1) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
-    return rename(from, to);
-  });
+  failWrites(t, (to) => to.endsWith('record.json') && ++records > 1);
   const { files, refused, backup } = fix(box, 'claude-code');
   assert.deepEqual([names(box, files), refused, fs.existsSync(backup), records], [[CLAUDE, LOCAL], [], true, 2]);
   box.put(CLAUDE, claude(['Read']));
@@ -181,16 +231,53 @@ test('trouble with the record after the files were written neither fails the fix
   assert.deepEqual(content(box)[path.normalize(LOCAL)], before[path.normalize(LOCAL)]);
 });
 
-test('a script that cannot be made executable is taken back, and the hook is not half installed', { skip: WINDOWS ? 'scripts have no execute bit on Windows' : false }, (t) => {
-  const box = settingsHome(t);
+const OLD_CLINE = { '.cline/hooks.json': { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: 'npx -y @nofly/agent tool-guard --agent cline' }] }] } } };
+
+test('a script that cannot be made executable is taken back, and the hook is not half installed', { skip: noModes }, (t) => {
   const chmod = fs.chmodSync;
   t.mock.method(fs, 'chmodSync', (file, mode) => {
     if (mode === 0o755) throw Object.assign(new Error('operation not supported'), { code: 'ENOTSUP' });
     return chmod(file, mode);
   });
-  const { files, refused } = fix(box, 'cline', { hook: true });
-  assert.deepEqual([files, [...new Set(refused.map(({ reason }) => reason))].sort()], [[], ['failed', 'group']]);
-  assert.deepEqual(Object.values(content(box)).filter(({ holds }) => holds !== 'folder'), []);
+  for (const [vendor, files] of [['cline', OLD_CLINE], ['augment', { '.augment/settings.json': { theme: 'dark' } }]]) {
+    const box = settingsHome(t, files);
+    const held = () => Object.entries(content(box)).filter(([, { holds }]) => holds !== 'folder');
+    const before = held();
+    const { files: written, refused } = fix(box, vendor, { hook: true });
+    assert.deepEqual([written, [...new Set(refused.map(({ reason }) => reason))].sort()], [[], ['failed', 'group']], vendor);
+    assert.deepEqual(held(), before, vendor);
+  }
+});
+
+test('what was changed is reported in the order of the plan', (t) => {
+  const box = settingsHome(t, OLD_CLINE);
+  const plan = planFor(box, ['cline', 'augment', 'claude-code'], { hook: true });
+  assert.deepEqual(names(box, applyFix(plan).files), names(box, plan.files));
+});
+
+test('an old hook file that was removed comes back with its mode', { skip: noModes }, (t) => {
+  const box = settingsHome(t, OLD_CLINE);
+  fs.chmodSync(box.at('.cline/hooks.json'), 0o640);
+  const before = content(box);
+  fix(box, 'cline', { hook: true });
+  assert.equal(fs.existsSync(box.at('.cline/hooks.json')), false);
+  undoLastFix(box.home);
+  assert.deepEqual(content(box), before);
+});
+
+test('an undo that cannot write the settings file keeps the script they name', (t) => {
+  const box = settingsHome(t, { '.augment/settings.json': { theme: 'dark' } });
+  const before = content(box);
+  const mine = names(box, fix(box, 'augment', { hook: true }).files);
+  assert.ok(mine.length > 1, 'this hook is made of several files');
+  const applied = content(box);
+  const failing = failWrites(t, (to) => to === box.at('.augment/settings.json'));
+  const { files, refused } = undoLastFix(box.home);
+  assert.deepEqual([files, reasons(box, refused).sort()], [[], mine.map((name) => [name, name.endsWith('settings.json') ? 'failed' : 'held']).sort()]);
+  assert.deepEqual(content(box), applied);
+  failing.mock.restore();
+  assert.deepEqual(undoLastFix(box.home).refused, []);
+  assert.deepEqual(content(box), before);
 });
 
 test('undo leaves alone a file that was edited since, says where the old one is, and puts back the rest', (t) => {
@@ -269,9 +356,27 @@ test('undo trusts neither a changed copy nor a record it cannot read', (t) => {
   const applied = box.read(CLAUDE);
   fs.writeFileSync(path.join(backup, '1.before'), '{"permissions":{"allow":["Bash(*)","Write"]}}');
   assert.deepEqual(reasons(box, undoLastFix(box.home).refused), [[CLAUDE, 'copy']]);
-  fs.writeFileSync(path.join(backup, 'record.json'), '{ not json');
-  assert.deepEqual(undoLastFix(box.home).refused.map(({ reason }) => reason), ['record']);
+  const record = JSON.parse(fs.readFileSync(path.join(backup, 'record.json'), 'utf8'));
+  for (const text of ['{ not json', JSON.stringify({ ...record, format: 2 }), JSON.stringify({ ...record, files: [{}] }), 'null']) {
+    fs.writeFileSync(path.join(backup, 'record.json'), text);
+    assert.deepEqual(undoLastFix(box.home).refused.map(({ reason }) => reason), ['record'], text);
+  }
   assert.equal(box.read(CLAUDE), applied);
+});
+
+test('a copy is read only from the folder of its own fix', (t) => {
+  const box = settingsHome(t, { 'fix/1.before': 'old', 'elsewhere.txt': 'other' });
+  assert.equal(keptCopy(box.at('fix'), { copy: '1.before', before: digest('old') }), 'old');
+  assert.equal(keptCopy(box.at('fix'), { copy: '../elsewhere.txt', before: digest('other') }), null);
+  assert.equal(keptCopy(box.at('fix'), { copy: null, before: digest('old') }), null);
+});
+
+test('a new fix comes after every kept one, in a folder only its owner can open', (t) => {
+  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']), '.nofly/doctor/000001/x': '', '.nofly/doctor/000004/x': '', '.nofly/doctor/notes/x': '' });
+  if (!WINDOWS) fs.chmodSync(box.at('.nofly/doctor'), 0o755);
+  const { backup } = fix(box, 'claude-code');
+  assert.equal(path.basename(backup), '000005');
+  if (!WINDOWS) assert.equal(modeOf(box.at('.nofly/doctor')), 0o700);
 });
 
 test('undo does not write through a link that now leads outside the home folder', { skip: noLinks }, (t) => {
