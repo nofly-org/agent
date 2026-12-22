@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fixCounts } from '../src/agents/settings-fix/plan.mjs';
+import { writeObstacle } from '../src/agents/settings-fix/settings-docs.mjs';
+import { shortPath } from '../src/agents/settings-fix/wording.mjs';
 import { CURSOR_APP_USER_KEY, loadSqlite, stateDbAvailable } from '../src/inventory/vscode-state.mjs';
 import { changeLines, planFor, settingsHome, tree } from './helpers/settings-home.mjs';
 
@@ -118,6 +120,29 @@ const CHANGED = [
     after: { [CLAUDE]: json(claude(['Bash(kubectl get:*)', 'Edit(src/**)'], { ask: ['Bash(terraform:*)'] })) },
   },
   {
+    name: 'Claude Code: a rule on the ask list of the other file is only taken off the allow list',
+    vendor: 'claude-code',
+    files: { [CLAUDE]: claude(['Bash(*)']), [LOCAL]: claude(['Read'], { ask: ['Bash(*)'] }) },
+    changes: ['- permissions.allow "Bash(*)"'],
+    after: { [CLAUDE]: json(claude([])) },
+    why: 'It is on the permissions.ask list already, so a person is asked first.',
+  },
+  {
+    name: 'Claude Code: entries that are not rules stay where they are',
+    vendor: 'claude-code',
+    files: { [CLAUDE]: claude([5, null, { a: 1 }, 'Bash(*)', '']) },
+    changes: ['- permissions.allow "Bash(*)" + permissions.ask "Bash(*)"'],
+    after: { [CLAUDE]: json(claude([5, null, { a: 1 }, ''], { ask: ['Bash(*)'] })) },
+  },
+  {
+    name: 'Claude Code: an ask setting that is no list gets nothing added',
+    vendor: 'claude-code',
+    files: { [CLAUDE]: claude(['Bash(*)'], { ask: 'WebFetch' }) },
+    changes: ['- permissions.allow "Bash(*)"'],
+    after: { [CLAUDE]: json(claude([], { ask: 'WebFetch' })) },
+    why: 'Off the list, the agent asks by default.',
+  },
+  {
     name: 'Claude Code: a rule for every tool goes, and is not asked about',
     vendor: 'claude-code',
     files: { [CLAUDE]: claude(['*', 'Read']) },
@@ -140,9 +165,16 @@ const CHANGED = [
       '.claude.json': { numStartups: 3, mcpServers: { a: { command: 'x', trust: true, alwaysAllow: ['read', '*'] }, b: { command: 'y', disabled: true, trust: true } }, projects: { '/x': { allowedTools: ['Bash'] } } },
     },
     changes: ['- enableAllProjectMcpServers true + enableAllProjectMcpServers false', '- mcpServers.a.trust true + mcpServers.a.trust false', '- mcpServers.a.alwaysAllow "*"'],
+    why: 'It lets every tool of this MCP server run without asking. Off the list, the agent asks by default.',
     after: {
       '.claude.json': json({ numStartups: 3, mcpServers: { a: { command: 'x', trust: false, alwaysAllow: ['read'] }, b: { command: 'y', disabled: true, trust: true } }, projects: { '/x': { allowedTools: ['Bash'] } } }),
     },
+  },
+  {
+    name: 'Claude Code: a server that is switched on, and one that approves everything',
+    vendor: 'claude-code',
+    files: { '.claude.json': { mcpServers: { a: { command: 'x', enabled: true, trusted: true }, b: { command: 'y', active: true, autoApprove: true }, c: { command: 'z', trust: 'no', autoApprove: ['read'] } } } },
+    changes: ['- mcpServers.a.trusted true + mcpServers.a.trusted false', '- mcpServers.b.autoApprove true + mcpServers.b.autoApprove false'],
   },
   {
     name: 'Codex: TOML comments and quotes stay',
@@ -185,13 +217,36 @@ const CHANGED = [
     },
     changes: ['- rule {"toolName":"run_shell_command","decision":"allow","priority":100}'],
     after: { '.gemini/policies/mine.toml': lines('# shell', '', '# git', '[[rule]]', 'toolName = "run_shell_command"', 'commandPrefix = "git"', 'decision = "allow"', 'priority = 200') },
-    why: 'It is taken out, not set to "ask_user", because the rule for git would then ask as well.',
+    why: 'It is taken out, not set to "ask_user", because the rule for git could then ask as well.',
+  },
+  {
+    name: 'Gemini CLI: a rule for every tool goes as well when a rule for one server stays',
+    vendor: 'gemini',
+    files: { '.gemini/policies/mine.toml': lines('[[rule]]', 'toolName = "*"', 'decision = "allow"', '', '[[rule]]', 'mcpName = "github"', 'toolName = "list_issues"', 'decision = "allow"') },
+    changes: ['- rule {"toolName":"*","decision":"allow"}'],
+    after: { '.gemini/policies/mine.toml': lines('[[rule]]', 'mcpName = "github"', 'toolName = "list_issues"', 'decision = "allow"') },
+    why: 'because the rule for list_issues could then ask as well.',
+  },
+  {
+    name: 'Gemini CLI: an allowed command goes, because the list that asks takes only names',
+    vendor: 'gemini',
+    files: { '.gemini/settings.json': { tools: { allowed: ['run_shell_command(docker)', 'run_shell_command(git status)'] } } },
+    changes: ['- tools.allowed "run_shell_command(docker)"'],
+    after: { '.gemini/settings.json': json({ tools: { allowed: ['run_shell_command(git status)'] } }) },
+    why: 'It lets every docker command run without asking. Off the list, the agent asks by default.',
   },
   {
     name: 'Qwen Code: the mode, the switch and the rule',
     vendor: 'qwen-code',
     files: { '.qwen/settings.json': { tools: { approvalMode: 'yolo', autoAccept: true }, permissions: { allow: ['Bash(*)', 'Read'] } } },
     changes: ['- tools.approvalMode "yolo" + tools.approvalMode "default"', '- tools.autoAccept true + tools.autoAccept false', '- permissions.allow "Bash(*)" + permissions.ask "Bash(*)"'],
+  },
+  {
+    name: 'Qwen Code: the shell under its own name counts as the same tool',
+    vendor: 'qwen-code',
+    files: { '.qwen/settings.json': { permissions: { allow: ['Bash(*)', 'Read'], ask: ['run_shell_command'] } } },
+    changes: ['- permissions.allow "Bash(*)"'],
+    why: 'It is on the permissions.ask list already, so a person is asked first.',
   },
   {
     name: 'Kimi Code: the mode, the switched off check and a rule',
@@ -203,6 +258,33 @@ const CHANGED = [
       '- permission.rules[0].decision "allow" + permission.rules[0].decision "ask"',
     ],
     after: { '.kimi-code/config.toml': lines('default_permission_mode = "manual" # fast', '', '[permission]', 'dangerous_command_guard = true', '', '[[permission.rules]]', 'decision = "ask"', 'pattern = "Bash"') },
+  },
+  {
+    name: 'Kimi Code: a rule is taken out when asking would also hold a narrower rule',
+    vendor: 'kimi',
+    files: { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "allow"', 'pattern = "Bash"', '', '[[permission.rules]]', 'decision = "deny"', 'pattern = "Bash(rm*)"', '', '[[permission.rules]]', 'decision = "allow"', 'pattern = "Bash(git *)"') },
+    changes: ['- permission.rules {"decision":"allow","pattern":"Bash"}'],
+    after: { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "deny"', 'pattern = "Bash(rm*)"', '', '[[permission.rules]]', 'decision = "allow"', 'pattern = "Bash(git *)"') },
+    why: 'It is taken out, not set to "ask", because the rule for Bash(git *) could then ask as well.',
+  },
+  {
+    name: 'Kimi Code: a rule for every tool is taken out when a rule for one tool stays',
+    vendor: 'kimi',
+    files: { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "allow"', 'pattern = "*"', '', '[[permission.rules]]', 'decision = "allow"', 'pattern = "Read"') },
+    changes: ['- permission.rules {"decision":"allow","pattern":"*"}'],
+    why: 'It lets every tool run without asking. It is taken out, not set to "ask", because the rule for Read could then ask as well.',
+  },
+  {
+    name: 'Kimi Code: two risky rules both ask, neither counts as the narrower one',
+    vendor: 'kimi',
+    files: { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "allow"', 'pattern = "*"', '', '[[permission.rules]]', 'decision = "allow"', 'pattern = "Bash"', '', '[[permission.rules]]', 'decision = "deny"', 'pattern = "Read"') },
+    changes: ['- permission.rules[0].decision "allow" + permission.rules[0].decision "ask"', '- permission.rules[1].decision "allow" + permission.rules[1].decision "ask"'],
+  },
+  {
+    name: 'Kimi Code: the check that was switched off with a word',
+    vendor: 'kimi',
+    files: { '.kimi-code/config.toml': lines('[permission]', 'dangerous_command_guard = "false"') },
+    changes: ['- permission.dangerous_command_guard "false" + permission.dangerous_command_guard true'],
   },
   {
     name: 'Kimi Code: the mode that never asks, though its name says auto',
@@ -244,6 +326,21 @@ const CHANGED = [
     after: {
       'Code:settings.json': lines('{', '  "editor.fontSize": 12, // big', '  "chat.tools.global.autoApprove": false,', '  "chat.permissions.default": "default",', '  "chat.tools.terminal.autoApprove": { "git status": true, "rm": false },', '  "chat.tools.edits.autoApprove": { "**/.env": false },', '}'),
     },
+  },
+  {
+    name: 'VS Code: a shell approved in the long form, and the files the editor lists itself',
+    vendor: 'copilot',
+    files: { 'Code:settings.json': { 'chat.tools.terminal.autoApprove': { bash: { approve: true, matchCommandLine: true }, zsh: { approve: false }, 'git status': { approve: true } }, 'chat.tools.edits.autoApprove': { '**/*': true } } },
+    changes: ['- chat.tools.terminal.autoApprove.bash {"approve":true,"matchCommandLine":true}', '- chat.tools.edits.autoApprove["**/*"] true'],
+    after: { 'Code:settings.json': json({ 'chat.tools.terminal.autoApprove': { zsh: { approve: false }, 'git status': { approve: true } }, 'chat.tools.edits.autoApprove': {} }) },
+    why: 'It lets any file be changed without asking. Off the list, the editor falls back to its own list of files.',
+  },
+  {
+    name: 'VS Code: a shell that goes off the terminal list asks',
+    vendor: 'copilot',
+    files: { 'Code:settings.json': { 'chat.tools.terminal.autoApprove': { bash: true, 'git status': true } } },
+    changes: ['- chat.tools.terminal.autoApprove.bash true'],
+    why: 'It lets any shell command run without asking. Off the list, the agent asks by default.',
   },
   {
     name: 'Zed: the defaults and the patterns',
@@ -293,6 +390,21 @@ const CHANGED = [
     after: { '.kiro/settings/permissions.yaml': lines('rules:', '  - capability: shell', '    match: ["*"]', '    effect: ask # all') },
   },
   {
+    name: 'Kiro: a rule is taken out when asking would also hold a narrower rule',
+    vendor: 'kiro',
+    files: { '.kiro/settings/permissions.yaml': lines('rules:', '  - capability: shell', '    match: ["*"]', '    effect: allow', '  - capability: [5, shell]', '    match: ["npm test", "npm run lint"]', '    effect: allow') },
+    changes: ['- rules {"capability":"shell","match":["*"],"effect":"allow"}'],
+    after: { '.kiro/settings/permissions.yaml': lines('rules:', '  - capability: [5, shell]', '    match: ["npm test", "npm run lint"]', '    effect: allow') },
+    why: 'because the rule for npm test, npm run lint could then ask as well.',
+  },
+  {
+    name: 'Kiro: a rule for every tool is taken out when a rule for one tool stays',
+    vendor: 'kiro',
+    files: { '.kiro/settings/permissions.yaml': lines('rules:', '  - capability: "*"', '    match: ["*"]', '    effect: allow', '  - capability: fs_read', '    match: ["*"]', '    effect: allow') },
+    changes: ['- rules {"capability":"*","match":["*"],"effect":"allow"}'],
+    why: 'because the rule for fs_read could then ask as well.',
+  },
+  {
     name: 'Cline: the switches in its own settings file',
     vendor: 'cline',
     files: { '.cline/data/globalState.json': { yoloModeToggled: true, autoApprovalSettings: { enabled: true, actions: { readFiles: true, executeAllCommands: true } }, taskHistory: [{ yolo: true }] } },
@@ -319,10 +431,16 @@ const CHANGED = [
     after: { 'Windsurf:settings.json': json({ 'editor.tabSize': 2, 'windsurf.cascadeCommandsAllowList': ['git status'] }) },
   },
   {
-    name: 'Amp: the switch',
+    name: 'Amp: the switch, the command list and the rules, a narrower rule stays allowed',
     vendor: 'amp',
-    files: { '.config/amp/settings.json': { 'amp.dangerouslyAllowAll': true } },
-    changes: ['- amp.dangerouslyAllowAll true + amp.dangerouslyAllowAll false'],
+    files: { '.config/amp/settings.json': { 'amp.dangerouslyAllowAll': true, 'amp.commands.allowlist': ['*', 'ls'], 'amp.permissions': [{ tool: 'Bash', matches: { cmd: 'git *' }, action: 'allow' }, { tool: 'Bash', matches: { cmd: '*' }, action: 'allow' }, { tool: '*', action: 'allow' }] } },
+    changes: [
+      '- amp.dangerouslyAllowAll true + amp.dangerouslyAllowAll false',
+      '- amp.permissions[1].action "allow" + amp.permissions[1].action "ask"',
+      '- amp.permissions[2].action "allow" + amp.permissions[2].action "ask"',
+      '- amp.commands.allowlist "*"',
+    ],
+    after: { '.config/amp/settings.json': json({ 'amp.dangerouslyAllowAll': false, 'amp.commands.allowlist': ['ls'], 'amp.permissions': [{ tool: 'Bash', matches: { cmd: 'git *' }, action: 'allow' }, { tool: 'Bash', matches: { cmd: '*' }, action: 'ask' }, { tool: '*', action: 'ask' }] }) },
   },
   {
     name: 'Aider: the switch in a YAML file',
@@ -334,8 +452,29 @@ const CHANGED = [
   {
     name: 'a switch written as a word is turned off as well',
     vendor: 'claude-code',
-    files: { [CLAUDE]: { bypassPermissions: 'yes' } },
-    changes: ['- bypassPermissions "yes" + bypassPermissions false'],
+    files: { [CLAUDE]: { bypassPermissions: 'yes' }, [LOCAL]: { yolo: 'true' } },
+    changes: ['- bypassPermissions "yes" + bypassPermissions false', '- yolo "true" + yolo false'],
+  },
+  {
+    name: 'a switch that is a list loses the entry for everything',
+    vendor: 'factory',
+    files: { '.factory/settings.json': { autoApproveTools: [5, '*', 'read'] } },
+    changes: ['- autoApproveTools "*"'],
+    after: { '.factory/settings.json': json({ autoApproveTools: [5, 'read'] }) },
+  },
+  {
+    name: 'every call of a cloud tool, named as such',
+    vendor: 'kiro',
+    files: { '.kiro/agents/ops.json': { name: 'ops', allowedTools: ['fs_read', 'use_aws'] } },
+    changes: ['- allowedTools "use_aws"'],
+    why: 'It lets every call of a cloud or cluster tool run without asking. Off the list, the agent asks by default.',
+  },
+  {
+    name: 'a rule for one command line tool, named by its prefix',
+    vendor: 'gemini',
+    files: { '.gemini/policies/mine.toml': lines('[[rule]]', 'toolName = "run_shell_command"', 'commandPrefix = "docker"', 'decision = "allow"') },
+    changes: ['- rule[0].decision "allow" + rule[0].decision "ask_user"'],
+    why: 'It lets every docker command run without asking. With "ask_user", a person is asked first.',
   },
 ];
 
@@ -372,12 +511,20 @@ const LEFT_ALONE = [
   ['an agent with no settings file', 'claude-code', {}],
   ['an empty settings file', 'claude-code', { [CLAUDE]: '' }],
   ['a TOML file that holds only comments', 'codex', { '.codex/config.toml': lines('# approval_policy = "never"') }],
+  ['a YAML file that holds only comments', 'goose', { 'goose:config.yaml': lines('---', '# GOOSE_MODE: auto', '', '  # mine') }],
+  ['an editor that has no database yet', ['cursor', 'cline'], {}],
+  ['a prompt that was skipped once', 'claude-code', { [CLAUDE]: { skipDangerousModePermissionPrompt: true } }],
+  ['rules of Kimi Code that ask or refuse, and one that names no tool', 'kimi', { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "deny"', 'pattern = "Bash"', '[[permission.rules]]', 'decision = "ask"', 'pattern = "Write"', '[[permission.rules]]', 'decision = "allow"') }],
+  ['servers that are switched off', 'claude-code', { '.claude.json': { mcpServers: { a: { enabled: false, trust: true }, b: { active: false, autoApprove: true }, c: { disabled: true, alwaysAllow: ['*'] }, d: 'none', e: null } } }],
+  ['servers written as a list or a word', 'claude-code', { '.claude.json': { mcpServers: ['a', null, 5], servers: 'none' } }],
+  ['a narrow Amp rule', 'amp', { '.config/amp/settings.json': { 'amp.permissions': [{ tool: 'Bash', matches: { cmd: ['git status', 'npm test *'] }, action: 'allow' }, { tool: 'Bash', action: 'ask' }] } }],
+  ...[null, 'all', [], 5, { allow: null }, { allow: {} }, { allow: 5 }].map((permissions) => [`permissions written as ${JSON.stringify(permissions)}`, 'claude-code', { [CLAUDE]: { permissions } }]),
 ];
 
 for (const [name, vendor, files] of LEFT_ALONE) {
   test(`leaves alone ${name}`, (t) => {
     const plan = planFor(settingsHome(t, files), vendor);
-    assert.deepEqual({ files: plan.files, byHand: plan.byHand, unread: plan.unread }, { files: [], byHand: [], unread: [] });
+    assert.deepEqual({ files: plan.files, byHand: plan.byHand, unread: plan.unread, risky: plan.risky }, { files: [], byHand: [], unread: [], risky: [] });
   });
 }
 
@@ -385,12 +532,20 @@ const BY_HAND = [
   ['a mode Cursor documents no asking value for', 'cursor', { '.cursor/cli-config.json': { approvalMode: 'unrestricted' } }, 'unconfirmed', 'approvalMode "unrestricted"'],
   ['a Qoder mode', 'qoder', { '.qoder/settings.json': { permissions: { defaultMode: 'bypassPermissions' } } }, 'unconfirmed', 'permissions.defaultMode "bypassPermissions"'],
   ['a Windsurf mode', 'windsurf', { 'Windsurf:settings.json': { 'windsurf.autoExecutionPolicy': 'turbo' } }, 'unconfirmed', 'windsurf.autoExecutionPolicy "turbo"'],
-  ['an Amp rule', 'amp', { '.config/amp/settings.json': { 'amp.permissions': [{ tool: 'Bash', action: 'allow' }] } }, 'unconfirmed', 'amp.permissions[0] {"tool":"Bash","action":"allow"}'],
+  ['an Amp rule for several commands', 'amp', { '.config/amp/settings.json': { 'amp.permissions': [{ tool: 'Bash', matches: { cmd: ['git status', 'docker *'] }, action: 'allow' }] } }, 'mixed', 'amp.permissions[0] {"tool":"Bash","matches":{"cmd":["git status","docker *"]},"action":"allow"}'],
   ['a Codex sandbox that is switched off', 'codex', { '.codex/config.toml': lines('sandbox_mode = "danger-full-access"') }, 'sandbox', 'sandbox_mode "danger-full-access"'],
   ['a sandbox that may write everywhere', 'claude-code', { [CLAUDE]: { sandbox: { filesystem: { allowWrite: ['/'] } } } }, 'sandbox', 'sandbox.filesystem.allowWrite "/"'],
+  ['the roots a Codex sandbox may write', 'codex', { '.codex/config.toml': lines('sandbox_mode = "workspace-write"', '[sandbox_workspace_write]', 'writable_roots = ["/", "/srv/build"]') }, 'sandbox', 'sandbox_workspace_write.writable_roots "/"'],
+  ['a Codex permission profile that may write everywhere', 'codex', { '.codex/config.toml': lines('[permissions.all.filesystem]', '"/" = "write"') }, 'sandbox', 'permissions.all.filesystem["/"] "write"'],
+  ['the paths a Cursor sandbox may write', 'cursor', { '.cursor/sandbox.json': { additionalReadwritePaths: ['/', '/srv/build'] } }, 'sandbox', 'additionalReadwritePaths "/"'],
+  ['the paths a VS Code sandbox may write', 'copilot', { 'Code:settings.json': { 'chat.agent.sandbox.fileSystem': { allowWrite: ['/'] } } }, 'sandbox', 'chat.agent.sandbox.fileSystem.allowWrite "/"'],
+  ['a switch that is a number', 'claude-code', { [CLAUDE]: { yolo: 1 } }, 'layout', 'yolo 1'],
   ['hooks that are switched off', 'claude-code', { [CLAUDE]: { disableAllHooks: true } }, 'hooks', 'disableAllHooks true'],
   ['hooks that are switched off in Factory Droid', 'factory', { '.factory/settings.json': { hooksDisabled: true } }, 'hooks', 'hooksDisabled true'],
   ['a rule that also covers a narrower command', 'gemini', { '.gemini/policies/a.toml': lines('[[rule]]', 'toolName = "run_shell_command"', 'commandPrefix = ["git", "docker"]', 'decision = "allow"') }, 'mixed', 'rule[0] {"toolName":"run_shell_command","commandPrefix":["git","docker"],"decision":"allow"}'],
+  ['a rule whose first command is only risky and whose second is a whole tool', 'gemini', { '.gemini/policies/a.toml': lines('[[rule]]', 'toolName = "run_shell_command"', 'commandPrefix = ["python3", "docker"]', 'decision = "allow"') }, 'mixed', 'rule[0] {"toolName":"run_shell_command","commandPrefix":["python3","docker"],"decision":"allow"}'],
+  ['a rule for several Augment tools', 'augment', { '.augment/settings.json': { toolPermissions: [{ toolName: ['launch-process', 'view'], permission: { type: 'allow' } }] } }, 'mixed', 'toolPermissions[0] {"toolName":["launch-process","view"],"permission":{"type":"allow"}}'],
+  ['a rule that is the whole file, shown without the rest of the file', 'gemini', { '.gemini/policies/a.toml': lines('toolName = "run_shell_command"', 'commandPrefix = ["git", "docker"]', 'decision = "allow"', 'note = "mine"') }, 'mixed', 'decision "allow"'],
   ['an allow list that is not a list', 'claude-code', { [CLAUDE]: { permissions: { allow: 'Bash(*)' } } }, 'layout', 'permissions.allow "Bash(*)"'],
   ['a line of a crushrc script', 'crush', { '.config/crush/crushrc': 'permissions allow bash view\n' }, 'layout', 'permissions.allow "bash"'],
 ];
@@ -415,10 +570,63 @@ test('a file the organization manages is listed and never changed', (t) => {
   assert.match(plan.byHand[0].why, /Your organization manages this file/);
 });
 
+test('a managed file NoFly cannot read is said to be unread, and is not counted as work for this person', (t) => {
+  const MANAGED = 'managed:managed-settings.json';
+  for (const [content, why] of [
+    ['{ "permissions": ', /could not read this file as JSON, so it checked nothing in it\. Your organization manages it\.$/],
+    [Buffer.from([0x7b, 0xff, 0x7d]), /could not open this file \(it holds bytes that are not UTF-8 text\), so it checked nothing in it\.$/],
+  ]) {
+    const box = settingsHome(t, { [MANAGED]: '' });
+    fs.writeFileSync(box.at(MANAGED), content);
+    const plan = planFor(box, 'claude-code');
+    assert.deepEqual([plan.files, plan.byHand], [[], []]);
+    assert.deepEqual(plan.unread.map(({ file, scope }) => [file, scope]), [[box.at(MANAGED), 'managed']]);
+    assert.match(plan.unread[0].why, why);
+    assert.deepEqual(fixCounts(plan), { changes: 0, left: 0 });
+  }
+});
+
+test('a settings file with more in it than NoFly checks is changed where it can be, and said to be unfinished', (t) => {
+  let deep = { yolo: true };
+  for (let i = 0; i < 40; i++) deep = { nested: deep };
+  const plan = planFor(settingsHome(t, { [CLAUDE]: { ...claude(['Bash(*)']), deep } }), 'claude-code');
+  assert.deepEqual(changeLines(plan), ['- permissions.allow "Bash(*)" + permissions.ask "Bash(*)"']);
+  assert.deepEqual(plan.unread.map(({ why }) => why), ['It holds more settings than NoFly checks, so some in it were not checked.']);
+  assert.deepEqual(fixCounts(plan), { changes: 1, left: 0 });
+});
+
+test('a change that does not fit the way a file is written is left to a person, the other one is planned', (t) => {
+  const before = lines('word: &a allow', 'rules:', '  - capability: shell', '    match: ["*"]', '    effect: allow', '  - capability: fs_write', '    match: ["*"]', '    effect: *a');
+  const plan = planFor(settingsHome(t, { '.kiro/settings/permissions.yaml': before }), 'kiro');
+  assert.deepEqual(changeLines(plan), ['- rules[0].effect "allow" + rules[0].effect "ask"']);
+  assert.equal(plan.files[0].after, before.replace('effect: allow', 'effect: ask'));
+  assert.deepEqual(plan.byHand.map(({ reason, setting }) => [reason, setting]), [['layout', 'rules[1]']]);
+  assert.match(plan.byHand[0].why, /^It lets any file be changed without asking\. NoFly cannot edit this setting in place/);
+  assert.deepEqual(fixCounts(plan), { changes: 1, left: 1 });
+});
+
+test('settings of several agents in one editor file make one plan, each change under its own agent', (t) => {
+  const box = settingsHome(t, { 'Code:settings.json': { 'amp.dangerouslyAllowAll': true, 'chat.tools.global.autoApprove': true, 'chat.permissions.default': 'autopilot', 'amp.commands.allowlist': ['*'] } });
+  const plan = planFor(box, ['copilot', 'amp', 'windsurf']);
+  assert.deepEqual(plan.files.map(({ agents }) => agents), [['copilot-settings', 'amp-settings']]);
+  assert.deepEqual(plan.files[0].changes.map(({ agent, from }) => [agent, from.setting]), [
+    ['copilot-settings', 'chat.tools.global.autoApprove'], ['copilot-settings', 'chat.permissions.default'],
+    ['amp-settings', 'amp.dangerouslyAllowAll'], ['amp-settings', 'amp.commands.allowlist'],
+  ]);
+  assert.deepEqual(JSON.parse(plan.files[0].after), { 'amp.dangerouslyAllowAll': false, 'chat.tools.global.autoApprove': false, 'chat.permissions.default': 'default', 'amp.commands.allowlist': [] });
+  assert.deepEqual([fixCounts(plan, 'amp-settings'), fixCounts(plan, 'windsurf-settings'), fixCounts(plan)], [{ changes: 2, left: 0 }, { changes: 0, left: 0 }, { changes: 4, left: 0 }]);
+});
+
+test('what is left is counted for the agent it belongs to', (t) => {
+  const plan = planFor(settingsHome(t, { [CLAUDE]: { disableAllHooks: true }, [LOCAL]: '{ broken', '.codex/config.toml': 'sandbox_mode = "danger-full-access"\n' }), ['claude-code', 'codex']);
+  assert.deepEqual([fixCounts(plan, 'claude-code-settings'), fixCounts(plan, 'codex-settings')], [{ changes: 0, left: 2 }, { changes: 0, left: 1 }]);
+});
+
 test('a file NoFly cannot parse is listed, not read as clean', (t) => {
   for (const [name, vendor, file, text, reason] of [
     ['JSON', 'claude-code', CLAUDE, '{ "permissions": { "allow": ["Bash(*)" }', 'unparsed'],
     ['TOML', 'codex', '.codex/config.toml', 'approval_policy = "never"\nnot toml at all ===\n', 'partial'],
+    ['TOML', 'codex', '.codex/config.toml', 'approval_policy = "on-request"\nnot toml at all ===\n', 'partial'],
     ['YAML', 'continue', '.continue/permissions.yaml', 'allow: [Bash\n  - x: {', 'unparsed'],
   ]) {
     const box = settingsHome(t, { [file]: text });
@@ -443,6 +651,7 @@ test('bytes that are not text and a folder in the place of a file are reported a
 const database = (file, key, value) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new (loadSqlite().DatabaseSync)(file);
+  db.exec('PRAGMA journal_mode = WAL');
   db.exec('CREATE TABLE ItemTable (key TEXT UNIQUE, value BLOB)');
   db.prepare('INSERT INTO ItemTable VALUES (?, ?)').run(key, JSON.stringify(value));
   db.close();
@@ -485,10 +694,63 @@ test('a file that leads outside the home folder through a link is listed, one th
   assert.match(plan.byHand[0].why, /leads through a link to .*shared.settings\.json, outside the folder NoFly may change/);
 });
 
-test('one file two names lead to is changed once', { skip: noLinks }, (t) => {
-  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']) });
+test('one file two names lead to is looked at once', { skip: noLinks }, (t) => {
+  for (const [text, changes, left] of [[json(claude(['Bash(*)'])), 1, 0], ['{ broken', 0, 1]]) {
+    const box = settingsHome(t, { [CLAUDE]: text });
+    fs.symlinkSync(box.at(CLAUDE), box.at(LOCAL));
+    assert.deepEqual(fixCounts(planFor(box, 'claude-code')), { changes, left }, text);
+  }
+});
+
+test('links that lead around in a circle are never written through', { skip: noLinks }, (t) => {
+  const box = settingsHome(t);
+  fs.mkdirSync(box.at('.claude'));
+  fs.symlinkSync(box.at(LOCAL), box.at(CLAUDE));
   fs.symlinkSync(box.at(CLAUDE), box.at(LOCAL));
-  assert.deepEqual(changeLines(planFor(box, 'claude-code')), ['- permissions.allow "Bash(*)" + permissions.ask "Bash(*)"']);
+  const plan = planFor(box, 'claude-code', { hook: true });
+  assert.deepEqual(plan.files, []);
+  assert.ok(fixCounts(plan).left > 0);
+  assert.ok(writeObstacle(box.at(CLAUDE), box.home)?.reason);
+});
+
+test('who may write a file is read from its mode for the person it is planned for', { skip: process.platform === 'win32' ? 'folder modes do not work this way on Windows' : false }, (t) => {
+  const box = settingsHome(t, { 'a/settings.json': '{}' });
+  const file = box.at('a/settings.json');
+  const { uid, gid } = fs.statSync(file);
+  const owner = { uid, gid };
+  const group = { uid: uid + 1, gid };
+  const other = { uid: uid + 1, gid: gid + 1 };
+  const reason = (person, mode) => {
+    fs.chmodSync(file, mode);
+    return writeObstacle(file, box.home, { person })?.reason ?? null;
+  };
+  fs.chmodSync(box.at('a'), 0o777);
+  if (uid !== 0) assert.deepEqual([reason(owner, 0o600), reason(owner, 0o066)], [null, 'read-only']);
+  assert.deepEqual([reason(group, 0o660), reason(group, 0o606)], [null, 'read-only']);
+  assert.deepEqual([reason(other, 0o606), reason(other, 0o660)], [null, 'read-only']);
+  fs.chmodSync(box.at('a'), 0o755);
+  assert.equal(reason(other, 0o606), 'read-only', 'a folder that person may not write keeps the file from being replaced');
+});
+
+test('a file this person may read but not write is listed', { skip: process.platform === 'win32' || process.getuid() === 0 ? 'needs a file of another account' : false }, () => {
+  assert.deepEqual(writeObstacle('/etc/hosts', '/etc'), { reason: 'read-only' });
+});
+
+test('a hook goes into a settings folder this person moved out of the home folder', (t) => {
+  const elsewhere = settingsHome(t, { 'config.toml': 'default_model = "k"\n' });
+  const box = settingsHome(t);
+  process.env.KIMI_CODE_HOME = elsewhere.home;
+  t.after(() => delete process.env.KIMI_CODE_HOME);
+  const plan = planFor(box, 'kimi', { hook: true });
+  assert.deepEqual([plan.files.map(({ file }) => file), plan.byHand], [[elsewhere.at('config.toml')], []]);
+});
+
+test('a path is shortened only inside the home folder', () => {
+  const home = path.resolve('/home/ann');
+  const at = (...parts) => path.join(home, ...parts);
+  assert.equal(shortPath(at('.claude', 'settings.json'), home), path.join('~', '.claude', 'settings.json'));
+  assert.equal(shortPath(at('..notes', 'a.json'), home), path.join('~', '..notes', 'a.json'));
+  for (const file of [home, path.dirname(home), path.resolve('/home/anna/a.json'), path.resolve('/etc/a.json')]) assert.equal(shortPath(file, home), file);
 });
 
 test('a link that leads nowhere gets no hook written through it', { skip: noLinks }, (t) => {
@@ -544,11 +806,24 @@ test('a narrow rule in a known project keeps working without a question', (t) =>
   assert.ok(plan.files[0].changes[0].why.includes(`because Bash(make:*) in ${path.join('~', 'work', '.claude', 'settings.json')} would then ask as well`));
 });
 
+test('a narrow rule in the files of the person who runs the plan says nothing about another person', (t) => {
+  const box = settingsHome(t, { [CLAUDE]: claude(['Bash(*)']), 'work/.claude/settings.json': claude(['Read']) });
+  settingsHome(t, { [CLAUDE]: claude(['Bash(make:*)']) });
+  const plan = planFor(box, 'claude-code', { own: false, projects: () => [box.at('work')] });
+  assert.deepEqual(changeLines(plan), ['- permissions.allow "Bash(*)" + permissions.ask "Bash(*)"']);
+});
+
 test('risky rules outside what NoFly changes are named, not counted', (t) => {
-  const plan = planFor(settingsHome(t, { [CLAUDE]: claude(['Bash(python3:*)', 'Read(~/.aws/credentials)', 'Bash(npm test:*)']) }), 'claude-code');
-  assert.deepEqual(plan.files, []);
-  assert.deepEqual(plan.risky.map(({ setting, value }) => [setting, value]), [['permissions.allow', 'Bash(python3:*)'], ['permissions.allow', 'Read(~/.aws/credentials)']]);
-  assert.deepEqual(fixCounts(plan), { changes: 0, left: 0 });
+  for (const [vendor, files, risky] of [
+    ['claude-code', { [CLAUDE]: claude(['Bash(python3:*)', 'Read(~/.aws/credentials)', 'Bash(npm test:*)']) }, [['permissions.allow', 'Bash(python3:*)'], ['permissions.allow', 'Read(~/.aws/credentials)']]],
+    ['gemini', { '.gemini/policies/a.toml': lines('[[rule]]', 'mcpName = "github"', 'decision = "allow"') }, [['rule[0]', { mcpName: 'github', decision: 'allow' }]]],
+    ['augment', { '.augment/settings.json': { toolPermissions: [{ toolName: 'launch-process', shellInputRegex: '^python3', permission: { type: 'allow' } }] } }, [['toolPermissions[0]', { toolName: 'launch-process', shellInputRegex: '^python3', permission: { type: 'allow' } }]]],
+  ]) {
+    const plan = planFor(settingsHome(t, files), vendor);
+    assert.deepEqual([plan.files, plan.byHand], [[], []], vendor);
+    assert.deepEqual(plan.risky.map(({ setting, value }) => [setting, value]), risky, vendor);
+    assert.deepEqual(fixCounts(plan), { changes: 0, left: 0 }, vendor);
+  }
 });
 
 test('the plan shows no key, neither one beside the setting nor one inside it', (t) => {
@@ -578,6 +853,81 @@ test('every agent with an installer gets a hook once, and a second plan is empty
     const again = planFor(box, vendor, { hook: true });
     assert.deepEqual([again.files, again.byHand], [[], []], vendor);
   }
+});
+
+const HOOK_BESIDE = [
+  ['Kimi Code, Windows line ends', 'kimi', '.kimi-code/config.toml', 'default_model = "k"\r\n# mine\r\n', '\r\n[[hooks]]\r\nevent = '],
+  ['Kimi Code, no last line end', 'kimi', '.kimi-code/config.toml', 'default_model = "k"', '\n\n[[hooks]]\nevent = '],
+  ['Kimi Code, blank lines at the end', 'kimi', '.kimi-code/config.toml', 'default_model = "k"\n\n\n\n', '[[hooks]]\nevent = '],
+  ['Kimi Code, only a comment', 'kimi', '.kimi-code/config.toml', '# mine\n', '\n[[hooks]]\nevent = '],
+  ['Kimi Code, a hook of its own', 'kimi', '.kimi-code/config.toml', lines('[[hooks]]', 'event = "PreToolUse"', 'command = "mine"', '', '[models]', 'a = 1'), '\n[[hooks]]\nevent = '],
+  ['Crush, a script without a last line end', 'crush', '.config/crush/crushrc', 'permissions allow view', '\nhook add PreToolUse --name '],
+  ['Crush, a script with Windows line ends', 'crush', '.config/crush/crushrc', 'permissions allow view\r\n\r\n', 'hook add PreToolUse --name '],
+];
+
+for (const [name, vendor, file, before, starts] of HOOK_BESIDE) {
+  test(`the hook goes below what is there already: ${name}`, (t) => {
+    const plan = planFor(settingsHome(t, { [file]: before }), vendor, { hook: true });
+    assert.deepEqual(changeLines(plan), ['+ hooks "NoFly Firewall Hook"']);
+    const [{ after, created }] = plan.files;
+    assert.equal(created, false);
+    assert.equal(after.slice(0, before.length), before);
+    assert.ok(after.slice(before.length).startsWith(starts), JSON.stringify(after.slice(before.length)));
+    assert.equal(/[^\r]\n/.test(after), !before.includes('\r\n'), 'one kind of line end');
+  });
+}
+
+const HOOK_REFUSED = [
+  ['a TOML file that does not read to its end', 'kimi', { '.kimi-code/config.toml': 'default_model = "k"\nnot toml at all ===\n' }, 'partial', /could not read all of this file as TOML/, 2],
+  ['a TOML table the hook would clash with', 'kimi', { '.kimi-code/config.toml': lines('[hooks]', 'enabled = true') }, 'layout', /cannot edit this setting in place/, 1],
+  ['a hook file that is not JSON', 'codex', { '.codex/hooks.json': '{ broken' }, 'installer', /^No NoFly hook checks what this agent does\. NoFly could not add its hook: .*hooks\.json.*[^-;\s]\.$/, 1],
+  ['a script of another program in the place of the hook', 'cline', { 'Documents/Cline/Hooks/PreToolUse': '#!/bin/sh\necho mine\n' }, 'installer', /already holds a PreToolUse hook that is not NoFly's - Cline runs one script per event, so merge it by hand\.$/, 1],
+];
+
+for (const [name, vendor, files, reason, why, left] of HOOK_REFUSED) {
+  test(`no hook is planned into ${name}`, (t) => {
+    const plan = planFor(settingsHome(t, files), vendor, { hook: true });
+    assert.deepEqual(plan.files, []);
+    const hook = plan.byHand.find(({ kind }) => kind === 'hook');
+    assert.equal(hook.reason, reason);
+    assert.match(hook.why, why);
+    assert.deepEqual(fixCounts(plan), { changes: 0, left });
+  });
+}
+
+test('the files a hook is made of belong together, with the hook named on the settings file', (t) => {
+  const box = settingsHome(t);
+  const script = planFor(box, 'augment', { hook: true }).files.find(({ mode }) => mode)?.file;
+  if (!script) return;
+  box.put(path.relative(box.home, script).split(path.sep).join('/'), '#!/bin/sh\nexec old-nofly\n');
+  const plan = planFor(box, 'augment', { hook: true });
+  const files = plan.files.map(({ file, before, created, mode, changes, parts }) => [path.basename(file), before, created, mode, changes.length, parts.map(({ text }) => text)]);
+  assert.deepEqual(files.find(([name]) => name === 'settings.json'), ['settings.json', null, true, undefined, 1, []]);
+  assert.deepEqual(files.find(([name]) => name === path.basename(script)), [path.basename(script), '#!/bin/sh\nexec old-nofly\n', false, 0o755, 0, ['It belongs to the NoFly firewall hook.']]);
+  assert.equal(plan.files.flatMap(({ changes }) => changes).length, 1);
+});
+
+test('the old hook file of Cline goes when the new hook comes', (t) => {
+  const command = 'npx -y @nofly/agent tool-guard --agent cline';
+  const box = settingsHome(t, { '.cline/hooks.json': { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command }] }] } } });
+  const plan = planFor(box, 'cline', { hook: true });
+  const old = plan.files.find(({ file }) => file === box.at('.cline/hooks.json'));
+  assert.deepEqual([old.after, old.changes, old.parts.map(({ text }) => text)], [null, [], ['The old NoFly hook file is removed.']]);
+  assert.deepEqual(plan.files.flatMap(({ file, changes }) => changes.map(({ kind }) => [path.basename(file), kind])), [['PreToolUse', 'hook']]);
+});
+
+test('Factory Droid gets each hook where its events already live, named once', (t) => {
+  const box = settingsHome(t, { '.factory/hooks.json': { PreToolUse: [] } });
+  const plan = planFor(box, 'factory', { hook: true });
+  assert.deepEqual(plan.files.map(({ file, changes, parts }) => [path.basename(file), changes.length, parts.length]).sort(), [['hooks.json', 1, 0], ['settings.json', 0, 1]]);
+  assert.match(plan.notes.map(({ text }) => text).join(' '), /Droid takes each event from the first of/);
+});
+
+test('what an agent has to be told about its hook is in the plan, and only then', (t) => {
+  const notes = (vendor) => planFor(settingsHome(t), vendor, { hook: true }).notes;
+  assert.deepEqual(notes('claude-code'), []);
+  assert.deepEqual(notes('crush').map(({ agent }) => agent), ['crush']);
+  assert.match(notes('augment')[0].text, /Restart Auggie/);
 });
 
 test('a hook the organization manages is enough', (t) => {

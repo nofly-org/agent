@@ -37,15 +37,14 @@ function settledWrite(write) {
   const read = shared ? openSettings(file) : readText(file);
   if (read.state !== 'read' && read.state !== 'absent') return { refused: { file, reason: read.state, why: read.why, format: read.format } };
   const before = read.state === 'read' ? read.text : null;
-  if (write.remove) return before === null ? null : { file, before, text: null };
+  if (write.remove) return { file, before, text: null };
   if (write.json) {
-    if (before !== null && isDeepStrictEqual(read.doc, write.json)) return null;
     const text = rewriteSettings(before ?? '', 'JSON', write.json);
     return text === null ? { refused: { file, reason: 'layout' } } : { file, before, text };
   }
   const text = shared && before !== null ? appendedTo(before, write.text) : write.text;
   if (formatOf(file) === 'TOML' && before !== null && !onlyHooksAdded(before, text)) return { refused: { file, reason: 'layout' } };
-  return text === before && write.mode === undefined ? null : { file, before, text, mode: write.mode };
+  return { file, before, text, mode: write.mode };
 }
 
 export const missingHook = (key, { home, own }) =>
@@ -59,7 +58,7 @@ export function planHook(key, file, { home, own, person }) {
     if (!(error instanceof SettingsFileError)) throw error;
     return { refused: { file, reason: 'installer', why: error.message.replace(/\s*[-;]?\s*nothing was changed\.?/i, '').trim() } };
   }
-  const writes = found.writes.map(settledWrite).filter(Boolean);
+  const writes = found.writes.map(settledWrite);
   const refused = writes.find((w) => w.refused)?.refused ?? writes.map((w) => ({ file: w.file, ...writeObstacle(w.file, home, { person }) })).find((w) => w.reason);
   if (refused) return { refused };
   if (!writes.length) return null;

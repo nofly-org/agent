@@ -5,7 +5,7 @@ import { INTERPRETERS, readStateKeys } from '../../inventory/vscode-state.mjs';
 import { AGENT_INSTALLERS, noHookNote } from '../installers.mjs';
 import { decide } from './decisions.mjs';
 import { missingHook, planHook } from './hook-plan.mjs';
-import { isLeftAsIs, isRuleKind, riskySettings, valueAt } from './risky-settings.mjs';
+import { isLeftAsIs, riskySettings, valueAt } from './risky-settings.mjs';
 import { ruleLists } from './rule-lists.mjs';
 import { openSettings, parseSettings, rewriteSettings, writeObstacle } from './settings-docs.mjs';
 import { withEdits } from './settings-edits.mjs';
@@ -26,11 +26,15 @@ function realPath(file) {
 
 const named = (end) => end && { setting: settingName(end.at), value: masked(end.value) };
 
+function ruleNode(at) {
+  const index = at.findLastIndex((part) => typeof part === 'number');
+  return at.slice(0, index < 0 ? -1 : index + 1);
+}
+
 function settingAt({ doc }, { kind, at, value, rule }) {
-  const holder = at.slice(0, -1);
-  const inRule = rule || (typeof holder[holder.length - 1] === 'number' && (isRuleKind(kind) || kind === 'broad'));
-  if (inRule) return named({ at: holder, value: valueAt(doc, holder) });
-  return named({ at: typeof at[at.length - 1] === 'number' ? holder : at, value });
+  const node = rule || (kind === 'broad' && typeof at[at.length - 2] === 'number') ? ruleNode(at) : [];
+  if (node.length) return named({ at: node, value: valueAt(doc, node) });
+  return named({ at: typeof at[at.length - 1] === 'number' ? at.slice(0, -1) : at, value });
 }
 
 class FixPlan {
@@ -50,9 +54,13 @@ class FixPlan {
     this.byHand.push({ agent: agent.key, file, scope, kind: spot?.kind ?? null, ...what, reason, why });
   }
 
+  notRead(agent, { file, scope }, why, partly) {
+    this.unread.push({ agent: agent.key, file, scope, partly, why });
+  }
+
   draft(agent, { file, scope = 'user' }, start) {
     const place = realPath(file);
-    if (!this.drafts.has(place)) this.drafts.set(place, { file, scope, agents: [], changes: [], parts: [], seen: new Set(), ...start });
+    if (!this.drafts.has(place)) this.drafts.set(place, { file, scope, agents: [], changes: [], parts: [], ...start });
     const draft = this.drafts.get(place);
     if (!draft.agents.includes(agent.key)) draft.agents.push(agent.key);
     return draft;
@@ -62,7 +70,7 @@ class FixPlan {
     const read = this.readState(src.file, src.dbKeys);
     if (read.state === 'absent') return null;
     if (read.state !== 'read') {
-      this.unread.push({ agent: agent.key, file: src.file, scope: src.scope, partly: true, why: `NoFly could not read the settings ${agent.name} keeps in this database, so it did not check them.` });
+      this.notRead(agent, src, reasonFor('database-unread', agent), true);
       return null;
     }
     const spots = read.values.flatMap(({ json }) => riskySettings(agent.vendor, { file: src.file }, INTERPRETERS[src.interpret](json)).spots);
@@ -75,17 +83,18 @@ class FixPlan {
     const read = openSettings(src.file);
     if (read.state === 'absent') return null;
     if (read.state === 'unread') {
-      this.unread.push({ agent: agent.key, file: src.file, scope: src.scope, partly: managed, why: reasonFor('unread', read) });
+      this.notRead(agent, src, reasonFor('unread', read), managed);
       return null;
     }
     if (read.state === 'unparsed') {
-      this.leave(agent, src, null, managed ? 'managed' : 'unparsed', read);
+      if (managed) this.notRead(agent, src, reasonFor('managed-unparsed', read), true);
+      else this.leave(agent, src, null, 'unparsed', read);
       return null;
     }
     const risky = riskySettings(agent.vendor, src, read.doc);
     const partial = read.state === 'partial';
-    if (partial && !risky.spots.length && !managed) this.leave(agent, src, null, 'partial', read);
-    if (!risky.complete) this.unread.push({ agent: agent.key, file: src.file, scope: src.scope, partly: true, why: 'It holds more settings than NoFly checks, so some in it were not checked.' });
+    if (partial && !risky.spots.length) this.leave(agent, src, null, 'partial', read);
+    if (!risky.complete) this.notRead(agent, src, reasonFor('incomplete'), true);
     const fixed = managed ? { reason: 'managed' } : partial ? { reason: 'partial', format: read.format } : risky.spots.length ? writeObstacle(src.file, this.rootOf(src.scope), this) : null;
     return { ...src, ...read, ...risky, fixed };
   }
@@ -121,9 +130,6 @@ class FixPlan {
 
   change(agent, source, spot, { edits, from, to, outcome }) {
     const draft = this.draft(agent, source, { format: source.format, before: source.text, base: source.text });
-    const place = JSON.stringify(edits[0].set ?? edits[0].drop);
-    if (draft.seen.has(place)) return;
-    draft.seen.add(place);
     const why = [riskOf(spot), outcomeOf(outcome && { ...outcome, file: source.file, home: this.home })].filter(Boolean).join(' ');
     draft.changes.push({ agent: agent.key, kind: spot.kind, from: named(from), to: named(to), why, edits, refuse: () => this.leave(agent, source, spot, 'layout') });
   }

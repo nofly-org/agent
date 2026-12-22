@@ -4,22 +4,22 @@ import { commandOf } from '../../detect/signals/agent-permissions.mjs';
 import { INVISIBLE_CHARS_RE } from '../../detect/signals/invisible-chars.mjs';
 
 const MAX_SHOWN = 160;
+const MAX_MESSAGE = 600;
 const HIDDEN = new RegExp(`[\\u007f-\\u009f\\u2028\\u2029]|${INVISIBLE_CHARS_RE.source}`, 'gu');
 const PLAIN_PART = /^[A-Za-z_$][\w$.-]*$/;
 const PROGRAM = /^[\w.-]+$/;
 
 export const masked = (value) => (typeof value === 'string' ? maskSecrets(value).text : maskDeep(value));
 
-export function shown(value) {
+export function shown(value, max = MAX_SHOWN) {
   const text = (JSON.stringify(value) ?? String(value)).replace(HIDDEN, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
-  return text.length > MAX_SHOWN ? `${text.slice(0, MAX_SHOWN - 3)}...` : text;
+  return text.length > max ? `${text.slice(0, max - 3)}...` : text;
 }
 
-export const shownText = (text) => shown(String(text)).replace(/^"|"$/g, '').replace(/\\(["\\])/g, '$1');
+export const shownText = (text, max) => shown(String(text), max).replace(/^"|"$/g, '').replace(/\\(["\\])/g, '$1');
 
 export function settingName(at) {
   return maskSecrets(at.reduce((name, part) => {
-    if (typeof part === 'number') return `${name}[${part}]`;
     if (!PLAIN_PART.test(part)) return `${name}[${JSON.stringify(part)}]`;
     return name ? `${name}.${part}` : part;
   }, '')).text;
@@ -68,7 +68,7 @@ const OUTCOMES = {
   decision: ({ value }) => `With ${shown(value)}, a person is asked first.`,
   'edit-mode': ({ value }) => `Off the list, your ${shownText(value)} mode decides which edits run.`,
   narrower: (details) => `It is not moved to ${settingName(details.list)}, because ${narrowerName(details)} would then ask as well.`,
-  'narrower-rule': (details) => `It is taken out, not set to ${shown(details.value)}, because the rule for ${narrowerName(details)} would then ask as well.`,
+  'narrower-rule': (details) => `It is taken out, not set to ${shown(details.value)}, because the rule for ${narrowerName(details)} could then ask as well.`,
 };
 
 export const outcomeOf = (details) => (details ? OUTCOMES[details.outcome](details) : '');
@@ -77,6 +77,9 @@ const REASONS = {
   managed: () => 'Your organization manages this file, so ask the person who runs it.',
   database: ({ name }) => `${name} keeps this in its own database, so change it in the settings of ${name}.`,
   unparsed: ({ format }) => `NoFly could not read this file as ${format}, so it checked and changed nothing in it. Fix the file, then run this again.`,
+  'managed-unparsed': ({ format }) => `NoFly could not read this file as ${format}, so it checked nothing in it. Your organization manages it.`,
+  'database-unread': ({ name }) => `NoFly could not read the settings ${name} keeps in this database, so it did not check them.`,
+  incomplete: () => 'It holds more settings than NoFly checks, so some in it were not checked.',
   partial: ({ format }) => `NoFly could not read all of this file as ${format}, so it changes nothing in it. Fix the file, then run this again.`,
   unread: ({ why }) => `NoFly could not open this file (${why}), so it checked nothing in it.`,
   link: ({ target }) => `This file leads through a link to ${shownText(target)}, outside the folder NoFly may change.`,
@@ -87,11 +90,11 @@ const REASONS = {
   hooks: () => 'Turning hooks on also starts every other hook you have, so decide this one yourself.',
   mixed: () => 'The same rule also covers narrower tools or commands, so split it yourself.',
   layout: () => 'NoFly cannot edit this setting in place the way it is written here.',
-  installer: ({ why }) => `NoFly could not add its hook: ${shownText(why)}.`,
+  installer: ({ why }) => `NoFly could not add its hook: ${shownText(why, MAX_MESSAGE)}.`,
   proxy: () => 'Aider has no tool hook. Run nofly install-hook --agent aider --global, and keep nofly llm-proxy running.',
   changed: () => 'It changed while NoFly was working, so NoFly left it alone. Run the command again.',
   group: () => 'Another file this hook needs could not be changed.',
-  failed: ({ why }) => `NoFly could not write it (${shownText(why)}).`,
+  failed: ({ why }) => `NoFly could not write it (${shownText(why, MAX_MESSAGE)}).`,
   edited: () => 'It was changed or removed since, so NoFly left it alone.',
   held: () => 'It belongs to the same hook as a file that was left alone, so NoFly left it as well.',
   copy: () => 'The copy NoFly kept is gone or was changed, so NoFly left the file alone.',

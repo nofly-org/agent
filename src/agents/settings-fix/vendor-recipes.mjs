@@ -25,6 +25,7 @@ const MODES = {
 const DECISIONS = {
   opencode: { asks: 'ask', fits: (at) => at.includes('permission') },
   gemini: { asks: 'ask_user', rules: true, fits: (at) => fits(['rule', ANY, 'decision'], at) },
+  amp: { asks: 'ask', fits: (at) => fits(['amp.permissions', ANY, 'action'], at) },
   augment: { asks: 'ask-user', fits: (at) => fits(['toolPermissions', ANY, 'permission', 'type'], at) },
   zed: { asks: 'confirm', fits: (at) => fits(['agent', 'tool_permissions', 'default'], at) || fits(['agent', 'tool_permissions', 'tools', ANY, 'default'], at) },
   kimi: { asks: 'ask', rules: true, fits: (at) => fits(['permission', 'rules', ANY, 'decision'], at) },

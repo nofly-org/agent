@@ -76,7 +76,6 @@ const sandboxNamed = (spot) => (isRuleKind(spot.kind) && isSandboxPath(spot.at) 
 function strongest(spots) {
   const byPlace = new Map();
   for (const spot of spots) {
-    if (!RANK[spot.kind]) continue;
     const place = JSON.stringify(spot.at);
     const found = byPlace.get(place) ?? { ...spot, graded: 0 };
     const graded = found.graded + (isRuleKind(spot.kind) ? 1 : 0);

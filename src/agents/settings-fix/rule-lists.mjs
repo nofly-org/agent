@@ -39,7 +39,8 @@ const overlaps = (rule, other) =>
 const familiesOf = (entry) => [entry.capability, entry.toolName, typeof entry.pattern === 'string' ? parseGrant(entry.pattern).tool : null]
   .flat().filter((tool) => typeof tool === 'string').map(familyOf);
 
-const entryName = (entry) => entry.pattern ?? [entry.match ?? entry.commandPrefix ?? entry.commandRegex ?? entry.argsPattern ?? familiesOf(entry)[0]].flat().join(', ');
+const scopeOf = (entry) => [entry.match ?? entry.commandPrefix ?? entry.commandRegex ?? entry.argsPattern].flat().filter((text) => typeof text === 'string' && !UNSCOPED(text)).join(', ');
+const entryName = (entry) => entry.pattern ?? (scopeOf(entry) || [entry.toolName ?? entry.capability ?? entry.mcpName].flat().join(', '));
 
 export function ruleLists(vendor, sources, projects) {
   const readable = sources.filter((source) => source.doc);
@@ -95,9 +96,10 @@ export function ruleLists(vendor, sources, projects) {
       const at = spot.at.slice(0, -2);
       const word = spot.at[spot.at.length - 1];
       const families = familiesOf(valueAt(source.doc, spot.at.slice(0, -1)));
+      const covered = (entry) => spot.kind === 'everything' || familiesOf(entry).some((family) => families.includes(family));
       for (const { file, doc } of everyDoc()) {
         const other = listAt(doc, at).find((entry, i) =>
-          isObj(entry) && entry[word] === 'allow' && !leaving.has(placeOf(file, [...at, i, word])) && familiesOf(entry).some((family) => families.includes(family)));
+          isObj(entry) && entry[word] === 'allow' && !leaving.has(placeOf(file, [...at, i, word])) && covered(entry));
         if (other) return { text: entryName(other), file };
       }
       return null;
