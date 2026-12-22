@@ -45,6 +45,7 @@ const RISKS = {
   mode: () => 'It turns the approval prompt off.',
   switch: () => 'It approves actions without asking.',
   guard: () => 'It turns off a check that asks before a risky step.',
+  warning: () => 'It skips the warning you get before approvals are switched off.',
   servers: () => 'It starts every MCP server a repository defines without asking.',
   trust: () => 'It lets every tool of this MCP server run without asking.',
   sandbox: () => 'It lets commands run outside the sandbox.',

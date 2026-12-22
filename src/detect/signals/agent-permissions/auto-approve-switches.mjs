@@ -116,6 +116,7 @@ export const SWITCHES           = [
     why: 'the one prompt that tells a person they are about to run with approvals off is skipped',
     fix: 'Remove skipDangerousModePermissionPrompt.',
     cls: 'INSECURE_CONFIG',
+    kind: 'warning',
   },
   {
     re: /^allowbypass$/,

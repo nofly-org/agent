@@ -5,7 +5,7 @@ import { INTERPRETERS } from '../../inventory/vscode-state.mjs';
 import { isSandboxPath, stillAsks } from './vendor-recipes.mjs';
 
 const RULE_KINDS = ['everything', 'shell', 'write', 'infrastructure'];
-const RANK = { everything: 5, shell: 5, write: 5, infrastructure: 5, mode: 4, trust: 4, switch: 3, guard: 3, servers: 3, 'sandbox-path': 2, sandbox: 2, hooks: 2, broad: 1, other: 1 };
+const RANK = { everything: 5, shell: 5, write: 5, infrastructure: 5, mode: 4, trust: 4, switch: 3, guard: 3, servers: 3, warning: 3, 'sandbox-path': 2, sandbox: 2, hooks: 2, broad: 1, other: 1 };
 const SERVER_KEYS = ['mcpServers', 'servers', 'context_servers', 'contextServers', 'mcp_servers', 'mcp_server', 'mcp.servers'];
 const SERVER_PARENTS = ['mcp', 'mcpConfig', 'modelContextProtocol', 'mcp_config'];
 const TRUST_KEYS = ['trust', 'trusted'];

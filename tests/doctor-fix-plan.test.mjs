@@ -57,6 +57,13 @@ const CHANGED = [
     },
   },
   {
+    name: 'Claude Code: the warning before approvals go off is shown again',
+    vendor: 'claude-code',
+    files: { [CLAUDE]: json({ ...claude(['Read'], { defaultMode: 'bypassPermissions' }), skipDangerousModePermissionPrompt: true }) },
+    changes: ['- skipDangerousModePermissionPrompt true + skipDangerousModePermissionPrompt false', '- permissions.defaultMode "bypassPermissions" + permissions.defaultMode "default"'],
+    after: { [CLAUDE]: json({ ...claude(['Read'], { defaultMode: 'default' }), skipDangerousModePermissionPrompt: false }) },
+  },
+  {
     name: 'Claude Code: CRLF line ends, tabs and a missing last line end stay',
     vendor: 'claude-code',
     files: { [CLAUDE]: '{\r\n\t"permissions": {\r\n\t\t"allow": [\r\n\t\t\t"Read",\r\n\t\t\t"Bash"\r\n\t\t],\r\n\t\t"ask": [\r\n\t\t\t"WebFetch"\r\n\t\t]\r\n\t}\r\n}' },
@@ -513,7 +520,7 @@ const LEFT_ALONE = [
   ['a TOML file that holds only comments', 'codex', { '.codex/config.toml': lines('# approval_policy = "never"') }],
   ['a YAML file that holds only comments', 'goose', { 'goose:config.yaml': lines('---', '# GOOSE_MODE: auto', '', '  # mine') }],
   ['an editor that has no database yet', ['cursor', 'cline'], {}],
-  ['a prompt that was skipped once', 'claude-code', { [CLAUDE]: { skipDangerousModePermissionPrompt: true } }],
+  ['the warning before approvals go off, while it is still shown', 'claude-code', { [CLAUDE]: { skipDangerousModePermissionPrompt: false } }],
   ['rules of Kimi Code that ask or refuse, and one that names no tool', 'kimi', { '.kimi-code/config.toml': lines('[[permission.rules]]', 'decision = "deny"', 'pattern = "Bash"', '[[permission.rules]]', 'decision = "ask"', 'pattern = "Write"', '[[permission.rules]]', 'decision = "allow"') }],
   ['servers that are switched off', 'claude-code', { '.claude.json': { mcpServers: { a: { enabled: false, trust: true }, b: { active: false, autoApprove: true }, c: { disabled: true, alwaysAllow: ['*'] }, d: 'none', e: null } } }],
   ['servers written as a list or a word', 'claude-code', { '.claude.json': { mcpServers: ['a', null, 5], servers: 'none' } }],
