@@ -57,6 +57,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that two agents configure under different names lists both of them.
 
 ### Fixed
+- **MCP calls and results from Windsurf are screened.** Windsurf sends the server, the tool, the arguments and the result
+  under names NoFly did not read, so a call was not seen as an MCP call and its result was never checked.
+- **A patch from OpenCode is screened as a write.** Its `apply_patch` tool was read as a call to a server named `apply`.
+- **Claude Code's company settings are found on Windows** where Claude Code keeps them now, in `C:\Program Files\ClaudeCode`.
+  The old folder in `ProgramData` is read only when the new one has no such file.
 - **`--agent` takes the names NoFly itself reports.** The scan reports `claude-code` and `factory`, and the dashboard tells
   people to run `nofly install-hook --agent claude-code`, which answered "Unknown agent". Every command that takes
   `--agent` (`install-hook`, `selftest`, `rules`, `mcp install`, `mcp-guard` and the hooks) now takes the reported name as

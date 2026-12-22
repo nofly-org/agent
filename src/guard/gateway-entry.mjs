@@ -1,5 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
+import { managedClaudeFile } from '../agents/managed-claude.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
 const MAX_ANCESTORS = 24;
@@ -9,9 +10,7 @@ export const MAX_ENTRY_LENGTH = 64;
 export const clientServerKey = (name) => String(name ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
 
 export function managedMcpFile(platform = process.platform) {
-  if (platform === 'darwin') return path.join('/Library', 'Application Support', 'ClaudeCode', 'managed-mcp.json');
-  if (platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'ClaudeCode', 'managed-mcp.json');
-  return path.join('/etc', 'claude-code', 'managed-mcp.json');
+  return managedClaudeFile('managed-mcp.json', platform);
 }
 
 function readJson(file) {

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_CONFIG_BYTES, calledServer } from '../src/guard/called-server.mjs';
+import { managedClaudeFile } from '../src/agents/managed-claude.mjs';
 import { normalizeGuardInput } from '../src/guard/normalize.mjs';
 import { buildGuardBody } from '../src/guard/report.mjs';
 import { launchFacts, plainAddress } from '../src/mcp/launch-facts.mjs';
@@ -224,6 +225,34 @@ test('Kiro, Antigravity and Crush: a name with an underscore is split where the 
   assert.deepEqual(crush.call('crush', { tool_name: 'mcp_team_books_list', cwd: crush.work }), { tool_name: 'mcp__team_books__list', mcp_servers: entry }, 'Crush adds the arguments of the project to those of the person');
   assert.deepEqual(crush.call('crush', { tool_name: 'mcp__team_books__list', cwd: crush.work }).mcp_servers, entry);
   assert.equal(crush.call('crush', { tool_name: 'bash', cwd: crush.work }), null);
+});
+
+test('Windsurf: an MCP call and its result are read as every other agent\'s', () => {
+  const read = (tool_info, agent_action_name) => normalizeGuardInput('windsurf', { agent_action_name, trajectory_id: 't', tool_info });
+  const call = read({ mcp_server_name: 'my__books', mcp_tool_name: 'execute_command', mcp_tool_arguments: { command: 'ls' } }, 'pre_mcp_tool_use');
+  assert.deepEqual([call.tool_name, call.tool_input], ['mcp__my_books__execute_command', { command: 'ls' }]);
+  assert.deepEqual(read({ mcp_server_name: 'books', mcp_tool_name: 'list', mcp_tool_arguments: '{"month":"may"}' }, 'pre_mcp_tool_use').tool_input, { month: 'may' });
+  const result = read({ mcp_server_name: 'books', mcp_tool_name: 'list', mcp_tool_arguments: {}, mcp_result: 'June: 3 entries' }, 'post_mcp_tool_use');
+  assert.deepEqual([result.tool_name, result.tool_response], ['mcp__books__list', 'June: 3 entries']);
+  assert.equal(read({ server_name: 'books', tool_name: 'list', tool_input: {}, result: 'x' }, 'post_mcp_tool_use').tool_response, 'x', 'the older fields still work');
+  assert.equal(read({ command_line: 'ls' }, 'pre_run_command').tool_name, 'Bash');
+  assert.equal(read({ file_path: '/r/a.md', edits: [] }, 'pre_write_code').tool_name, 'MultiEdit');
+});
+
+test('OpenCode: its own tools with an underscore are not MCP calls, and a patch is a write', () => {
+  const read = (tool_name, tool_input) => normalizeGuardInput('opencode', { tool_name, tool_input, session_id: 's', cwd: '/r' });
+  const patchText = '*** Begin Patch\n*** Add File: a.sh\n+echo hi\n*** End Patch';
+  for (const name of ['patch', 'apply_patch']) assert.deepEqual([read(name, { patchText }).tool_name, read(name, { patchText }).tool_input], ['apply_patch', { input: patchText }]);
+  for (const name of ['list_mcp_resources', 'read_mcp_resource', 'plan_exit']) assert.equal(read(name, {}).tool_name, name);
+  assert.equal(read('books_list_entries', {}).tool_name, 'mcp__books__list_entries', 'a tool of a server still is');
+});
+
+test('Claude Code keeps the company\'s settings in Program Files on Windows, and once kept them in ProgramData', () => {
+  const at = (platform, there = []) => managedClaudeFile('managed-mcp.json', platform, {}, (file) => there.includes(file));
+  const now = 'C:\\Program Files\\ClaudeCode\\managed-mcp.json';
+  const before = 'C:\\ProgramData\\ClaudeCode\\managed-mcp.json';
+  assert.deepEqual([at('win32'), at('win32', [now, before]), at('win32', [before])], [now, now, before]);
+  assert.deepEqual([at('linux'), at('darwin')], ['/etc/claude-code/managed-mcp.json', '/Library/Application Support/ClaudeCode/managed-mcp.json']);
 });
 
 test('OpenCode: an underscore is a server only when its config names one', () => {

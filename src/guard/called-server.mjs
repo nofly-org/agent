@@ -5,7 +5,7 @@ import { readRegularText } from '../core/safe-read.mjs';
 import { parseConfigDoc } from '../detect/signals/mcp-config.mjs';
 import { launchFacts, plainAddress, printable, sameLaunch } from '../mcp/launch-facts.mjs';
 import { AGENT_MCP } from './agent-mcp-config.mjs';
-import { objectArgs } from './normalize.mjs';
+import { OPENCODE_OWN, objectArgs } from './normalize.mjs';
 
 export const MAX_CALLED_SERVERS = 4;
 export const MAX_CONFIG_BYTES = 8 * 1024 * 1024;
@@ -37,8 +37,6 @@ function fromContext(p) {
   const mcp = isMap(p.mcp_context) ? p.mcp_context : {};
   return exact(text(mcp.server_name), text(mcp.tool_name), { launch: { command: mcp.command, args: mcp.args, url: mcp.url ?? mcp.tcp } });
 }
-
-const OPENCODE_OWN = new Set(['apply_patch', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'plan_enter', 'plan_exit']);
 
 const CALLS = {
   claude: marked,

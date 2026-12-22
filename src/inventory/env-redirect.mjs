@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { userDirs } from './discovery/platform.mjs';
 import { envTrustReport, envTrustSignal } from '../detect/signals/env-trust.mjs';
+import { managedClaudeFile } from '../agents/managed-claude.mjs';
 
-const PLAT = process.platform;
 const MAX_BYTES = 256 * 1024;
 const MAX_ITEMS = 10;
 const MAX_BLOCK_FILES = 20;
@@ -21,12 +21,6 @@ const PROCESS_KEYS = {
   'qwen-code': /^(?:OPENAI_|QWEN_)/i,
 };
 
-function managedSettingsPath() {
-  if (PLAT === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'ClaudeCode', 'managed-settings.json');
-  if (PLAT === 'darwin') return '/Library/Application Support/ClaudeCode/managed-settings.json';
-  return '/etc/claude-code/managed-settings.json';
-}
-
 function sourcesFor(vendor, cwd, home) {
   const { HOME } = userDirs(home);
   const at = (...parts) => (cwd ? path.join(cwd, ...parts) : null);
@@ -37,7 +31,7 @@ function sourcesFor(vendor, cwd, home) {
         { file: path.join(HOME, '.claude', 'settings.local.json'), scope: 'user', shape: 'env-json' },
         { file: at('.claude', 'settings.json'), scope: 'project', shape: 'env-json' },
         { file: at('.claude', 'settings.local.json'), scope: 'project', shape: 'env-json' },
-        { file: managedSettingsPath(), scope: 'managed', shape: 'env-json' },
+        { file: managedClaudeFile('managed-settings.json'), scope: 'managed', shape: 'env-json' },
       ];
     case 'gemini':
     case 'qwen':

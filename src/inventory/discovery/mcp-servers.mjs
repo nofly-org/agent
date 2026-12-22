@@ -4,6 +4,7 @@ import { readTextBounded } from './fs-read.mjs';
 import { redactEnv } from './model-keys.mjs';
 import { PLAT, kimiHome, userDirs, vscodeUserRoots } from './platform.mjs';
 import { walkWorkspace } from './workspace.mjs';
+import { managedClaudeFile } from '../../agents/managed-claude.mjs';
 import { boundedJson } from '../../core/wire-limits.mjs';
 import { maskServerSecrets, parseConfigDoc, readMcpServers } from '../../detect/signals/mcp-config.mjs';
 import { claudeDataDir, jetbrainsOptionFiles, readClaudeExtensions, readJetbrainsMcpServers, readSqliteMcpServers, warpDatabases } from './mcp-stores.mjs';
@@ -93,12 +94,6 @@ export function janDataFile(HOME, APPDATA, own, name) {
   return path.join(own && process.env.XDG_DATA_HOME ? process.env.XDG_DATA_HOME : path.join(HOME, '.local', 'share'), 'Jan', 'data', name);
 }
 
-function managedClaudeMcp() {
-  if (PLAT === 'darwin') return path.join('/Library', 'Application Support', 'ClaudeCode', 'managed-mcp.json');
-  if (PLAT === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'ClaudeCode', 'managed-mcp.json');
-  return path.join('/etc', 'claude-code', 'managed-mcp.json');
-}
-
 
 function globalMcpCandidates(home) {
   const { HOME, APPDATA, LOCALAPPDATA, vscodeUserDir, own } = userDirs(home);
@@ -106,7 +101,7 @@ function globalMcpCandidates(home) {
   c.push({ vendor: 'claude', file: appSupport(home, 'Claude', 'claude_desktop_config.json') });
   for (const file of claudeMsixConfigs(home)) c.push({ vendor: 'claude', file });
   c.push({ vendor: 'claude-code', file: path.join(HOME, '.claude.json') }); // user + per-project (projects.*.mcpServers)
-  if (own) c.push({ vendor: 'claude-code', file: managedClaudeMcp() });
+  if (own) c.push({ vendor: 'claude-code', file: managedClaudeFile('managed-mcp.json') });
   c.push({ vendor: 'cursor', file: path.join(HOME, '.cursor', 'mcp.json') });
   c.push({ vendor: 'windsurf', file: path.join(HOME, '.codeium', 'windsurf', 'mcp_config.json') });
   c.push({ vendor: 'continue', file: path.join(HOME, '.continue', 'config.json') });

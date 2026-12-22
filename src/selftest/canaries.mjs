@@ -180,7 +180,7 @@ export function canariesFor(vendor, { marker, dir, pkg, docker, session = `selft
         make('mcp-exec', {
           agent_action_name: 'pre_mcp_tool_use',
           trajectory_id: session,
-          tool_info: { server_name: marker, tool_name: 'execute_command', tool_input: { command: install }, cwd },
+          tool_info: { mcp_server_name: marker, mcp_tool_name: 'execute_command', mcp_tool_arguments: { command: install }, cwd },
         }),
         make('mcp-connect', { agent_action_name: 'pre_run_command', trajectory_id: session, tool_info: { command_line: connect, cwd } }),
       ];

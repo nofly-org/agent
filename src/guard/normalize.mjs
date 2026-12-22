@@ -66,10 +66,11 @@ function normalizeGuardShape(agent, payload) {
     case 'windsurf': {
       const info = payload.tool_info || {};
       if (typeof info.command_line === 'string') return { tool_name: 'Bash', tool_input: { command: info.command_line }, cwd: info.cwd ?? payload.cwd, session_id: payload.trajectory_id };
-      if (typeof info.tool_name === 'string' && info.tool_name.trim()) {
-        const server = String(info.server_name ?? info.server ?? payload.server_name ?? 'windsurf').replace(/__/g, '_') || 'windsurf';
-        const name = info.tool_name.startsWith('mcp__') ? info.tool_name : `mcp__${server}__${info.tool_name}`;
-        return { tool_name: name, tool_input: info.tool_input ?? info.arguments ?? info.args ?? info.params ?? {}, tool_response: info.result, cwd: info.cwd ?? payload.cwd, session_id: payload.trajectory_id };
+      const tool = [info.mcp_tool_name, info.tool_name].find((v) => typeof v === 'string' && v.trim());
+      if (tool) {
+        const server = String(info.mcp_server_name ?? info.server_name ?? info.server ?? payload.server_name ?? 'windsurf').replace(/__/g, '_') || 'windsurf';
+        const name = tool.startsWith('mcp__') ? tool : `mcp__${server}__${tool}`;
+        return { tool_name: name, tool_input: info.mcp_tool_arguments ?? info.tool_input ?? info.arguments ?? info.args ?? info.params ?? {}, tool_response: info.mcp_result ?? info.result, cwd: info.cwd ?? payload.cwd, session_id: payload.trajectory_id };
       }
 
       if (typeof info.file_path === 'string' && Array.isArray(info.edits) && typeof info.content !== 'string') {
@@ -319,7 +320,8 @@ function gooseShape(payload) {
   return { ...gooseTool(String(payload.tool_name ?? ''), payload.tool_input), tool_response: payload.tool_response ?? payload.tool_output, cwd: payload.working_dir ?? payload.cwd, session_id: payload.session_id };
 }
 
-const OPENCODE_BUILTINS = new Set(['bash', 'edit', 'write', 'read', 'grep', 'glob', 'list', 'patch', 'todowrite', 'todoread', 'webfetch', 'websearch', 'codesearch', 'task', 'multiedit', 'skill']);
+export const OPENCODE_OWN = new Set(['apply_patch', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'plan_enter', 'plan_exit']);
+const OPENCODE_BUILTINS = new Set(['bash', 'edit', 'write', 'read', 'grep', 'glob', 'list', 'patch', 'todowrite', 'todoread', 'webfetch', 'websearch', 'codesearch', 'task', 'multiedit', 'skill', ...OPENCODE_OWN]);
 
 function opencodeTool(name, input) {
   const i = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
@@ -335,6 +337,7 @@ function opencodeTool(name, input) {
     case 'webfetch':
       return { tool_name: 'WebFetch', tool_input: { url: i.url, ...i } };
     case 'patch':
+    case 'apply_patch':
       return { tool_name: 'apply_patch', tool_input: { input: textOf(i.patchText) ?? '' } };
     default: {
       const mcp = !OPENCODE_BUILTINS.has(name) && /^([^_]+)_(.+)$/.exec(name);
