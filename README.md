@@ -143,6 +143,9 @@ policy-relevant calls go to your backend, behind a short timeout and a circuit b
 freezes the agent; with no backend, a risky call is put to you and names what it matched. It fails open by default;
 `NOFLY_GUARD_STRICT=1` fails closed.
 
+An emergency stop set on the server reaches ordinary commands as well: at most every 20 seconds the hook asks whether
+something stops this session, and never says which command it is about to run.
+
 `sudo nofly install-hook --managed` writes the hooks where a developer cannot remove them (Claude Code managed
 settings, `/etc/codex/hooks.json`, Copilot CLI `policy.d`), and `nofly admin mdm-script --guard` adds that to a Jamf,
 Intune or Kandji rollout.

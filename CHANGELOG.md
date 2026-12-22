@@ -24,6 +24,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that does not change with line endings or trailing spaces, so the server recognises a file your organization refused
   when it was copied, renamed or checked out on another system. Up to 40 files are listed instead of 20, and the call says
   how many were left out. Only names, places and hashes are sent, never the text.
+- **An emergency stop, and a refused skill, now reach the commands this machine decides by itself.** The hook decides
+  `ls`, `git push` or an ordinary edit without asking, so a session your organization stopped could keep running them
+  until its next prompt. While it decides on its own, the hook now asks the server at most every 20 seconds whether
+  something stops this session or it loaded a file your organization refused; if so, every call is sent, and the server
+  refuses it. The question carries the session, machine, person and the names and hashes of the loaded files, never the
+  command. It waits one second at most, is asked again a minute later when it fails, and changes nothing with no server
+  or an older one. A stop now also ends the agent's turn when it arrives with a tool result.
 - **`nofly scan` reads the Cline CLI's own MCP settings** (`~/.cline/data/settings/cline_mcp_settings.json`), and a server
   that two agents configure under different names lists both of them.
 

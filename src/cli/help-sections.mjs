@@ -314,6 +314,12 @@ const RUNTIME_FIREWALL = () => `${bold('RUNTIME FIREWALL (multi-agent)')}
   that skips a known-down backend. Fail-open by default (the local tier is still
   enforcing); NOFLY_GUARD_STRICT=1 to also fail-closed on the server tier.
 
+  ${bold('An emergency stop reaches those calls too.')} While it decides calls on-machine,
+  the guard asks the server at most every 20 seconds whether something stops this
+  session or it loaded a file your organization refused. The question carries the
+  session, machine, person and loaded file names - never the command. If the answer
+  is yes, every call goes to the server, which refuses it.
+
   ${bold('Skills (Claude Code).')} When the agent invokes a skill, the hook reads its
   SKILL.md (project .claude/skills, ~/.claude/skills or an installed plugin) plus
   the names of the files it bundles and asks the gate - the same check as

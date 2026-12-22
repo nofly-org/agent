@@ -44,6 +44,7 @@ import { gatewayEntryKey } from './gateway-entry.mjs';
 import { refreshRulePacksIfStale } from '../core/rule-packs.mjs';
 import { judgeCall, noteWrittenInjection } from './session-record.mjs';
 import { heldFor, holdDenyReason, rememberRefusal, settleHold } from './refusal-hold.mjs';
+import { rememberStopped, sessionMustAsk } from './standing.mjs';
 import { isAgentCredential } from '../core/api-key.mjs';
 
 const ALLOW_VERDICT = { verdict: 'ALLOW', top: null, findings: [] };
@@ -520,7 +521,8 @@ export async function cmdToolGuard(flags) {
   const candidates = callSubjectTypes(tool, input, { cwd: normalized.cwd });
   const subjectCall = subjectEscalation(candidates, subjectTypes);
   const supplyCall = serverScreened(candidates);
-  const escalate = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
+  const needsServer = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
+  const escalate = needsServer || (await sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict }));
   if (!escalate) {
     recordSelftest({ stage: 'not-escalated', tool, subjectTypes, reason: 'the local tier decided this call alone - the server never saw it' });
     countUnscreened('not escalated - screened by the local tier only');
@@ -587,6 +589,7 @@ export async function cmdToolGuard(flags) {
   const answered = !!decision && typeof decision === 'object';
   if (answered) rememberSubjectTypes(decision.subjectTypes, { url });
   if (answered && !selftest.selftest) settleHold(holdCtx, decision);
+  if (answered) rememberStopped(holdCtx, decision, { url });
   enforceServerDecision(agent, decision);
   const rewritten = modifiable ? cleanedInput(decision, tool) : null;
   if (deferred && !rewritten) await denyLocally();

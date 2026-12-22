@@ -14,6 +14,7 @@ import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { stoppedNote } from './emit.mjs';
 import { readHookPayload as readPayload } from './payload.mjs';
 import { refusalText, rejectionDetail } from './identity-refusal.mjs';
+import { rememberStopped } from './standing.mjs';
 
 export const PROMPT_HOOK_AGENTS = new Set(['claude', 'cursor', 'codex', 'gemini', 'qwen-code', 'qoder', 'droid', 'kimi']);
 
@@ -205,6 +206,7 @@ export async function cmdPromptGuard(flags) {
     body: { ...buildPromptGuardBody(normalized, agent), ...guardWait() },
   });
 
+  rememberStopped({ agent, sessionId: normalized.session_id, cwd: normalized.cwd }, decision, { url });
   if (decision?.decision === 'BLOCK') {
     emitPromptDeny(agent, decision.reason || 'NoFly blocked this prompt: it carries data your organisation does not allow sending to a model.', stoppedNote(decision.stopped));
   }
