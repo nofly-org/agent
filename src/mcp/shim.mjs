@@ -9,7 +9,7 @@ import { envFlag } from '../guard/options.mjs';
 import { spawnGuardedServer } from './child-process.mjs';
 import { reportListing, requestConnectVerdict } from './connect-gate.mjs';
 import { createLineFramer, idInHead, refusal, sendBlockedInitialize, writeMessage } from './jsonrpc.mjs';
-import { LISTING_KEY, RESULT_METHODS, screenInstructions, screenListing, screenResult, screenToolCallArguments } from './screening.mjs';
+import { INSTRUCTION_METHODS, LISTING_KEY, RESULT_METHODS, screenInstructions, screenListing, screenResult, screenToolCallArguments } from './screening.mjs';
 import { keyFor, presentedAgent } from '../guard/presented-agent.mjs';
 import { resolveScreenMode, screenCallRemote, screenResultRemote, shimSessionId } from './backend-screen.mjs';
 import { openPins, pinListing, resolvePinMode } from './pins.mjs';
@@ -92,7 +92,7 @@ async function launchServer(name, command, args) {
 
 const isObject = (m) => m !== null && typeof m === 'object' && !Array.isArray(m);
 
-const SCREENED_RESPONSE = (method) => !!LISTING_KEY[method] || RESULT_METHODS.has(method) || method === 'tools/call' || method === 'initialize';
+const SCREENED_RESPONSE = (method) => !!LISTING_KEY[method] || RESULT_METHODS.has(method) || method === 'tools/call' || INSTRUCTION_METHODS.has(method);
 
 function wellFormedResponse(message) {
   const hasResult = message.result !== undefined;
@@ -275,7 +275,7 @@ function forwardError({ message, line, entry, server }) {
   ));
 }
 
-function forwardInitialize({ message, line, server }) {
+function forwardInstructions({ message, line, server }) {
   const screened = screenInstructions(message.result);
   if (!screened.withheld) {
     process.stdout.write(`${line}\n`);
@@ -396,7 +396,7 @@ function createServerFilter({ child, pending, server, deniedTools, settings, age
       return;
     }
 
-    if (entry.method === 'initialize') forwardInitialize({ message, line, server });
+    if (INSTRUCTION_METHODS.has(entry.method)) forwardInstructions({ message, line, server });
     else if (RESULT_METHODS.has(entry.method) || entry.method === 'tools/call') await forwardResultMethod({ message, line, entry, server, ctx });
     else forwardListing({ message, method: entry.method, server, deniedTools, settings, agent, ctx });
   }, refuseUnscreenedServer(server, child)), { onOverflow });

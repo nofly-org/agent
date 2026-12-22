@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   call, in a task that waits for input and in the links of a "URL elicitation required" error: an answer that asks for
   a password, hides a link's real host or carries an injected model prompt is withheld, and the call is told why. An
   ordinary request for input passes unchanged.
+- **`nofly mcp-guard` screens the other two places the same revision moved.** Server instructions are screened in the
+  answer to `server/discover` as they are in `initialize`, and a tool result collected with `tasks/get` or
+  `tasks/result` as it is when the call answers directly.
 
 ## [0.3.68] - 2026-12-19
 

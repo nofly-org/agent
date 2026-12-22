@@ -35,7 +35,9 @@ export const LISTING_KEY = {
   'prompts/list': 'prompts',
 };
 
-export const RESULT_METHODS = new Set(['resources/read', 'prompts/get', 'completion/complete']);
+export const RESULT_METHODS = new Set(['resources/read', 'prompts/get', 'completion/complete', 'tasks/get', 'tasks/result']);
+
+export const INSTRUCTION_METHODS = new Set(['initialize', 'server/discover']);
 
 function extractResultText(value) {
   const collected = [];
