@@ -61,6 +61,14 @@ test('files that only look like them are still decided locally', () => {
   }
 });
 
+test('only a named custom agent is a subagent, and only the spec files Kiro loads are instructions', () => {
+  assert.equal(artifactKindFor('team/helper.agent.md'), 'subagent');
+  assert.equal(artifactKindFor('.agent.md'), 'rules');
+  assert.equal(artifactKindFor('.kiro/specs/login/design.md'), 'rules');
+  assert.equal(artifactKindFor('.kiro/steering/style.md'), 'rules');
+  assert.equal(artifactKindFor('.kiro/specs/login/notes.md'), null);
+});
+
 test('ordinary work is still decided locally', () => {
   assert.equal(guardNeedsServer('Write', { file_path: 'src/index.ts', content: 'x' }, false), false);
   assert.equal(guardNeedsServer('Write', { file_path: 'README.md', content: '# hi' }, false), false);

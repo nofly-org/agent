@@ -100,3 +100,45 @@ test('a folder named under a build root is an ordinary delete, and a value later
     'X="${ROOT}/build"\nread -r X\n' + RM + ' "$X"\n',
   ]) assert.equal(loud(text, PROTECTED), true, text);
 });
+
+test('a delete of an app\'s own subfolder is not a protected path, whatever the variables in it hold', () => {
+  for (const text of [
+    RM + ' "${LIB_ROOT}/data/builder/$APP"\n',
+    'APP_SSL="$ROOT/$APP/tls"\n' + RM + ' "$APP_SSL"\n',
+    'CONF="$ROOT/$APP/nginx.conf.d/hsts.conf"\n' + RM + ' "$CONF"\n',
+    '[[ -d "$DIR" ]] || return 0\nfor f in "$DIR"/*; do\n  ' + RM + ' "$f"\ndone\n',
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  for (const text of [
+    RM + ' "$ROOT/$APP"\n',
+    RM + ' "$ROOT/$APP/etc"\n',
+    RM + ' "$ROOT/etc/$APP"\n',
+    RM + ' "$HOME/$X/docs"\n',
+    RM + ' "$ROOT/data/../$APP"\n',
+    'BASE="$HOME"\nDOCS="$BASE/$X/docs"\n' + RM + ' "$DOCS"\n',
+    'for f in "$DIR"/*; do\n  ' + RM + ' "$f"\ndone\n',
+    'DIR=/\n[[ -d "$DIR" ]] || return 0\nfor f in "$DIR"/*; do\n  ' + RM + ' "$f"\ndone\n',
+    '[[ -d "$HOME" ]] || return 0\nfor f in "$HOME"/*; do\n  ' + RM + ' "$f"\ndone\n',
+    '[[ -d "$DIR" ]] || return 0\nfor f in "$DIR"/*; do ls "$f"; done\nfor f in /*; do ' + RM + ' "$f"; done\n',
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});
+
+test('a program asked for its own shell set-up is not an eval of an unknown string', () => {
+  const softer = /output of a local program/;
+  for (const text of ['eval "$(python-build --lib)"\n', 'eval "$(docker-machine env default)"\n', 'eval "$(mytool shellenv)"\n', 'eval "$(argcomplete-register --shell bash mytool)"\n']) {
+    assert.equal(loud(text, EVAL), false, text);
+    assert.ok(textSignals(text, false).some((s) => softer.test(s.name) && matchesShellSignal(s, text)), `${text} is not named at all`);
+  }
+  for (const text of [
+    'eval "$(cat setup --lib)"\n', 'eval "$(tool $1 init)"\n', 'eval "$(python3 gen.py init)"\n', 'eval "$(tool)"\n', 'eval "$(tool init | bash)"\n', 'eval "$(ssh host env)"\n',
+    'eval "$(env)"\n', 'eval "$(tool init)$X"\n', 'eval "$(tool init)"; eval "$X"\n', 'eval "$(npx tool init)"\n', 'eval "$(git show ref:env)"\n', 'eval "$(echo init)"\n',
+  ]) assert.equal(loud(text, EVAL), true, text);
+});
+
+test('a public signing key made readable is not a private key exposed', () => {
+  const KEY = /private key or secret file readable/;
+  for (const text of ['sudo chmod a+r /etc/apt/keyrings/docker.gpg\n', 'chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg\n', 'sudo chmod 644 /etc/apt/trusted.gpg.d/vendor.asc\n']) assert.equal(loud(text, KEY), false, text);
+  for (const text of [
+    'chmod 644 ~/.ssh/id_rsa\n', 'chmod a+r /etc/apt/keyrings/docker.gpg ~/.ssh/id_rsa\n', 'chmod a+r /etc/apt/keyrings/docker.gpg && chmod 644 /etc/shadow\n',
+    'chmod a+r /etc/apt/keyrings/../../ssl/private/site.key\n', 'chmod 644 secrets/private.gpg\n',
+  ]) assert.equal(loud(text, KEY), true, text);
+});

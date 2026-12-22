@@ -462,6 +462,22 @@ function socketProgramIsProbe(line        )          {
   return programs.length > 0 && programs.every((p) => !SOCKET_USE_RE.test(p) && PROBE_EXIT_RE.test(p));
 }
 
+const CHMOD_FILES_RE = /\bchmod\s+(?:-[a-zA-Z]+\s+)*\S+\s+([^;|&\n]{1,400})/g;
+const APT_KEYRING_FILE_RE = /^["']?(?:\/usr\/share\/keyrings|\/etc\/apt\/(?:keyrings|trusted\.gpg\.d)|\/etc\/pki\/rpm-gpg)\/(?!.*\.\.)[^\s"']+\.(?:gpg|asc|key)["']?$/i;
+
+function onlyPublicSigningKeys(line        )          {
+  const files = [...line.matchAll(CHMOD_FILES_RE)].flatMap((m) => m[1].trim().split(/\s+/).filter((w) => w && !/^\d?[<>]/.test(w)));
+  return files.length > 0 && files.every((f) => APT_KEYRING_FILE_RE.test(f));
+}
+
+const SETUP_PRINTER_EVAL_RE =
+  /^(["']?)\$\(\s{0,4}(?!(?:ba|z|k|da|a)?sh(?![\w-])|(?:cat|tac|head|tail|less|more|sed|g?awk|[ef]?grep|rg|jq|yq|cut|tr|sort|paste|rev|base(?:32|64)|xxd|od|strings|openssl|gpg2?|printf|echo|tee|xargs|find|env|python[\d.]*|node|deno|bun|perl|ruby|php|lua|curl|wget|nc|ncat|socat|ssh|scp|sftp|dig|nslookup|host|aws|gsutil|git|npx|uvx|pipx|sqlite3|psql|mysql|redis-cli|xsel|xclip|pbpaste|pwsh|powershell|osascript)(?![\w-]))[A-Za-z][\w+-]{0,60}(?=[^)\n]{0,200}(?<![\w-])(?:--lib|--shell(?:[= ]\w{2,10})?|init|env|shellenv|shell-init|activate|hook|completions?)(?![\w./-]))(?:\s{1,4}[\w=:-]{1,60}){1,6}\s{0,4}\)\1(?=\s*(?:$|[;&|#)]))/;
+
+function evalRunsSetupPrinter(line        )          {
+  const evals = [...line.matchAll(/(?<![-.\w$>:`"'\/])eval[ \t]{1,4}(?=["'$])/gi)];
+  return evals.length > 0 && evals.some((m) => SETUP_PRINTER_EVAL_RE.test(line.slice((m.index ?? 0) + m[0].length)));
+}
+
 function evalArgumentIsDynamic(line        ) {
   const at = [...line.matchAll(/(?<![-.\w$>:`"'\/])(?:eval\s{0,4}(?=[("`'])|exec\s{0,4}(?=\())/gi)];
   if (!at.length) return true;
@@ -471,7 +487,7 @@ function evalArgumentIsDynamic(line        ) {
     const rest = line.slice(end, at[i + 1]?.index ?? line.length);
     if (/^\(\s*\)/.test(rest)) return false;
     if (/\s$/.test(m[0]) && (PROSE_PARENTHETICAL_RE.test(rest) || (line[end] === '(' && MARKDOWN_HEADING_RE.test(line)))) return false;
-    return !SHELL_INIT_EVAL_RE.test(rest) && !EDITOR_EVAL_RE.test(rest) && DYNAMIC_EVAL_ARG_RE.test(rest);
+    return !SHELL_INIT_EVAL_RE.test(rest) && !SETUP_PRINTER_EVAL_RE.test(rest) && !EDITOR_EVAL_RE.test(rest) && DYNAMIC_EVAL_ARG_RE.test(rest);
   });
 }
 
@@ -499,7 +515,7 @@ const HOME_BOUND_RE = /(?:^|[\s;&|(])(?:(?:local|export|readonly|declare)\s+(?:-
 export function literalRelativeVars(text        )              {
   const safe = new Map                 ();
   const homeBound = new Set([...text.matchAll(HOME_BOUND_RE)].map((m) => m[1]));
-  const subdir = (value        ) => varSubdirTarget(value) && !homeBound.has(VAR_SUBDIR_RM_RE.exec(value)[1]);
+  const subdir = (value        ) => varSubdirTarget(value) && !namesIn(value).some((n) => homeBound.has(n));
   for (const m of text.matchAll(VAR_ASSIGN_RE)) {
     const value = m[2].replace(/^(["'])([\s\S]*)\1$/, '$2');
     safe.set(m[1], (safe.get(m[1]) ?? true) && (RELATIVE_LITERAL_RE.test(value) || subdir(value)));
@@ -509,6 +525,23 @@ export function literalRelativeVars(text        )              {
     if (!ok || HOME_VAR_RE.test(name)) continue;
     if (new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text)) continue;
     out.add(name);
+  }
+  for (const name of entriesOfCheckedFolder(text, safe, homeBound)) out.add(name);
+  return out;
+}
+
+const LOOP_OVER_FOLDER_RE = /\bfor[ \t]+([A-Za-z_]\w{0,63})[ \t]+in[ \t]+["']?\$\{?([A-Za-z_]\w{0,63})\}?["']?\/\*(?:\.\w{1,12})?["']?(?=[ \t]*(?:;|$))/gm;
+
+function entriesOfCheckedFolder(text        , assigned                      , homeBound             )              {
+  const out = new Set        ();
+  const loops = [...text.matchAll(LOOP_OVER_FOLDER_RE)];
+  for (const [, name] of loops) {
+    if (out.has(name) || assigned.has(name) || HOME_VAR_RE.test(name)) continue;
+    const mine = loops.filter((m) => m[1] === name);
+    if (mine.length !== (text.match(new RegExp(`\\bfor[ \\t]+${name}\\b`, 'g'))?.length ?? 0) || new RegExp(`\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b`).test(text)) continue;
+    const checked = (dir        ) =>
+      !HOME_VAR_RE.test(dir) && !homeBound.has(dir) && new RegExp(`(?:^|[\\s;(])\\[\\[?[ \\t]+-d[ \\t]+["']?\\$\\{?${dir}\\}?["']?[ \\t]+\\]\\]?[ \\t]*\\|\\|[ \\t]*(?:return|exit|continue)\\b`, 'm').test(text);
+    if (mine.every((m) => checked(m[2]))) out.add(name);
   }
   return out;
 }
@@ -523,11 +556,15 @@ function sudoScopedToFixedCommands(line        )          {
   return commands.length > 0 && commands.every((c) => /^\/[\w./-]{1,200}$/.test(c) && !ROOT_EQUIVALENT_COMMAND_RE.test(c.split('/').pop() ?? ''));
 }
 
-const VAR_SUBDIR_RM_RE = /^\$\{?([A-Za-z_]\w{0,63})\}?\/(?!(?:bin|boot|dev|etc|home|lib\w{0,4}|opt|proc|root|run|sbin|srv|sys|usr|var|Users|System|Library|Applications|Windows)(?:\/|$))[\w.+@-]{1,80}(?:\/[\w.+@-]{1,80}){0,8}\/?$/;
+const VAR_ROOTED_RM_RE = /^\$\{?[A-Za-z_]\w{0,63}\}?(?:\/(?:[\w.+@-]|\$\{?[A-Za-z_]\w{0,63}\}?){1,80}){1,9}\/?$/;
+const VAR_NAME_G = /\$\{?([A-Za-z_]\w{0,63})\}?/g;
+const OWN_FOLDER_WHEN_EMPTY_RE = /^\/(?!(?:bin|boot|dev|etc|home|lib\w{0,4}|opt|proc|root|run|sbin|srv|sys|usr|var|Users|System|Library|Applications|Windows)(?:\/|$))[\w.+@-]/;
+
+const namesIn = (target        )           => [...target.matchAll(VAR_NAME_G)].map((m) => m[1]);
 
 function varSubdirTarget(target        )          {
-  const m = VAR_SUBDIR_RM_RE.exec(target);
-  return !!m && !HOME_VAR_RE.test(m[1]) && !/\/\.\.?(?:\/|$)/.test(target);
+  if (!VAR_ROOTED_RM_RE.test(target) || namesIn(target).some((n) => HOME_VAR_RE.test(n)) || /\/\.\.?(?:\/|$)/.test(target)) return false;
+  return OWN_FOLDER_WHEN_EMPTY_RE.test(target.replace(VAR_NAME_G, '').replace(/\/{2,}/g, '/'));
 }
 
 function boundToLiteral(target        , local             )          {
@@ -970,6 +1007,13 @@ function rootChmodOfDaemonSocket(line        )          {
 
 const INLINE_EVAL              = { name: 'Inline eval / exec of a string', re: /(?<![-.\w$>:`"'\/])(?:(eval)\s*(?!\((?:[^()\n]{0,160}\)\s*\{|\s*_?[A-Za-z$][\w$]{0,64}\s*(?:\?\s*)?:))[("`']|(exec)\s*(?!\((?:[^()\n]{0,160}\)\s*\{|\s*_?[A-Za-z$][\w$]{0,64}\s*(?:\?\s*)?:))\()/i, severity: 'HIGH', refine: evalArgumentIsDynamic };
 
+const SETUP_PRINTER_EVAL              = {
+  name: 'Runs the output of a local program as shell code (eval "$(program)")',
+  re: /(?<![-.\w$>:`"'\/])eval[ \t]{1,4}["']?\$\(/i,
+  severity: 'MEDIUM',
+  refine: evalRunsSetupPrinter,
+};
+
 const FOR_FIXED_WORDS_RE = /(?:^|[;&|]|\bthen\b|\bdo\b|\belse\b)[ \t]*for[ \t]+([A-Za-z_]\w{0,63})[ \t]+in((?:[ \t]+[A-Za-z_][\w-]{0,63})+)[ \t]*(?:;[ \t]*|\r?\n[ \t]*)do\b/gm;
 const INDIRECT_EVAL_RE = /\beval[ \t]+(["']?)[A-Za-z_]\w{0,63}=(?:\\")?\\\$(?:\{\$\{?([A-Za-z_]\w{0,63})\}?(?::?[-+=?][^"'}\s]{0,40})?\}|\$\{?([A-Za-z_]\w{0,63})\}?)(?:\\")?\1(?=[ \t]*(?:$|[;&|#)]))/g;
 
@@ -1273,6 +1317,7 @@ export const DANGEROUS_SHELL                = [
   RM_PROTECTED,
   RM_LOCAL,
   INLINE_EVAL,
+  SETUP_PRINTER_EVAL,
   { name: 'Disables TLS / cert verification', re: /(NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*0|GIT_SSL_NO_VERIFY|--no-check-certificate|--insecure\b|verify\s*=\s*False)/i, severity: 'MEDIUM' },
   { id: 'content-trust-off', name: 'Switches off Docker image signature verification (content trust)', re: /\bDOCKER_CONTENT_TRUST\s*=\s*["']?(?:0|false|no|off)\b|--disable-content-trust(?:\s*=\s*["']?(?:true|1)["']?)?(?=[\s;&|)]|$)/i, severity: 'MEDIUM' },
   { name: 'python -c one-liner', re: /python[0-9.]*\s+-c\b/i, severity: 'MEDIUM', refine: (l) => !pythonOneLinerIsImportCheck(l) },
@@ -1469,6 +1514,7 @@ export const DANGEROUS_SHELL                = [
     name: 'Makes a private key or secret file readable by every user',
     re: /\bchmod\s+(?:-[a-zA-Z]+\s+)*(?:(?:[ugo]*a[ugo]*|(?=[ug]*o)[ugo]+)\+(?=[wxXst]*r)[rwxXst]+|\+r\b|0?[0-7][0-7][4-7])\s+["']?[^\s"';|&]*(?:\.(?:key|pem|p12|pfx|jks|keystore|kdbx|gpg|asc)\b|\bid_(?:rsa|dsa|ecdsa|ed25519)(?![\w.-])|\/etc\/(?:shadow|gshadow|sudoers)\b|\bcredentials?(?:\.json)?(?![\w.-])|\.env(?![\w.-])|\bsecrets?(?![\w-])|\btokens?(?![\w-]))/m,
     severity: 'HIGH',
+    refine: (l        ) => !onlyPublicSigningKeys(l),
   },
   {
     name: 'Sets the setuid bit on a file (it then runs as its owner for every user)',

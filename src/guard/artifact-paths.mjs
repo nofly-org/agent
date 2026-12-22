@@ -58,7 +58,7 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)(?:\.opencode|\.kilo|\.config\/(?:opencode|kilo))\/(?:agents?|modes?)\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.(?:augment|rovodev|rulesync|bmad-core)\/(?:sub)?agents\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.(?:agents|continue)\/checks\/[^/]+\.md$/i, kind: 'subagent' },
-  { re: /\.agent\.md$/i, kind: 'subagent' },
+  { re: /[^/]\.agent\.md$/i, kind: 'subagent' },
 
   { re: /(^|\/)\.well-known\/agent(?:-card)?\.json$/i, kind: 'agent-card' },
   { re: /(^|\/)agent[-_]card\.json$/i, kind: 'agent-card' },
@@ -195,10 +195,12 @@ export function normalizeArtifactPath(path        )         {
   return (drive || lead) + out.join('/');
 }
 
+const SPEC_NOTE_RE = /(?:^|\/)\.kiro\/specs\//i;
+
 export function artifactKindFor(path        )                              {
   const p = normalizeArtifactPath(path);
   if (!p) return null;
   for (const { re, kind } of ARTIFACT_PATHS) if (re.test(p)) return kind;
-  return isInstructionPath(p) ? 'rules' : null;
+  return isInstructionPath(p) && !SPEC_NOTE_RE.test(p) ? 'rules' : null;
 }
 

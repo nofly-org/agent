@@ -12,6 +12,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Replit, OpenClaw, Hermes, iFlow, Pi, Zencoder, Tabnine and Spec Kit, Codex command rules, settings of Kilo, Pi, Amp,
   Vibe and Rovo Dev, worktree and environment set-up files, scheduled prompts and review bot settings.
 
+### Fixed
+- **Fewer false alarms on ordinary install and maintenance scripts.** Deleting an app's own subfolder
+  (`rm -rf "$ROOT/$APP/tls"`), emptying a folder the script just checked exists, and `eval "$(tool init)"` for a
+  program that prints its own shell set-up are no longer read as a protected-path delete or an eval of an unknown
+  string. The same commands on a system folder, the home folder or a command's raw output still are.
+- **Making a public package signing key readable is no longer called exposing a private key.** `chmod a+r` on a file
+  in `/etc/apt/keyrings` or `/usr/share/keyrings` is how every apt install guide sets up a repository.
+- A bare `.agent.md` is an instruction file and `name.agent.md` a custom agent, and loose notes under `.kiro/specs/`
+  are no longer read as instructions.
+
 ## [0.3.68] - 2026-12-19
 
 ### Added
