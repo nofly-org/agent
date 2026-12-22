@@ -162,6 +162,11 @@ test('a machine with no coding agent is not called clean', (t) => {
 const REFUSED = [
   [['--fix', '--agent', 'claude-codex'], /✗ Unknown agent\(s\): claude-codex\. Supported: claude, cursor, .*, zed, continue, roo, trae, all\./],
   [['--fix', '--agent', 'claude-code,nope', '--apply'], /✗ Unknown agent\(s\): nope\. Supported: claude, /],
+  [['--fix', '--apply', '--agent', ''], /--agent needs the name of an agent\. Supported: claude, /],
+  [['--fix', '--apply', '--agent=,'], /--agent needs the name of an agent\. Supported: claude, /],
+  [['--fix', '--apply', 'claude'], /nofly doctor does not take "claude" here\. Name an agent with --agent/],
+  [['--fix', '--apply', '--project', './work'], /nofly doctor does not take "\.\/work" here/],
+  [['--undo', '000001'], /nofly doctor does not take "000001" here/],
   [['--apply'], /--apply goes with --fix/],
   [['--undo', '--fix'], /--undo stands on its own/],
   [['--undo', '--agent', 'claude'], /--undo stands on its own/],

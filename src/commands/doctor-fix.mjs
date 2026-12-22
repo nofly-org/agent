@@ -14,6 +14,7 @@ import { projectRoots } from '../inventory/project-roots.mjs';
 import { printSendingNotice } from './install-hook.mjs';
 
 const FIXABLE = [...AGENT_KEYS, ...Object.keys(NO_HOOK_AGENTS)];
+const SUPPORTED = `Supported: ${FIXABLE.join(', ')}, all.`;
 const labelOf = (key) => AGENT_LABELS[key] ?? NO_HOOK_AGENTS[key]?.label ?? key;
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const home = () => os.homedir();
@@ -24,18 +25,20 @@ function stop(message) {
   process.exit(EXIT_USAGE);
 }
 
-function checkFlags(flags) {
+function checkFlags(flags, words) {
+  if (words.length) stop(`${bold('nofly doctor')} does not take ${shown(words[0])} here. Name an agent with ${bold('--agent')}, and run it in the folder you mean with ${bold('--project')}.`);
   if (flags['all-users']) stop(`${bold('nofly doctor --fix')} changes only your own files, so it does not take ${bold('--all-users')}.`);
   if (flags.undo && (flags.fix || flags.apply || flags.agent || flags.project)) stop(`${bold('--undo')} stands on its own: ${bold('nofly doctor --undo')}`);
   if (flags.apply && !flags.fix) stop(`${bold('--apply')} goes with ${bold('--fix')}: ${bold('nofly doctor --fix --apply')}`);
+  if (flags.agent !== undefined && !/[^\s,]/.test(flags.agent)) stop(`${bold('--agent')} needs the name of an agent. ${SUPPORTED}`);
   if (!ownsHome(home())) stop(`The home folder ${bold(home())} belongs to another account, so NoFly changes nothing in it. Run this as the person who owns it, without sudo.`);
 }
 
 function chosenAgents(flags) {
   const installed = installedCodingAgents().map(({ vendor, name }) => ({ vendor, name, key: agentKey(vendor) }));
-  if (!flags.agent) return { agents: installed, missing: [] };
+  if (flags.agent === undefined) return { agents: installed, missing: [] };
   const { keys, unknown, all } = requestedAgents(flags.agent, (key) => FIXABLE.includes(key));
-  if (unknown.length) stop(`Unknown agent(s): ${unknown.join(', ')}. Supported: ${FIXABLE.join(', ')}, all.`);
+  if (unknown.length) stop(`Unknown agent(s): ${unknown.join(', ')}. ${SUPPORTED}`);
   if (all) return { agents: installed, missing: [] };
   return { agents: installed.filter(({ key }) => keys.includes(key)), missing: keys.filter((key) => !installed.some((agent) => agent.key === key)) };
 }
@@ -224,8 +227,8 @@ function undo(flags) {
   console.log('');
 }
 
-export function cmdDoctorFix(flags) {
-  checkFlags(flags);
+export function cmdDoctorFix(flags, words = []) {
+  checkFlags(flags, words);
   if (flags.undo) return undo(flags);
   return flags.apply ? applyNow(flags) : preview(flags);
 }

@@ -199,8 +199,8 @@ function jsonReport({ inventory, score, grade, risky, issues, unguarded, dotenvK
   };
 }
 
-export async function cmdDoctor(flags) {
-  if (flags.fix || flags.apply || flags.undo) return (await import('./doctor-fix.mjs')).cmdDoctorFix(flags);
+export async function cmdDoctor(flags, words) {
+  if (flags.fix || flags.apply || flags.undo) return (await import('./doctor-fix.mjs')).cmdDoctorFix(flags, words);
   const inventory = collectInventory();
   const risky = dedupeRisky([
     ...riskyArtifactsIn(inventory.mcpServers, 'mcp'),

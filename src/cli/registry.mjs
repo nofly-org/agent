@@ -49,7 +49,7 @@ export const COMMANDS = {
   selftest: (f) => import('../commands/selftest.mjs').then((m) => m.cmdSelftest(f)),
   protect: (f) => import('../commands/protect.mjs').then((m) => m.cmdProtect(f)),
   ledger: (f) => import('../commands/ledger.mjs').then((m) => m.cmdLedger(f)),
-  doctor: (f) => import('../commands/doctor.mjs').then((m) => m.cmdDoctor(f)),
+  doctor: (f, p) => import('../commands/doctor.mjs').then((m) => m.cmdDoctor(f, p)),
   new: (f, p) => import('../commands/new.mjs').then((m) => m.cmdNew(f, p)),
   mcp: (f, p) => import('../commands/mcp.mjs').then((m) => m.cmdMcp(f, p)),
   secrets: (f, p) => import('../commands/secrets.mjs').then((m) => m.cmdSecrets(f, p)),
