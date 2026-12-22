@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { SettingsFileError, readJsonFile, writeFileAtomic, writeJsonFile } from '../core/json-file.mjs';
+import { SettingsFileError, makeDir, makeExecutable, readJsonFile, removeFile, writeFileAtomic, writeJsonFile } from '../core/json-file.mjs';
+import { homeDir, ownHome } from '../core/planned-writes.mjs';
 import { LLM_PROXY_BASE, PACKAGE_SPEC, NOFLY_ANY_HOOK_RE, SELF_PATH, hookCommand, noflyHookRe, powershellCommand, refreshedHookCommand } from './hook-command.mjs';
 import { kimiHome } from '../inventory/discovery/platform.mjs';
 import { VERSION } from '../core/version.mjs';
@@ -161,7 +161,7 @@ export function installCodexAt(file, portable) {
 export const AGENT_INSTALLERS = {
   claude(global) {
     const portable = !global;
-    const dir = global ? path.join(os.homedir(), '.claude') : path.join(process.cwd(), '.claude');
+    const dir = global ? path.join(homeDir(), '.claude') : path.join(process.cwd(), '.claude');
     const file = path.join(dir, 'settings.json');
     const settings = readJsonFile(file);
     const hooks = hooksOf(settings, file);
@@ -216,13 +216,13 @@ export const AGENT_INSTALLERS = {
   },
 
   codex(global) {
-    const dir = global ? path.join(os.homedir(), '.codex') : path.join(process.cwd(), '.codex');
+    const dir = global ? path.join(homeDir(), '.codex') : path.join(process.cwd(), '.codex');
     return { ...installCodexAt(path.join(dir, 'hooks.json'), !global), note: CODEX_TRUST_NOTE };
   },
 
   gemini(global) {
     const portable = !global;
-    const dir = global ? path.join(os.homedir(), '.gemini') : path.join(process.cwd(), '.gemini');
+    const dir = global ? path.join(homeDir(), '.gemini') : path.join(process.cwd(), '.gemini');
     const file = path.join(dir, 'settings.json');
     const settings = readJsonFile(file);
     const hooks = hooksOf(settings, file);
@@ -251,7 +251,7 @@ export const AGENT_INSTALLERS = {
 
   cursor(global) {
     const portable = !global;
-    const dir = global ? path.join(os.homedir(), '.cursor') : path.join(process.cwd(), '.cursor');
+    const dir = global ? path.join(homeDir(), '.cursor') : path.join(process.cwd(), '.cursor');
     const file = path.join(dir, 'hooks.json');
     const cfg = readJsonFile(file);
     if (cfg.version === undefined) cfg.version = 1;
@@ -280,7 +280,7 @@ export const AGENT_INSTALLERS = {
 
   windsurf(global) {
     const portable = !global;
-    const dir = global ? path.join(os.homedir(), '.codeium', 'windsurf') : path.join(process.cwd(), '.windsurf');
+    const dir = global ? path.join(homeDir(), '.codeium', 'windsurf') : path.join(process.cwd(), '.windsurf');
     const file = path.join(dir, 'hooks.json');
     const cfg = readJsonFile(file);
     const hooks = hooksOf(cfg, file);
@@ -341,7 +341,7 @@ export const AGENT_INSTALLERS = {
     let changed = dropLegacyClineHooks(global);
     for (const { file, body } of planned) {
       writeFileAtomic(file, body);
-      fs.chmodSync(file, 0o755);
+      makeExecutable(file);
       changed = true;
     }
     return { file: dir, changed };
@@ -349,7 +349,7 @@ export const AGENT_INSTALLERS = {
 
   aider(global) {
     const portable = !global;
-    const file = global ? path.join(os.homedir(), '.aider.conf.yml') : path.join(process.cwd(), '.aider.conf.yml');
+    const file = global ? path.join(homeDir(), '.aider.conf.yml') : path.join(process.cwd(), '.aider.conf.yml');
     let text = fs.existsSync(file) ? readSettingsText(file) : '';
     if (/#\s*nofly llm guard/i.test(text) || text.includes(LLM_PROXY_BASE)) {
       return { file, changed: false };
@@ -437,7 +437,7 @@ export const AGENT_INSTALLERS = {
       const file = rcFile ?? rc[0];
       const text = rcFile ? readSettingsText(file) : '';
       if (noflyHookRe('tool-guard').test(text)) return { file, changed: false, note: CRUSH_NOTE };
-      fs.mkdirSync(path.dirname(file), { recursive: true });
+      makeDir(path.dirname(file));
       const head = text.trim() ? `${text.replace(/\s+$/, '')}\n` : '';
       writeFileAtomic(file, `${head}hook add PreToolUse --name ${CRUSH_HOOK_NAME} --timeout ${HOOK_TIMEOUT_SEC} --command ${shSingle(command)}\n`);
       return { file, changed: true, note: CRUSH_NOTE };
@@ -458,7 +458,7 @@ export const AGENT_INSTALLERS = {
     const add = KIMI_EVENTS.filter(([, verb]) => !blocks.some((b) => noflyHookRe(verb).test(b.body))).map(([event, verb]) =>
       `[[hooks]]\nevent = "${event}"\ncommand = ${tomlString(hookCommand(`${verb} --agent kimi`))}\ntimeout = ${HOOK_TIMEOUT_SEC}\n`);
     if (!add.length) return { file, changed: false, note: KIMI_NOTE };
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    makeDir(path.dirname(file));
     const head = text.trim() ? `${text.replace(/\s+$/, '')}\n\n` : '';
     writeFileAtomic(file, `${head}${add.join('\n')}`);
     return { file, changed: true, note: KIMI_NOTE };
@@ -528,7 +528,7 @@ export const AGENT_INSTALLERS = {
   },
 
   opencode(global) {
-    const file = global ? path.join(os.homedir(), '.config', 'opencode', 'plugins', 'nofly.js') : path.join(process.cwd(), '.opencode', 'plugins', 'nofly.js');
+    const file = global ? path.join(homeDir(), '.config', 'opencode', 'plugins', 'nofly.js') : path.join(process.cwd(), '.opencode', 'plugins', 'nofly.js');
     return { ...writeOwnedText(file, opencodePlugin(!global)), note: 'Restart OpenCode to load the plugin.' };
   },
 
@@ -558,7 +558,7 @@ const DROID_EVENTS = QODER_EVENTS;
 
 const ANTIGRAVITY_NOTE = 'Antigravity screens tool calls only: its prompt and tool-result hooks cannot refuse anything, and it does not document what it does when a hook fails, so NoFly always answers with an explicit decision. Run "nofly selftest --agent antigravity" in the surface you use - a forum report says the IDE may not run PreToolUse hooks yet.';
 
-export const antigravityHookFile = (global) => (global ? path.join(os.homedir(), '.gemini', 'config', 'hooks.json') : path.join(process.cwd(), '.agents', 'hooks.json'));
+export const antigravityHookFile = (global) => (global ? path.join(homeDir(), '.gemini', 'config', 'hooks.json') : path.join(process.cwd(), '.agents', 'hooks.json'));
 
 function stripAntigravity(cfg) {
   const group = cfg?.nofly;
@@ -572,7 +572,7 @@ const KIMI_EVENTS = QODER_EVENTS;
 
 const KIMI_NOTE = 'Kimi Code reads hooks only from its user config, so the guard covers every project on this machine. Kimi Code lets a call run when a hook fails, so a guard that cannot start screens nothing.';
 
-export const kimiConfigFile = () => path.join(kimiHome(os.homedir(), true), 'config.toml');
+export const kimiConfigFile = () => path.join(kimiHome(homeDir(), ownHome()), 'config.toml');
 
 const tomlString = (s) => (/['\r\n]/.test(s) ? JSON.stringify(s) : `'${s}'`);
 
@@ -597,7 +597,7 @@ const shSingle = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 export function crushHookFiles(global) {
   if (global) {
-    const dir = path.join(os.homedir(), '.config', 'crush');
+    const dir = path.join(homeDir(), '.config', 'crush');
     return { rc: [path.join(dir, 'crushrc')], json: [path.join(dir, 'crush.json')] };
   }
   const dir = process.cwd();
@@ -649,7 +649,7 @@ function writeIfChanged(file, body) {
   }
   if (current === body) return false;
   writeFileAtomic(file, body);
-  if (process.platform !== 'win32') fs.chmodSync(file, 0o755);
+  if (process.platform !== 'win32') makeExecutable(file);
   return true;
 }
 
@@ -703,8 +703,8 @@ export function gooseHooks(portable) {
   return { hooks: { PreToolUse: entry('tool-guard'), PostToolUse: entry('result-guard'), SessionStart: entry('session-guard') } };
 }
 
-export function ampConfigDir(env = process.env) {
-  return env.XDG_CONFIG_HOME ? path.join(path.resolve(env.XDG_CONFIG_HOME), 'amp') : path.join(os.homedir(), '.config', 'amp');
+export function ampConfigDir(env = ownHome() ? process.env : {}) {
+  return env.XDG_CONFIG_HOME ? path.join(path.resolve(env.XDG_CONFIG_HOME), 'amp') : path.join(homeDir(), '.config', 'amp');
 }
 
 const PLUGIN_TIMEOUT_MS = 30_000;
@@ -813,7 +813,7 @@ function dropLegacyCodexEvents(settings) {
 }
 
 function dropLegacyClineHooks(global) {
-  const file = global ? path.join(os.homedir(), '.cline', 'hooks.json') : path.join(process.cwd(), '.cline', 'hooks.json');
+  const file = global ? path.join(homeDir(), '.cline', 'hooks.json') : path.join(process.cwd(), '.cline', 'hooks.json');
   if (!fs.existsSync(file)) return false;
   try {
     return uninstallJson(file, nestedStrip(stripGrouped)).changed;
@@ -865,7 +865,7 @@ function uninstallJson(file, strip, { dropWhen = (cfg) => !Object.keys(cfg).leng
   const cfg = readJsonFile(file);
   const removed = strip(cfg);
   if (!removed) return { file, changed: false, removed: 0 };
-  if (dropWhen(cfg)) fs.rmSync(file, { force: true });
+  if (dropWhen(cfg)) removeFile(file);
   else writeJsonFile(file, cfg);
   return { file, changed: true, removed };
 }
@@ -878,7 +878,7 @@ function nestedStrip(strip) {
   };
 }
 
-const homeOrCwd = (global, ...parts) => (global ? path.join(os.homedir(), ...parts) : path.join(process.cwd(), ...parts));
+const homeOrCwd = (global, ...parts) => (global ? path.join(homeDir(), ...parts) : path.join(process.cwd(), ...parts));
 
 const AIDER_BLOCK_RE = /\n?# --- nofly llm guard ---\n[\s\S]*?# --- end nofly ---\n?/;
 
@@ -927,7 +927,7 @@ export const AGENT_UNINSTALLERS = {
   cursor: (global) => uninstallJson(homeOrCwd(global, '.cursor', 'hooks.json'), nestedStrip(stripFlat), {
     dropWhen: (cfg) => Object.keys(cfg).every((k) => k === 'version'),
   }),
-  windsurf: (global) => uninstallJson(global ? path.join(os.homedir(), '.codeium', 'windsurf', 'hooks.json') : path.join(process.cwd(), '.windsurf', 'hooks.json'), nestedStrip(stripFlat)),
+  windsurf: (global) => uninstallJson(global ? path.join(homeDir(), '.codeium', 'windsurf', 'hooks.json') : path.join(process.cwd(), '.windsurf', 'hooks.json'), nestedStrip(stripFlat)),
   copilot: uninstallCopilot,
   aider(global) {
     const file = homeOrCwd(global, '.aider.conf.yml');
@@ -1030,7 +1030,7 @@ export const AGENT_UNINSTALLERS = {
     return { file: hooks, changed: removed > 0, removed };
   },
   opencode(global) {
-    const file = global ? path.join(os.homedir(), '.config', 'opencode', 'plugins', 'nofly.js') : path.join(process.cwd(), '.opencode', 'plugins', 'nofly.js');
+    const file = global ? path.join(homeDir(), '.config', 'opencode', 'plugins', 'nofly.js') : path.join(process.cwd(), '.opencode', 'plugins', 'nofly.js');
     const removed = removeOwned(file, (t) => PLUGIN_MARK_RE.test(t));
     return { file, changed: removed > 0, removed };
   },

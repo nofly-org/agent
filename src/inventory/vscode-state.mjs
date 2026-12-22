@@ -66,7 +66,20 @@ function decode(value) {
   }
 }
 
-export function readStateKeys(file, keys) {
+const WAL = 2;
+
+function keepsLogBeside(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(20);
+    fs.readSync(fd, head, 0, 20, 0);
+    return head[18] === WAL || head[19] === WAL;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function readStateKeys(file, keys, { touch = true } = {}) {
   if (!fs.existsSync(file)) return { state: 'absent' };
   const lib = loadSqlite();
   if (!lib?.DatabaseSync) return { state: 'unreadable', reason: 'sqlite-unavailable' };
@@ -75,6 +88,7 @@ export function readStateKeys(file, keys) {
   let cleanup = null;
   try {
     try {
+      if (!touch && keepsLogBeside(file)) throw new Error('opening it would create files beside it');
       db = new lib.DatabaseSync(file, { readOnly: true });
       db.prepare('SELECT 1 FROM ItemTable LIMIT 1').get();
     } catch {

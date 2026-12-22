@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseJsonc } from './jsonc.mjs';
+import { planned, planning } from './planned-writes.mjs';
 import { readFailure, readRegularText } from './safe-read.mjs';
 
 const MAX_SETTINGS_BYTES = 256 * 1024 * 1024;
@@ -17,7 +19,7 @@ export function readJsonFile(file) {
   if (!raw.trim()) return {};
   let parsed;
   try {
-    parsed = JSON.parse(raw.replace(/^﻿/, ''));
+    parsed = planning() ? parseJsonc(raw) : JSON.parse(raw.replace(/^﻿/, ''));
   } catch {
     throw new SettingsFileError(`${file} is not valid JSON (comments and trailing commas are not supported here) - fix or move it first; nothing was changed.`);
   }
@@ -107,7 +109,20 @@ export function outsideProject(file, project = process.cwd()) {
   return insideDir(realRoot, real) ? null : real;
 }
 
+export function makeDir(dir) {
+  if (!planning()) fs.mkdirSync(dir, { recursive: true });
+}
+
+export function makeExecutable(file) {
+  if (!planned(file, { mode: 0o755 })) fs.chmodSync(file, 0o755);
+}
+
+export function removeFile(file) {
+  if (!planned(file, { remove: true })) fs.rmSync(file, { force: true });
+}
+
 export function writeFileAtomic(file, text) {
+  if (planned(file, { text })) return;
   const escaped = outsideProject(file);
   if (escaped) throw new SettingsFileError(`${file} leads through a symlink to ${escaped}, outside this project - nothing was changed. Remove the link, or run the command from the folder it points into.`);
   const target = realTarget(file);
@@ -154,6 +169,7 @@ function jsonStyle(file) {
 }
 
 export function writeJsonFile(file, value) {
+  if (planned(file, { json: value })) return;
   const { indent, eol } = jsonStyle(file);
   const text = `${JSON.stringify(value, null, indent)}\n`;
   writeFileAtomic(file, eol === '\n' ? text : text.replace(/\n/g, eol));

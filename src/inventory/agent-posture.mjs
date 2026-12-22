@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { emptyGrant, extractGrant, grantIsEmpty, parseLooseToml, parseLooseYaml, stripJsonc } from './grant-extract.mjs';
+import { managedPath } from '../agents/hook-files.mjs';
 import { readMcpServers } from '../detect/signals/mcp-config.mjs';
 import { CURSOR_APP_USER_KEY, INTERPRETERS, readStateKeys } from './vscode-state.mjs';
 import { projectRoots } from './project-roots.mjs';
@@ -13,7 +14,7 @@ function kimiGrant(doc) {
   return { ...doc, permissions: { allow: by('allow'), deny: by('deny'), ask: by('ask') } };
 }
 
-function crushrcGrant(text) {
+export function crushrcGrant(text) {
   const allow = [];
   const deny = [];
   for (const line of String(text).split(/\r?\n/).slice(0, 2000)) {
@@ -310,7 +311,7 @@ export const VENDOR_POSTURE = {
 };
 
 function systemDir(win, mac, linux) {
-  return PLAT === 'win32' ? win : PLAT === 'darwin' ? mac : linux;
+  return managedPath(PLAT === 'win32' ? win : PLAT === 'darwin' ? mac : linux);
 }
 
 const PROFILED_BASES = {
@@ -365,7 +366,20 @@ function expandSource(src, cwd, home) {
   });
 }
 
-function pickKeys(json, prefixes) {
+const stateDbFiles = (app, home) => {
+  const user = userDirs(home).vscodeUserDir(app);
+  return vscodeUserRoots(user).map((root) => ({ file: path.join(root, 'globalStorage', 'state.vscdb'), profile: root !== user }));
+};
+
+export function settingsFiles(vendor, { home, project = null } = {}) {
+  return (VENDOR_POSTURE[vendor]?.sources ?? []).flatMap((src) => {
+    if (src.base === 'cwd' && !project) return [];
+    const files = src.stateDb ? stateDbFiles(src.stateDb, home) : expandSource(src, project, home);
+    return files.map(({ file }) => ({ ...src, file }));
+  });
+}
+
+export function pickKeys(json, prefixes) {
   if (!prefixes || !json || typeof json !== 'object' || Array.isArray(json)) return json;
   return Object.fromEntries(Object.entries(json).filter(([k]) => prefixes.some((p) => k.toLowerCase().startsWith(p.toLowerCase()))));
 }
@@ -410,12 +424,10 @@ function collectMcpServers(json) {
 
 function readSource(src, cwd, home) {
   if (src.stateDb) {
-    const user = userDirs(home).vscodeUserDir(src.stateDb);
-    return vscodeUserRoots(user).map((root) => {
-      const file = path.join(root, 'globalStorage', 'state.vscdb');
+    return stateDbFiles(src.stateDb, home).map(({ file, profile }) => {
       const res = readStateKeys(file, src.dbKeys);
       const docs = res.state === 'read' ? res.values.map((v) => INTERPRETERS[src.interpret](v.json)) : [];
-      return { path: `${file}#${src.dbKeys.join('|')}`, res, docs, profile: root !== user };
+      return { path: `${file}#${src.dbKeys.join('|')}`, res, docs, profile };
     });
   }
   return expandSource(src, cwd, home).map(({ file, profile }) => {
