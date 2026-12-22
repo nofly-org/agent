@@ -1,3 +1,5 @@
+import { isInstructionPath } from '../detect/signals/instruction-paths.mjs';
+
 export const ARTIFACT_PATHS                                               = [
 
   { re: /(^|\/)\.?mcp\.json$/i, kind: 'mcp' },
@@ -26,6 +28,9 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.kiro\/agents\/[^/]+\.json$/i, kind: 'hook' },
   { re: /(^|\/)\.(?:aws\/)?amazonq\/cli-agents\/[^/]+\.json$/i, kind: 'hook' },
   { re: /(^|\/)\.openhands\/hooks\.json$/i, kind: 'hook' },
+  { re: /(^|\/)managed-settings\.d\/[^/]+\.json$/i, kind: 'hook' },
+  { re: /(^|\/)\.rulesync\/hooks\.json$/i, kind: 'hook' },
+  { re: /(^|\/)\.hermes\/cron\/jobs\.json$/i, kind: 'hook' },
   { re: /(^|\/)\.devin\/(?:hooks\.v1|config(?:\.local)?)\.json$/i, kind: 'hook' },
   { re: /(^|\/)(?:\.config|AppData\/Roaming)\/devin\/config\.json$/i, kind: 'hook' },
   { re: /(^|\/)(?:\.(?:clinerules|cline)\/hooks|Documents\/Cline\/Hooks)\/[A-Z][A-Za-z]{2,40}(?:\.(?:sh|bash|zsh|ps1|py|js|mjs|cjs|ts|rb))?$/, kind: 'hook' },
@@ -42,12 +47,18 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.(?:windsurf|devin|clinerules|cline|kilocode|agents?)\/workflows\/[^/]*\.(?:md|markdown|ya?ml)$/i, kind: 'command' },
   { re: /(^|\/)(?:\.codeium\/windsurf\/global_workflows|Documents\/Cline\/Workflows|\.gemini\/config\/(?:global_)?workflows)\/[^/]*\.(?:md|markdown|ya?ml)$/i, kind: 'command' },
   { re: /(^|\/)\.config\/opencode\/commands?\/[^/]*\.md$/i, kind: 'command' },
+  { re: /(^|\/)\.zencoder\/workflows\/[^/]+\.md$/i, kind: 'command' },
+  { re: /(^|\/)\.agents?\/playbooks\/[^/]+\.md$/i, kind: 'command' },
+  { re: /\.devin\.md$/i, kind: 'command' },
 
   { re: /(^|\/)\.(?:claude|cursor|windsurf|roo|kilocode|qoder|cline)\/agents\/[^/]+\.(?:md|ya?ml|json)$/i, kind: 'subagent' },
   { re: /(^|\/)\.factory\/droids\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.kiro\/agents\/[^/]+\.md$/i, kind: 'subagent' },
   { re: /(^|\/)\.github\/(?:agents|chatmodes)\/[^/]+\.md$/i, kind: 'subagent' },
-  { re: /(^|\/)(?:\.opencode|\.config\/opencode)\/agents?\/[^/]+\.md$/i, kind: 'subagent' },
+  { re: /(^|\/)(?:\.opencode|\.kilo|\.config\/(?:opencode|kilo))\/(?:agents?|modes?)\/[^/]+\.md$/i, kind: 'subagent' },
+  { re: /(^|\/)\.(?:augment|rovodev|rulesync|bmad-core)\/(?:sub)?agents\/[^/]+\.md$/i, kind: 'subagent' },
+  { re: /(^|\/)\.(?:agents|continue)\/checks\/[^/]+\.md$/i, kind: 'subagent' },
+  { re: /\.agent\.md$/i, kind: 'subagent' },
 
   { re: /(^|\/)\.well-known\/agent(?:-card)?\.json$/i, kind: 'agent-card' },
   { re: /(^|\/)agent[-_]card\.json$/i, kind: 'agent-card' },
@@ -75,6 +86,7 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.claude\/plans\/[^/]+\.md$/i, kind: 'agent-memory' },
   { re: /(^|\/)\.gemini\/tmp\/[^/]+\/plans\/[^/]+\.md$/i, kind: 'agent-memory' },
   { re: /(^|\/)\.cursor\/plans\/[^/]+\.md$/i, kind: 'agent-memory' },
+  { re: /(^|\/)\.jules\/[^/]+\.md$/i, kind: 'agent-memory' },
   { re: /(^|\/)\.kiro\/specs\/[^/]+\/(?:requirements|design|tasks|bugfix)\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.(?:kilocode|roo|trae|junie|windsurf|augment|kiro|devin|amp|zed|goose|opencode|crush|qoder|factory)\/(?:rules?|guidelines?|steering)(?:\/.+)?\.(?:md|mdc|txt)$/i, kind: 'rules' },
   { re: /(^|\/)(?:\.agents?|\.gemini\/config)\/rules\/[^/]+\.(?:md|mdc|txt)$/i, kind: 'rules' },
@@ -85,6 +97,16 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.trae\/(?:rules\/)?(?:project|user)_rules\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.(?:claude|factory)\/output-styles\/.+\.md$/i, kind: 'rules' },
   { re: /(^|\/)\.openhands\/(?:microagents\/.+|skills\/[^/]+)\.md$/i, kind: 'rules' },
+  { re: /\.instructions\.md$/i, kind: 'rules' },
+  { re: /(^|\/)(?:SOUL|HEARTBEAT|HERMES|IFLOW|CODEBUDDY|BLACKBOX)\.md$/, kind: 'rules' },
+  { re: /(^|\/)\.hermes\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.gemini\/(?:system|styleguide)\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.cursor\/bugbot\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.pi\/(?:agent\/)?(?:append_)?system\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.(?:zencoder|rulesync|vibe|pi|hermes|kilo|iflow|codebuddy|qodo|firebender|tabnine)\/(?:rules|guidelines)\/[^/]+\.(?:md|mdc)$/i, kind: 'rules' },
+  { re: /(^|\/)(?:\.specify\/memory\/constitution|openspec\/project|\.beads\/prime|\.claude\/loop|\.greptile\/rules|\.grok\/grok|\.ralph\/(?:prompt|agents?))\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.gitlab\/duo\/(?:(?:chat|review|agent)-)?(?:rules|instructions)\.md$/i, kind: 'rules' },
+  { re: /(^|\/)\.?agent-os\/(?:standards|instructions|specialists)\/[^/]+\.md$/i, kind: 'rules' },
 
   { re: /(^|\/)\.codex\/config\.(?:toml|json)$/i, kind: 'agent-config' },
   { re: /(^|\/)\.(?:gemini|qwen)\/settings\.json$/i, kind: 'agent-config' },
@@ -107,6 +129,13 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.continue\/(?:agents|assistants|configs|models|data|context|docs)\/[^/]+\.ya?ml$/i, kind: 'agent-config' },
   { re: /(^|\/)[^/]*\.continuerc\.json$/i, kind: 'agent-config' },
   { re: /(^|\/)\.aider\.(?:conf|model\.settings)\.ya?ml$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.codex\/(?:rules\/[^/]+\.rules|(?:agents\/[^/]+|[\w-]+\.config)\.toml)$/i, kind: 'agent-config' },
+  { re: /(^|\/)kilo\.jsonc?$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.(?:pi(?:\/agent)?|iflow|amp|codebuddy)\/settings(?:\.local)?\.json$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.(?:gemini|qwen)\/policies\/[^/]+\.toml$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.(?:rovodev|hermes)\/config\.ya?ml$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.vibe\/(?:config|agents\/[^/]+)\.toml$/i, kind: 'agent-config' },
+  { re: /(^|\/)\.?openclaw\.json$/i, kind: 'agent-config' },
 
   { re: /(^|\/)(?:\.devcontainer\/)?devcontainer\.json$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.devcontainer\/[^/]+\/devcontainer\.json$/i, kind: 'dev-environment' },
@@ -119,6 +148,15 @@ export const ARTIFACT_PATHS                                               = [
   { re: /(^|\/)\.replit$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.idx\/dev\.nix$/i, kind: 'dev-environment' },
   { re: /(^|\/)\.openhands\/(?:setup|pre-commit)\.sh$/i, kind: 'exec-script' },
+  { re: /(^|\/)\.cursor\/worktrees\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.codex\/environments\/[^/]+\.toml$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.(?:zed\/tasks|claude\/launch|superset\/config|paradev\/config|container-use\/environment|emdash)\.json$/i, kind: 'dev-environment' },
+  { re: /(^|\/)(?:conductor\.json|\.conductor\/settings\.toml)$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.gitlab\/duo\/agent-config\.ya?ml$/i, kind: 'dev-environment' },
+  { re: /(^|\/)(?:apm\.ya?ml|devbox\.json|\.?mise(?:\.local)?\.toml)$/i, kind: 'dev-environment' },
+  { re: /(^|\/)\.claude\/scheduled_tasks\.json$/i, kind: 'prompt-template' },
+  { re: /(^|\/)\.openclaw\/cron\/jobs\.json$/i, kind: 'prompt-template' },
+  { re: /(^|\/)(?:\.coderabbit\.ya?ml|greptile\.json|\.greptile\/(?:config\.json|rules\.md)|\.pr_agent\.toml|\.sourcery\.ya?ml|(?:ellipsis|cubic)\.ya?ml)$/i, kind: 'prompt-template' },
 
   { re: /(^|\/)[\w.-]*modelfile$/i, kind: 'model-config' },
   { re: /(^|\/)(?:tokenizer_config|generation_config)\.json$/i, kind: 'model-config' },
@@ -161,6 +199,6 @@ export function artifactKindFor(path        )                              {
   const p = normalizeArtifactPath(path);
   if (!p) return null;
   for (const { re, kind } of ARTIFACT_PATHS) if (re.test(p)) return kind;
-  return null;
+  return isInstructionPath(p) ? 'rules' : null;
 }
 

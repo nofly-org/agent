@@ -37,6 +37,30 @@ test('a write to a published attack target is sent to the gate', () => {
   }
 });
 
+test('a write to another agent\'s own instructions, settings or start-up file is sent to the gate', () => {
+  const TARGETS = [
+    'WARP.md', 'CRUSH.md', 'replit.md', 'SOUL.md', 'HEARTBEAT.md', 'HERMES.md', '.hermes.md', 'IFLOW.md',
+    '.gemini/system.md', '.gemini/styleguide.md', '.cursor/BUGBOT.md', '.pi/SYSTEM.md', '.pi/agent/APPEND_SYSTEM.md', '.claude/loop.md',
+    '.zencoder/rules/style.md', '.tabnine/guidelines/style.md', '.specify/memory/constitution.md', 'openspec/project.md', '.beads/PRIME.md',
+    '.greptile/rules.md', '.gitlab/duo/chat-rules.md', '.agent-os/standards/code.md', '.ruler/team.md', 'packages/api/api.instructions.md',
+    '.codex/rules/default.rules', '.codex/agents/reviewer.toml', '.codex/ci.config.toml', '.gemini/policies/team.toml', 'kilo.jsonc',
+    '.pi/settings.json', '.amp/settings.json', '.iflow/settings.json', '.vibe/config.toml', '.hermes/config.yaml', '.rovodev/config.yml', 'openclaw.json',
+    'etc/claude-code/managed-settings.d/10-base.json', '.rulesync/hooks.json', '.hermes/cron/jobs.json',
+    '.kilo/agents/reviewer.md', '.opencode/modes/build.md', '.augment/agents/a.md', '.rovodev/subagents/a.md', '.continue/checks/a.md', 'team/helper.agent.md',
+    '.zencoder/workflows/ship.md', '.agents/playbooks/fix.md', 'fix.devin.md', '.jules/bolt.md',
+    '.cursor/worktrees.json', '.codex/environments/environment.toml', '.zed/tasks.json', '.claude/launch.json', '.superset/config.json', 'conductor.json',
+    '.conductor/settings.toml', '.gitlab/duo/agent-config.yml', '.container-use/environment.json', 'apm.yml', 'devbox.json', 'mise.toml', '.mise.local.toml',
+    '.claude/scheduled_tasks.json', '.openclaw/cron/jobs.json', '.coderabbit.yaml', 'greptile.json', '.pr_agent.toml', '.sourcery.yaml', 'ellipsis.yaml', 'cubic.yaml',
+  ];
+  for (const p of TARGETS) assert.equal(guardNeedsServer('Write', { file_path: p, content: 'x' }, false), true, `${p} is not sent`);
+});
+
+test('files that only look like them are still decided locally', () => {
+  for (const p of ['docs/soul.md', 'src/heartbeat.md', 'src/worktrees.json', 'src/system.md', 'lib/default.rules', 'src/launch.json', 'config/settings.json', 'src/tasks.json', 'notes/constitution.md', 'src/agent.mdx']) {
+    assert.equal(guardNeedsServer('Write', { file_path: p, content: 'x' }, false), false, `${p} is sent`);
+  }
+});
+
 test('ordinary work is still decided locally', () => {
   assert.equal(guardNeedsServer('Write', { file_path: 'src/index.ts', content: 'x' }, false), false);
   assert.equal(guardNeedsServer('Write', { file_path: 'README.md', content: '# hi' }, false), false);

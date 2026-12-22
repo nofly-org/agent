@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Writes to more agents' own files are sent to the server for screening.** An enrolled machine already sent writes
+  to files such as `CLAUDE.md` and `.vscode/tasks.json`. It now also sends the instruction files of Warp, Crush,
+  Replit, OpenClaw, Hermes, iFlow, Pi, Zencoder, Tabnine and Spec Kit, Codex command rules, settings of Kilo, Pi, Amp,
+  Vibe and Rovo Dev, worktree and environment set-up files, scheduled prompts and review bot settings.
+
 ## [0.3.68] - 2026-12-19
 
 ### Added
