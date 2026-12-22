@@ -21,7 +21,7 @@ export function readJsonFile(file) {
   try {
     parsed = planning() ? parseJsonc(raw) : JSON.parse(raw.replace(/^﻿/, ''));
   } catch {
-    throw new SettingsFileError(`${file} is not valid JSON (comments and trailing commas are not supported here) - fix or move it first; nothing was changed.`);
+    throw new SettingsFileError(`${file} is not valid JSON${planning() ? '' : ' (comments and trailing commas are not supported here)'} - fix or move it first; nothing was changed.`);
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new SettingsFileError(`${file} does not hold a JSON object - fix or move it first; nothing was changed.`);
@@ -121,9 +121,9 @@ export function removeFile(file) {
   if (!planned(file, { remove: true })) fs.rmSync(file, { force: true });
 }
 
-export function writeFileAtomic(file, text) {
+export function writeFileAtomic(file, text, { project = process.cwd() } = {}) {
   if (planned(file, { text })) return;
-  const escaped = outsideProject(file);
+  const escaped = outsideProject(file, project);
   if (escaped) throw new SettingsFileError(`${file} leads through a symlink to ${escaped}, outside this project - nothing was changed. Remove the link, or run the command from the folder it points into.`);
   const target = realTarget(file);
   const dir = path.dirname(target);

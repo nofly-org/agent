@@ -3,7 +3,7 @@ import { push } from './agent-permissions/permission-vocabulary.mjs';
 import { MAX_DEPTH, MAX_NODES, duplicateKeys, looksLikeAgentSettings, parseSettingsText } from './agent-permissions/settings-json.mjs';
 import { findSettingsNode, walk } from './agent-permissions/settings-walk.mjs';
 
-export { UNSCOPED, classifyTool, pathScope } from './agent-permissions/permission-vocabulary.mjs';
+export { UNSCOPED, WILDCARD_TOOL, aliasTool, classifyTool, commandOf, norm, pathScope } from './agent-permissions/permission-vocabulary.mjs';
 
 export { parseGrant } from './agent-permissions/risky-modes.mjs';
 export { duplicateKeys, looksLikeAgentSettings, normalizePath, parseSettingsText, stripJsonc } from './agent-permissions/settings-json.mjs';
