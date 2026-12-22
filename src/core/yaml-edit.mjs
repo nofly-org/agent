@@ -180,9 +180,10 @@ const listText = (items) => {
 
 function dropItem(text, node, index, lines, keyEnd) {
   const entry = node.entries[index];
-  if (entry.node.type !== 'scalar' || !startsLine(text, entry.start)) return null;
+  const { type } = entry.node;
+  if (!['scalar', 'map', 'flow'].includes(type) || !startsLine(text, entry.start)) return null;
   const line = lines[entry.node.last];
-  const comment = text.slice(entry.node.end, line.end).indexOf('#');
+  const comment = type === 'map' ? -1 : text.slice(entry.node.end, line.end).indexOf('#');
   const edits = [comment === -1 ? { start: lineStart(text, entry.start), end: line.next } : { start: entry.start, end: entry.node.end + comment }];
   if (node.entries.length === 1) {
     if (keyEnd === null) return null;

@@ -206,6 +206,17 @@ const TOML_CASES = [
   ['an inline table', 'p = { approval_policy = "never", x = 1 }\n', (d) => { d.p.approval_policy = 'on-request'; }, 'p = { approval_policy = "on-request", x = 1 }\n'],
   ['a byte order mark', '\uFEFFa = "never"\n', (d) => { d.a = 'x'; }, '\uFEFFa = "x"\n'],
   ['the only item of a list', 'x = ["a"]\n', (d) => { d.x = []; }, 'x = []\n'],
+  ['a whole rule in the middle, with the comments around it kept',
+    lines('# rules', '', '[[rule]] # shell', 'pattern = "Bash"', 'decision = "allow" # all of it', '', '# narrow', '[[rule]]', 'pattern = "Bash(npm test*)"', 'decision = "allow"', '', '[other]', 'x = 1', ''),
+    (d) => { d.rule.shift(); },
+    lines('# rules', '', '# narrow', '[[rule]]', 'pattern = "Bash(npm test*)"', 'decision = "allow"', '', '[other]', 'x = 1', '')],
+  ['a whole rule at the end of the file', lines('a = 1', '', '[[rule]]', 'p = "x"', '', '[[rule]]', 'p = "y"', '', ''), (d) => { d.rule.pop(); }, lines('a = 1', '', '[[rule]]', 'p = "x"', '')],
+  ['a rule with a table and a list of its own, Windows line ends',
+    '[[p.rules]]\r\na = 1\r\n[p.rules.when]\r\nb = 2\r\n[[p.rules.more]]\r\nc = 3\r\n[[p.rules]]\r\na = 4\r\n[q]\r\nd = 5\r\n',
+    (d) => { d.p.rules.shift(); },
+    '[[p.rules]]\r\na = 4\r\n[q]\r\nd = 5\r\n'],
+  ['one of two rules that say the same', '[[r]]\na = 1\n[[r]]\na = 1\n[b]\nc = 2\n', (d) => { d.r.pop(); }, '[[r]]\na = 1\n[b]\nc = 2\n'],
+  ['a rule in a list of inline tables', 'rules = [{ p = "x", d = "allow" }, { p = "y", d = "allow" }]\n', (d) => { d.rules.shift(); }, 'rules = [{ p = "y", d = "allow" }]\n'],
 ];
 
 for (const [name, text, change, expected] of TOML_CASES) {
@@ -226,6 +237,49 @@ test('TOML: a file with a broken line, or the same key or table twice, is refuse
 
 test('TOML: a new key is refused, because nothing in the file says where it belongs', () => {
   assert.equal(editToml('a = 1\n', (d) => { d.b = 'x'; }), null);
+});
+
+test('TOML: a rule that carries on further down the file is refused, not cut in half', () => {
+  const text = '[[r]]\na = 1\n[[r]]\na = 2\n[other]\nb = 3\n[r.more]\nc = 4\n';
+  assert.deepEqual(parseToml(text).r, [{ a: 1 }, { a: 2, more: { c: 4 } }]);
+  assert.equal(editToml(text, (d) => { d.r.pop(); }), null);
+  assert.equal(editToml(text, (d) => { d.r.shift(); }), '[[r]]\na = 2\n[other]\nb = 3\n[r.more]\nc = 4\n');
+});
+
+test('TOML: the only rule of a file goes, and no empty list is left where it was', () => {
+  const only = (text, change) => {
+    const want = structuredClone(parseToml(text));
+    change(want);
+    return rewriteToml(text, want);
+  };
+  assert.equal(only('# mine\na = 1\n\n[[r]]\nb = 2\n', (d) => { d.r = []; }), '# mine\na = 1\n');
+  assert.equal(only('[[p.r]]\nb = 2\n\n[[p.r]]\nb = 3\n', (d) => { d.p.r = []; }), '');
+  assert.equal(only('a = 1\n[[p.r]]\nb = 2\n', (d) => { d.a = 'x'; d.p.r = []; }), 'a = "x"\n');
+  assert.equal(only('a = 1\n', (d) => { d.b = { c: 1 }; }), null);
+});
+
+test('TOML and YAML: 600 random rule lists lose only the rules taken out', () => {
+  for (let seed = 1; seed <= 600; seed++) {
+    const r = random(seed);
+    const rules = Array.from({ length: 2 + r.int(4) }, (_, i) => ({ p: `x${i}`, d: r.pick(['allow', 'deny']), n: [i] }));
+    const eol = r.pick(['\n', '\r\n']);
+    const gap = () => eol.repeat(r.int(3));
+    const note = (i) => (r.next() < 0.4 ? `# c${i};${eol}` : '');
+    const toml = `a = 1${eol}${rules.map((v, i) => `${gap()}${note(i)}[[p.rules]]${eol}p = "${v.p}"${eol}d = "${v.d}"${eol}n = [${v.n}]${eol}`).join('')}${gap()}[z]${eol}b = 2${eol}`;
+    const yaml = `a: 1${eol}rules:${eol}${rules.map((v, i) => `${note(i)}  - p: ${v.p}${eol}    d: ${v.d}${eol}    n: [${v.n}]${eol}`).join('')}${eol}z: 2${eol}`;
+    const out = r.int(rules.length);
+    const tomlOut = editToml(toml, (d) => { d.p.rules.splice(out, 1); });
+    const yamlOut = editYaml(yaml, (d) => { d.rules.splice(out, 1); });
+    for (const [before, after] of [[toml, tomlOut], [yaml, yamlOut]]) {
+      const why = `seed ${seed}, rule ${out}\n${before}\n=>\n${after}`;
+      assert.notEqual(after, null, why);
+      for (const id of before.match(/c\d+;/g) ?? []) assert.ok(after.includes(id), why);
+      if (eol === '\r\n') assert.equal(/[^\r]\n/.test(after), false, why);
+      const kept = before.split(eol).filter((l) => l.trim());
+      const left = after.split(eol).filter((l) => l.trim());
+      assert.equal(left.length, kept.length - (before === toml ? 4 : 3), why);
+    }
+  }
 });
 
 const editYaml = (text, change) => {
@@ -251,6 +305,9 @@ const YAML_CASES = [
   ['inline lists', 'allow: [Bash, Read]\nask: []\n', moveYaml('Bash'), 'allow: [Read]\nask: [Bash]\n'],
   ['a file with no newline at the end', 'allow:\n  - Read\n  - "Bash(*)"\nask:\n  - Edit', moveYaml('Bash(*)'), "allow:\n  - Read\nask:\n  - Edit\n  - 'Bash(*)'"],
   ['a word in a list of rules', 'rules:\n  - capability: shell\n    match: ["*"]\n    effect: allow # yes\n  - capability: fs\n    effect: allow\n', (d) => { d.rules[0].effect = 'ask'; }, 'rules:\n  - capability: shell\n    match: ["*"]\n    effect: ask # yes\n  - capability: fs\n    effect: allow\n'],
+  ['a whole rule in a list of rules', 'rules:\n  # all\n  - capability: shell\n    match: ["*"]\n    effect: allow # yes\n  # narrow\n  - capability: shell\n    match:\n      - git status\n    effect: allow\nx: 1\n', (d) => { d.rules.shift(); }, 'rules:\n  # all\n  # narrow\n  - capability: shell\n    match:\n      - git status\n    effect: allow\nx: 1\n'],
+  ['the last rule of a list of rules', 'rules:\n  - a: 1\n    b:\n      - x\n  - a: 2\n    b:\n      - y\n      # end\n', (d) => { d.rules.pop(); }, 'rules:\n  - a: 1\n    b:\n      - x\n      # end\n'],
+  ['the only rule of a list of rules', 'rules:\n  - a: 1\n    b: 2\nx: 1\n', (d) => { d.rules = []; }, 'rules: []\nx: 1\n'],
 ];
 
 for (const [name, text, change, expected] of YAML_CASES) {

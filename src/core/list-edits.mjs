@@ -77,6 +77,16 @@ function dropRegion(text, start, end, { last }) {
   return last && !alone ? { start: backOverSpaces(text, start), end } : { start, end: after };
 }
 
+export function dropLines(text, start, end) {
+  const from = lineStart(text, start);
+  const to = newlineAt(text, end) === -1 ? end : newlineAt(text, end);
+  const before = text.slice(0, from);
+  const after = text.slice(to);
+  const gap = /^(?:[ \t]*\r?\n)*/.exec(after)[0].length;
+  if (!after.slice(gap).trim()) return before.replace(/(\n)(?:[ \t]*\r?\n)+$/, '$1') + after.slice(gap);
+  return before + (/(?:^|\n)[ \t]*\r?\n$|^$/.test(before) ? after.slice(gap) : after);
+}
+
 export function dropEntry(text, list, index, commentEnd) {
   const entry = list.entries[index];
   const comma = commaAfter(text, entry.end, commentEnd);

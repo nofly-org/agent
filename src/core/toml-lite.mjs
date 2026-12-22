@@ -21,6 +21,7 @@ export function readToml(text) {
   let stop = 0;
   const root = {};
   let table = root;
+  let block = null;
 
   const opened = new Set();
   const child = (node, part) => {
@@ -230,11 +231,14 @@ export function readToml(text) {
   }
 
   function header() {
+    const from = i;
     const array = s[i + 1] === '[';
     i += array ? 2 : 1;
     const parts = key();
     if (s[i] !== ']' || (array && s[i + 1] !== ']')) fail();
     i += array ? 2 : 1;
+    const inBlock = !!block && parts.length > block.parts.length && block.parts.every((part, n) => part === parts[n]);
+    if (!inBlock) block = null;
     let node = root;
     for (const part of parts.slice(0, -1)) {
       node = Array.isArray(node[part]) ? node[part][node[part].length - 1] ?? node : child(node, part);
@@ -248,6 +252,7 @@ export function readToml(text) {
       }
       const entry = {};
       node[last].push(entry);
+      if (!inBlock) block = { list: node[last], index: node[last].length - 1, from, parts };
       return entry;
     }
     const named = child(node, last);
@@ -275,6 +280,10 @@ export function readToml(text) {
       if (i < s.length && s[i] !== '\n' && s[i] !== '\r') {
         complete = false;
         toLineEnd();
+      }
+      if (block) {
+        stop = i;
+        locate(block.list, block.index, block.from);
       }
     } catch (error) {
       if (!(error instanceof TomlError)) throw error;

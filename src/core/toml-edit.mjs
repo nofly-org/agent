@@ -1,9 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
-import { dropEntry } from './list-edits.mjs';
+import { dropEntry, dropLines } from './list-edits.mjs';
 import { readToml } from './toml-lite.mjs';
 
 const MAX_EDITS = 2000;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+const hollow = (v) => (Array.isArray(v) ? !v.length : isObj(v) && Object.values(v).every(hollow) && Object.keys(v).length > 0);
+
+function withoutHollow(from, to) {
+  if (Array.isArray(from) && Array.isArray(to)) return from.length === to.length ? to.map((v, i) => withoutHollow(from[i], v)) : to;
+  if (!isObj(from) || !isObj(to)) return to;
+  const kept = Object.entries(to).filter(([k, v]) => Object.hasOwn(from, k) || !hollow(v));
+  return Object.fromEntries(kept.map(([k, v]) => [k, withoutHollow(from[k], v)]));
+}
 
 function commentEnd(text, at) {
   if (text[at] !== '#') return -1;
@@ -31,7 +40,6 @@ function nextEdit(text, spans, from, to, span) {
       const i = from.findIndex((v, n) => !isDeepStrictEqual(v, to[n]));
       return nextEdit(text, spans, from[i], to[i], spans.get(from)?.get(i));
     }
-    if (!span || text[span.start] !== '[') return null;
     let kept = 0;
     let extra = -1;
     from.forEach((v, i) => {
@@ -39,7 +47,10 @@ function nextEdit(text, spans, from, to, span) {
       else extra = i;
     });
     if (extra === -1) return null;
-    const entries = from.map((_, i) => spans.get(from).get(i));
+    const entries = from.map((_, i) => spans.get(from)?.get(i));
+    if (entries.includes(undefined)) return null;
+    if (!span) return dropLines(text, entries[extra].start, entries[extra].end);
+    if (text[span.start] !== '[') return null;
     return dropEntry(text, { open: span.start, close: span.end - 1, entries }, extra, commentEnd);
   }
   if (!span || isObj(from) || Array.isArray(from)) return null;
@@ -52,7 +63,7 @@ export function rewriteToml(text, to) {
   for (let i = 0; i < MAX_EDITS; i++) {
     const read = readToml(out);
     if (!read?.complete) return null;
-    const next = nextEdit(out, read.spans, read.doc, to);
+    const next = nextEdit(out, read.spans, read.doc, withoutHollow(read.doc, to));
     if (next === undefined) return out;
     if (next === null) return null;
     out = next;
