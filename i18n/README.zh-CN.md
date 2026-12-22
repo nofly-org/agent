@@ -204,6 +204,8 @@ nofly mcps                            # 智能体配置和代码里的 MCP 服�
 nofly models                          # 代码加载的模型，以及已知漏洞
 nofly secrets --history               # 工作区和 git 历史中泄露的密钥
 nofly doctor                          # 本机 AI 配置的安全状况
+nofly doctor --fix                    # 预览更安全的编程智能体设置，不做任何改动
+nofly doctor --fix --apply            # 应用这些改动（nofly doctor --undo 可恢复原文件）
 
 # 落地之前先审查
 nofly add mcp @modelcontextprotocol/server-github   # 审查 MCP 服务器、Skill、模型或软件包

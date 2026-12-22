@@ -59,7 +59,7 @@ lives under `src/`, grouped by what it is responsible for:
 | `src/detect/` | The analyzers. `signals/` is the local gate; `sast/` is source scanning |
 | `src/gate/` | Turning analyzer output into a gate result: policy, suppression, SARIF |
 | `src/guard/` | The runtime firewall hook handlers (`tool-guard`, `result-guard`, …) |
-| `src/agents/` | Per-agent hook installation (Claude Code, Cursor, Gemini, …) |
+| `src/agents/` | Per-agent hook installation (Claude Code, Cursor, Gemini, …). `settings-fix/` plans, applies and undoes what `nofly doctor --fix` changes in an agent's settings |
 | `src/inventory/` | Discovering AI tooling, artifacts and keys on a machine |
 | `src/mcp/` | The MCP server NoFly exposes, and the stdio shim that guards others |
 | `src/models/` | Model reference collection and Model Index lookup |

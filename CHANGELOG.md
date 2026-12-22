@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **`nofly doctor --fix` makes risky agent settings safe, with a preview and a way back.** It prints the exact change to
+  the settings of every coding agent on the machine and changes nothing. `--fix --apply` makes the changes, and
+  `nofly doctor --undo` puts the old files back. A rule that lets any shell command, any file change or a whole cloud or
+  cluster tool run without asking leaves the allow list, and moves to the "ask first" list where the agent has one. A mode
+  that turns the approval prompt off goes back to the one that asks, a switch that approves by itself is turned off, and an
+  agent with no NoFly hook gets one. Narrow rules stay, and so do comments, spacing and line ends. The old files are kept in
+  `~/.nofly/doctor`, readable only by you, and a file you edited since is not put back. What NoFly cannot change is listed
+  with the reason: a file your organization manages, a setting an application keeps in its own database, a file it cannot
+  read or write, a link that leads outside your home folder. `--agent` limits it to some agents, `--project` adds the
+  settings in the current folder, and `--json` prints the plan or the result.
+- **`nofly report` says how many settings `nofly doctor --fix` would change.** Each reported agent carries the name `--agent`
+  takes and two counts, so the dashboard can offer the command where the installed CLI has it. No path and no file text is
+  sent.
+- **An agent that runs `nofly doctor --undo` asks you first**, as it does when it uninstalls the NoFly hook, because undoing
+  a fix can take the hook out again.
 - **`nofly scan` says what is really used, not only what is configured.** The scan reads the history that Claude Code,
   Codex CLI, Gemini CLI, Qwen Code, GitHub Copilot CLI, Cline, OpenCode and Kimi Code keep on the machine and shows, for
   the last 30 days, how often each MCP server was called, when last and which of its tools, the same count and date for

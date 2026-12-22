@@ -216,6 +216,8 @@ nofly mcps                            # servidores MCP en configs de agentes + c
 nofly models                          # modelos que carga el código, con vulnerabilidades conocidas
 nofly secrets --history               # claves filtradas en el árbol y en el historial de git
 nofly doctor                          # postura de la configuración de IA de esta máquina
+nofly doctor --fix                    # vista previa de ajustes más seguros para tus agentes; no cambia nada
+nofly doctor --fix --apply            # aplica esos cambios (nofly doctor --undo restaura los archivos anteriores)
 
 # Revisa antes de que algo llegue
 nofly add mcp @modelcontextprotocol/server-github   # revisa un servidor MCP, skill, modelo o paquete

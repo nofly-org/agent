@@ -216,6 +216,8 @@ nofly mcps                            # MCP servers in agent configs + code, wit
 nofly models                          # models the code loads, with known vulns
 nofly secrets --history               # leaked keys in the tree and git history
 nofly doctor                          # posture of this machine's AI setup
+nofly doctor --fix                    # preview safer settings for your coding agents; changes nothing
+nofly doctor --fix --apply            # make those changes (nofly doctor --undo puts the old files back)
 
 # Vet before anything lands
 nofly add mcp @modelcontextprotocol/server-github   # vet an MCP server, skill, model or package

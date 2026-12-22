@@ -48,7 +48,9 @@ const COMMANDS = () => `${bold('COMMANDS')}
                 ${dim('matcher leaves uncovered. Exits non-zero when a call reaches no screen.')}
   ${cyan('provenance')}    Which changed files an AI agent wrote   ${dim('[--staged | --base main] [--trailer] [--fail-on-blocked] [--json]')}
   ${cyan('install-precommit')} Gate staged AI artifacts on git commit ${dim('[dir] [--force]  ·  --pre-receive for the un-skippable server-side hook')}
-  ${cyan('doctor')}        ${bold('Am I safe?')} Posture of this machine's AI setup ${dim('[--json]')}
+  ${cyan('doctor')}        ${bold('Am I safe?')} Posture of this machine's AI setup ${dim('[--json]  ·  --fix [--apply] [--agent <names>] [--project]  ·  --undo')}
+                ${dim('--fix previews safer settings for your coding agents, --apply makes the changes')}
+                ${dim('with a copy of every old file, and --undo puts them back.')}
   ${cyan('ledger')}        What each control on this machine has actually been shown to do ${dim('[--json]')}
                 ${dim('Installed is not proven: a control nothing has tested reads as untested here.')}
 
@@ -176,6 +178,33 @@ const WHY = () => `${bold('WHY')}  ${dim('- decide if a finding is real')}
   honest true/false-positive read - the conclusion, not a tool-call timeline.
   AI-distilled when enrolled; offline it prints the on-machine findings and their
   fixes. Use it when the gate flags something you think is a false positive.
+`;
+
+const DOCTOR = () => `${bold('DOCTOR --FIX')}  ${dim('- safer agent settings, with a preview and a way back')}
+  ${bold('nofly doctor --fix')} reads the settings of every coding agent on this machine and
+  prints the exact changes it would make. It changes nothing by itself:
+    ${dim('nofly doctor --fix')}                       preview every change
+    ${dim('nofly doctor --fix --apply')}               make them, and keep a copy of every old file
+    ${dim('nofly doctor --fix --agent claude,codex')}  only these agents ${dim('(the names a scan reports work too)')}
+    ${dim('nofly doctor --fix --project')}             the settings in the current folder as well
+    ${dim('nofly doctor --undo')}                      put the last fix back; again for the one before it
+  ${dim('--json')} prints the plan or the result instead.
+
+  What it changes: a rule that lets any shell command, any file change or a whole
+  cloud or cluster tool run without asking leaves the allow list, and moves to the
+  agent's "ask first" list where there is one and no narrower rule would then ask as
+  well. A mode that turns the approval prompt off goes back to the one that asks. A
+  switch that approves by itself is turned off. An agent with no NoFly hook gets one.
+  Narrow rules such as ${dim('Bash(npm test:*)')} stay, and so does everything else in the file:
+  comments, spacing and line ends included.
+
+  The old files of the last ten fixes are kept in ~/.nofly/doctor, readable only by
+  you, and never sent anywhere. ${bold('--undo')} leaves a file alone when it was edited since.
+  What NoFly leaves to you is listed with the reason: a file your organization
+  manages, a setting an application keeps in its own database, a file it cannot read
+  or write, a link that leads outside your home folder, and a setting whose asking
+  value NoFly could not confirm.
+  Exit 0 = nothing left to change, 1 = something is left, 3 = usage error.
 `;
 
 const INSTALL_PRECOMMIT = () => `${bold('INSTALL-PRECOMMIT')}
@@ -388,6 +417,7 @@ export const HELP_DETAILS = {
   baseline: BASELINE_AND_SUPPRESSION,
   fix: FIX,
   why: WHY,
+  doctor: DOCTOR,
   'install-precommit': INSTALL_PRECOMMIT,
   'model-scan': MODEL_SCAN,
   'memory-scan': MEMORY_SCAN,
@@ -410,6 +440,7 @@ export const HELP_SECTIONS = [
   POLICY_AS_CODE,
   FIX,
   WHY,
+  DOCTOR,
   INSTALL_PRECOMMIT,
   MODEL_SCAN,
   MEMORY_SCAN,

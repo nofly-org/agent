@@ -238,3 +238,13 @@ test('doctor names the command when there is something to fix, and its JSON stay
   nofly(box, ['doctor', '--fix', '--apply', '--agent', 'codex']);
   assert.match(nofly(box, ['doctor']).stdout, /1 agent setting to change by hand → nofly doctor --fix lists it/);
 });
+
+test('the help of doctor explains every option of the fix', (t) => {
+  const box = settingsHome(t);
+  for (const args of [['help', 'doctor'], ['doctor', '--help']]) {
+    const { status, stdout } = nofly(box, args);
+    assert.equal(status, 0);
+    for (const option of ['--fix', '--apply', '--agent', '--project', '--json', '--undo']) assert.match(stdout, new RegExp(`${option}\\b`), option);
+    assert.match(stdout, /DOCTOR --FIX/);
+  }
+});
