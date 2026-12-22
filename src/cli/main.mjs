@@ -8,7 +8,7 @@ import { didYouMean } from './suggestions.mjs';
 const GUARD_COMMANDS = new Set(['tool-guard', 'result-guard', 'prompt-guard', 'plan-guard', 'session-guard', 'context-guard', 'answer-guard', 'elicitation-guard']);
 const PASSTHROUGH_COMMANDS = new Set(['mcp-guard']);
 
-const COMMAND_SWITCHES = { protect: ['project'] };
+const COMMAND_SWITCHES = { protect: ['project'], doctor: ['project'] };
 
 export async function main() {
   const [, , command, ...rest] = process.argv;

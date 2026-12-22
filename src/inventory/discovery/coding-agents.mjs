@@ -1,6 +1,9 @@
 import path from 'node:path';
+import { agentKey } from '../../agents/agent-names.mjs';
+import { fixCounts, planSettingsFix } from '../../agents/settings-fix/plan.mjs';
 import { canonicalGrant, readVendorPosture } from '../agent-posture.mjs';
 import { projectRoots } from '../project-roots.mjs';
+import { readStateKeys } from '../vscode-state.mjs';
 import { readEnvRedirects } from '../env-redirect.mjs';
 import { installedCodingAgents } from './agent-table.mjs';
 import { readText } from './fs-read.mjs';
@@ -19,6 +22,15 @@ export function listProcesses() {
     return out.split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean);
   } catch {
     return [];
+  }
+}
+
+function localFix({ vendor, name }, { HOME, own, projects }) {
+  try {
+    const agent = agentKey(vendor);
+    return { localFix: { agent, ...fixCounts(planSettingsFix({ agents: [{ vendor, name, key: agent }], home: HOME, own, projects: () => projects, readState: readStateKeys })) } };
+  } catch {
+    return {};
   }
 }
 
@@ -52,6 +64,7 @@ export function discoverCodingAgents(roots = [process.cwd()], opts = {}) {
         ...accountOf(a.vendor),
         guarded: !!guardFile,
         guardFile: guardFile || null,
+        ...localFix(a, { HOME, own, projects: cwd ? [cwd, ...projects] : projects }),
         envRedirects: readEnvRedirects(a.vendor, cwd, own ? process.env : {}, { home: opts.home }),
         posture: posture
           ? {

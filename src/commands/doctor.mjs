@@ -134,7 +134,15 @@ function printRiskyIssues(issues) {
   if (remaining > 0) console.log(dim(`    …and ${remaining} more distinct issue${remaining > 1 ? 's' : ''}`));
 }
 
-function topFixes({ unguarded, issues, risky, dotenvKeys }) {
+function settingsFix(agents) {
+  const total = (count) => agents.reduce((sum, agent) => sum + (agent.metadata?.localFix?.[count] ?? 0), 0);
+  const [changes, left] = [total('changes'), total('left')];
+  const settings = (n) => `${n} agent setting${n > 1 ? 's' : ''}`;
+  if (changes) return `${yellow('!')} ${settings(changes)} NoFly can change for you, with a preview first → ${bold('nofly doctor --fix')}`;
+  return left ? `${yellow('!')} ${settings(left)} to change by hand → ${bold('nofly doctor --fix')} ${dim(`lists ${left > 1 ? 'them' : 'it'}`)}` : null;
+}
+
+function topFixes({ inventory, unguarded, issues, risky, dotenvKeys }) {
   const fixes = [];
   if (unguarded.length) {
     fixes.push(`${red('!')} ${unguarded.length} coding agent${unguarded.length > 1 ? 's have' : ' has'} no runtime firewall → ${bold('nofly protect')}`);
@@ -146,7 +154,8 @@ function topFixes({ unguarded, issues, risky, dotenvKeys }) {
   if (dotenvKeys.length) {
     fixes.push(`${yellow('!')} ${dotenvKeys.length} model key${dotenvKeys.length > 1 ? 's' : ''} in .env file${dotenvKeys.length > 1 ? 's' : ''} → rotate + ensure .gitignore covers them`);
   }
-  return fixes;
+  const settings = settingsFix(inventory.agents);
+  return settings ? [...fixes, settings] : fixes;
 }
 
 function printFixes(fixes) {
@@ -190,7 +199,8 @@ function jsonReport({ inventory, score, grade, risky, issues, unguarded, dotenvK
   };
 }
 
-export function cmdDoctor(flags) {
+export async function cmdDoctor(flags) {
+  if (flags.fix || flags.apply || flags.undo) return (await import('./doctor-fix.mjs')).cmdDoctorFix(flags);
   const inventory = collectInventory();
   const risky = dedupeRisky([
     ...riskyArtifactsIn(inventory.mcpServers, 'mcp'),
@@ -219,6 +229,6 @@ export function cmdDoctor(flags) {
 
   printInventoryRows({ inventory, risky, unguarded, dotenvKeys });
   printRiskyIssues(issues);
-  if (!foundNothing(inventory)) printFixes(topFixes({ unguarded, issues, risky, dotenvKeys }));
+  if (!foundNothing(inventory)) printFixes(topFixes({ inventory, unguarded, issues, risky, dotenvKeys }));
   printEnrollmentHint();
 }
