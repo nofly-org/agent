@@ -99,6 +99,11 @@ function windowsSystem32(env) {
   return path.win32.join(env.SystemRoot || env.SYSTEMROOT || 'C:\\Windows', 'System32');
 }
 
+export function ownsHome(home, { getuid = process.getuid, current = os.homedir() } = {}) {
+  if (path.resolve(home) !== path.resolve(current)) return false;
+  return typeof getuid !== 'function' || safe(() => fs.statSync(home).uid) === getuid();
+}
+
 export function isSystemAccount({ platform = process.platform, env = process.env, getuid = process.getuid } = {}) {
   if (platform === 'win32') return String(env.USERNAME ?? '').endsWith('$');
   return typeof getuid === 'function' && getuid() === 0;
