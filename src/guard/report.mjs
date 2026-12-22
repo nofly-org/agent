@@ -43,6 +43,7 @@ export function buildGuardBody(norm, agent, clientDecision, clientReason) {
     tool_name: norm.tool_name,
     tool_input: norm.tool_input,
     ...(norm.mcp_gateway ? { mcp_gateway: norm.mcp_gateway } : {}),
+    ...(norm.mcp_servers?.length ? { mcp_servers: norm.mcp_servers } : {}),
     ...(resolved ? { resolved } : {}),
     cwd: norm.cwd,
     session_id: norm.session_id,

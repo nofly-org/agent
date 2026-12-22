@@ -12,6 +12,7 @@ import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { resultText, sendableResponse, withheldOutput } from './result-shape.mjs';
 import { readHookPayload as readPayload } from './payload.mjs';
 import { gatewayEntryKey } from './gateway-entry.mjs';
+import { calledServer } from './called-server.mjs';
 import { noteResult, takePendingContext } from './session-record.mjs';
 import { agentHeader, keyFor, presentedAgent } from './presented-agent.mjs';
 import { refusalText, rejectionDetail } from './identity-refusal.mjs';
@@ -212,7 +213,7 @@ export async function cmdResultGuard(flags) {
     strict,
     refuse,
     giveUp,
-    body: buildRequestBody(normalized, response, agent, rewritable),
+    body: buildRequestBody(viaGateway ? normalized : { ...normalized, ...calledServer(agent, payload, normalized) }, response, agent, rewritable),
   });
 
   rememberStopped({ agent, sessionId: normalized.session_id, cwd: normalized.cwd }, decision, { url });

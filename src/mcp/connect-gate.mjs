@@ -24,7 +24,7 @@ async function postJson(url, apiKey, body, timeoutMs, agentId) {
 }
 
 const MAX_ARGS = 100;
-const SECRET_FLAG = /^--?(?:api[-_]?key|access[-_]?key|key|secret|client[-_]?secret|token|access[-_]?token|auth|authorization|bearer|password|passwd|pwd|credentials?|private[-_]?key|cookie|session)(?:$|[-_=.])/i;
+export const SECRET_FLAG = /^--?(?:api[-_]?key|access[-_]?key|key|secret|client[-_]?secret|token|access[-_]?token|auth|authorization|bearer|password|passwd|pwd|credentials?|private[-_]?key|cookie|session)(?:$|[-_=.])/i;
 const USERINFO = /\b([a-z][a-z0-9+.-]*:\/\/)[^\/\s@]*@/gi;
 
 export function maskedLaunchArgs(args) {

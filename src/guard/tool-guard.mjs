@@ -41,6 +41,7 @@ import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { refusalText, rejectionDetail } from './identity-refusal.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 import { gatewayEntryKey } from './gateway-entry.mjs';
+import { calledServer } from './called-server.mjs';
 import { refreshRulePacksIfStale } from '../core/rule-packs.mjs';
 import { judgeCall, noteWrittenInjection } from './session-record.mjs';
 import { heldFor, holdDenyReason, rememberRefusal, settleHold } from './refusal-hold.mjs';
@@ -275,7 +276,7 @@ function reportUnauthenticated(agent, status, strict, detail = {}) {
 }
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024 - 64 * 1024;
-const DROPPABLE_PARTS = ['post_content', 'active_artifacts'];
+const DROPPABLE_PARTS = ['post_content', 'active_artifacts', 'mcp_servers'];
 export const TOO_LARGE_TO_SCREEN = 'the call is too large for the server to screen';
 
 export function fitGuardBody(body) {
@@ -468,6 +469,8 @@ export async function cmdToolGuard(flags) {
   const input = normalized.tool_input ?? {};
   const viaGateway = agent === 'claude' ? gatewayEntryKey(tool, { url, cwd: normalized.cwd }) : null;
   if (viaGateway) normalized.mcp_gateway = viaGateway;
+  let called;
+  const told = () => (called ??= viaGateway ? normalized : { ...normalized, ...calledServer(agent, payload, normalized) });
   const holdCtx = { agent, sessionId: normalized.session_id, tool, input, cwd: normalized.cwd };
   const held = heldFor(holdCtx);
 
@@ -475,7 +478,7 @@ export async function cmdToolGuard(flags) {
   const denyLocally = async () => {
     recordSelftest({ stage: 'local-block', tool, reason: local.top?.label ?? 'dangerous tool call' });
     rememberRefusal(holdCtx);
-    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'BLOCK', local.top?.label));
+    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(told(), agent, 'BLOCK', local.top?.label));
     emitGuardDeny(agent, `Blocked on-machine by NoFly: ${local.top?.label || 'dangerous tool call'}.`);
   };
   const modifiable = modifiableCall(agent, tool, input);
@@ -485,7 +488,7 @@ export async function cmdToolGuard(flags) {
   const tamper = guardStateTamper(tool, input, { cwd: normalized.cwd });
   if (tamper) {
     const reason = tamperReason(tamper);
-    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'FLAG', 'Edits the NoFly guard’s own state'));
+    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(told(), agent, 'FLAG', 'Edits the NoFly guard’s own state'));
     if (refuseOrAsk(agent, strict) === 'deny') emitGuardDeny(agent, `Blocked on-machine by NoFly: ${reason}`);
     emitGuardAsk(agent, reason);
   }
@@ -493,7 +496,7 @@ export async function cmdToolGuard(flags) {
   const hookTamper = guardHookTamper(tool, input, { cwd: normalized.cwd });
   if (hookTamper) {
     const reason = hookTamperReason(hookTamper);
-    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'FLAG', 'Switches off the NoFly guard hook'));
+    await reportGuardDecision(url, apiKey, agentId, buildGuardBody(told(), agent, 'FLAG', 'Switches off the NoFly guard hook'));
     if (refuseOrAsk(agent, strict) === 'deny') emitGuardDeny(agent, `Blocked on-machine by NoFly: ${reason}`);
     emitGuardAsk(agent, reason);
   }
@@ -521,7 +524,7 @@ export async function cmdToolGuard(flags) {
   const candidates = callSubjectTypes(tool, input, { cwd: normalized.cwd });
   const subjectCall = subjectEscalation(candidates, subjectTypes);
   const supplyCall = serverScreened(candidates);
-  const needsServer = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd });
+  const needsServer = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd }) || String(told().tool_name ?? '').startsWith('mcp__');
   const escalate = needsServer || (await sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict }));
   if (!escalate) {
     recordSelftest({ stage: 'not-escalated', tool, subjectTypes, reason: 'the local tier decided this call alone - the server never saw it' });
@@ -560,7 +563,7 @@ export async function cmdToolGuard(flags) {
     onUnreachable,
     onRejected,
     body: {
-      ...buildGuardBody(normalized, agent, flagged ? 'FLAG' : undefined, flagged ? local.top?.label : undefined),
+      ...buildGuardBody(told(), agent, flagged ? 'FLAG' : undefined, flagged ? local.top?.label : undefined),
       ...post,
       ...priorMcpServersField(tool, input, normalized),
       ...planFilesField(tool, input, normalized),

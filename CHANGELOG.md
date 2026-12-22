@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A call to an MCP server says what that server starts or connects to**, so a server your organization refused stays
+  refused when a laptop gives it another name. The hook reads the config of the agent that makes the call (Claude Code,
+  Codex, Cursor, Copilot, Qwen Code, Windsurf, Kiro, Antigravity, Goose, OpenCode, Droid, Crush, Kimi Code and Cline) or
+  takes it from the call itself (Gemini CLI, Qoder, Cursor), and sends the launch line or the address without secrets:
+  no environment value, no header, no user name, password or query in an address, and hidden values in arguments. A call
+  from Cursor, Windsurf, Copilot, Cline or OpenCode now carries the real name of its server. Nothing is read for any other
+  tool, and a config that is missing or cannot be read sends nothing.
 - **`nofly doctor --fix` makes risky agent settings safe, with a preview and a way back.** It prints the exact change to
   the settings of every coding agent on the machine and changes nothing. `--fix --apply` makes the changes, and
   `nofly doctor --undo` puts the old files back. A rule that lets any shell command, any file change or a whole cloud or
