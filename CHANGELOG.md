@@ -35,6 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that two agents configure under different names lists both of them.
 
 ### Fixed
+- **One refused call is one record.** When the server took longer than a second to answer, the hook sent the report of a
+  call it had refused again later and the server counted it twice. Each report now carries its own id, so a server that
+  knows the id records it once.
 - **`nofly mcp-guard` screens a request a server puts inside its answer.** The MCP revision of 2026-07-28 lets a tool
   result carry the form or the model prompt the client puts in front of the person (`inputRequests`), and the wrapper
   read only requests the server sent on their own. The rules it already had now read those too, in the answer to any

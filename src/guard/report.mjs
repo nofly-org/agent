@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { gateMachine } from '../core/api-client.mjs';
 import { breakerOpen, breakerReset, breakerTrip, guardTimeoutMs } from '../core/circuit-breaker.mjs';
 import { detectEnv } from '../gate/environment.mjs';
@@ -75,8 +76,9 @@ async function postReport(url, apiKey, agentId, body) {
   }
 }
 
-export async function reportGuardDecision(url, apiKey, agentId, body) {
+export async function reportGuardDecision(url, apiKey, agentId, decided) {
   if (!apiKey || !url) return;
+  const body = { report_id: randomUUID(), ...decided };
   if (breakerOpen()) {
     queueReport(url, agentId, body);
     return;
