@@ -2,10 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const MAX_VALUE_BYTES = 8 * 1024 * 1024;
 const MAX_ROWS = 20;
+const MAX_COPY_BYTES = 256 * 1024 * 1024;
+const LOG_FILES = ['-wal', '-shm'];
 
 let sqlite;
 
@@ -34,7 +37,7 @@ export function openCopy(file) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-state-'));
   const copy = path.join(dir, 'state.vscdb');
   fs.copyFileSync(file, copy);
-  for (const suffix of ['-wal', '-shm']) {
+  for (const suffix of LOG_FILES) {
     if (fs.existsSync(file + suffix)) fs.copyFileSync(file + suffix, copy + suffix);
   }
   return { copy, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
@@ -79,6 +82,13 @@ function keepsLogBeside(file) {
   }
 }
 
+function withoutNewFiles(file) {
+  if (!keepsLogBeside(file)) return file;
+  const beside = LOG_FILES.filter((suffix) => fs.existsSync(file + suffix));
+  if (beside.length) return beside.length === LOG_FILES.length ? file : null;
+  return `${pathToFileURL(file)}?immutable=1`;
+}
+
 export function readStateKeys(file, keys, { touch = true } = {}) {
   if (!fs.existsSync(file)) return { state: 'absent' };
   const lib = loadSqlite();
@@ -88,11 +98,13 @@ export function readStateKeys(file, keys, { touch = true } = {}) {
   let cleanup = null;
   try {
     try {
-      if (!touch && keepsLogBeside(file)) throw new Error('opening it would create files beside it');
-      db = new lib.DatabaseSync(file, { readOnly: true });
+      const from = touch ? file : withoutNewFiles(file);
+      if (from === null) throw new Error('opening it would create files beside it');
+      db = new lib.DatabaseSync(from, { readOnly: true });
       db.prepare('SELECT 1 FROM ItemTable LIMIT 1').get();
     } catch {
       db?.close?.();
+      if (!touch && fs.statSync(file).size > MAX_COPY_BYTES) return { state: 'unreadable', reason: 'oversized' };
       const c = openCopy(file);
       cleanup = c.cleanup;
       db = new lib.DatabaseSync(c.copy, { readOnly: true });
