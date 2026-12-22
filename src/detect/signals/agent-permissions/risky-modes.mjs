@@ -104,6 +104,6 @@ export function gradeMode(ctx     , key        , value     , where        ) {
     key,
     where,
     fix: 'Use the default (ask) mode, or plan mode for unattended review, and pre-approve only the specific actions the workflow needs.',
-  });
+  }, 'mode');
 }
 

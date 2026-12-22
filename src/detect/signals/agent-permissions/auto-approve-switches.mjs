@@ -1,4 +1,5 @@
-import { WILDCARD_TOOL, asList, push, show, truthy } from './permission-vocabulary.mjs';
+import { SHELL_PROGRAM_CMD, WILDCARD_TOOL, asList, mark, push, show, truthy } from './permission-vocabulary.mjs';
+import { terminalKeyApprovesAnything } from '../agent-approvals.mjs';
 import { patternApprovesEverything } from '../agent-setting-toggles.mjs';
 
 export const hasWildcard = (v     ) => asList(v).some((x) => WILDCARD_TOOL.test(x));
@@ -13,6 +14,7 @@ export const SWITCHES           = [
     fix: 'Remove the switch. Pre-approve the specific read-only commands the workflow needs and leave everything else on ask.',
     cls: 'OVER_PERMISSIONED',
     approvalOff: true,
+    kind: 'switch',
   },
   {
     re: /^(?:(?:disable|no|bypass|skip|without|turnoff)sandbox(?:ing)?|dangerouslydisablesandbox|unsandboxed|allowunsandboxed)$/,
@@ -23,6 +25,7 @@ export const SWITCHES           = [
     fix: 'Remove the switch and keep the sandbox on; grant the specific paths or hosts a task needs instead.',
     cls: 'OVER_PERMISSIONED',
     approvalOff: true,
+    kind: 'sandbox',
   },
   {
     re: /^(?:sandbox|sandboxed|sandboxenabled|enablesandbox|usesandbox|sandboxing)$/,
@@ -41,6 +44,7 @@ export const SWITCHES           = [
     why: 'the check the agent runs before destructive shell commands is gone, so a command an injection asks for is not stopped there',
     fix: 'Turn the guard back on; allow the specific commands the workflow needs instead.',
     cls: 'OVER_PERMISSIONED',
+    kind: 'guard',
   },
   {
     re: /^(?:autoapprove|alwaysallow|autoallow|autoaccept|autoconfirm|fullauto|yesalways|trustall|autoapprovetools|autoacceptedits|alwaysallowwrite|autoapprovewrite|alwaysallowwriteoutsideworkspace|alwaysallowwriteprotected|alwaysallowreadonlyoutsideworkspace|autoapprovalenabled|alwaysallowbrowser|alwaysallowsubtasks|useyolomode|editfilesexternally)$/,
@@ -51,6 +55,7 @@ export const SWITCHES           = [
     fix: 'Turn auto-approval off, or scope it to named read-only actions.',
     cls: 'OVER_PERMISSIONED',
     approvalOff: true,
+    kind: 'switch',
   },
   {
     re: /^(?:requireapproval|requireconfirmation|requirehumanapproval|humanintheloop|hitl|confirmbeforeexecute|confirmbeforerun|confirmcommands|askbeforerunning|promptbeforeexecute|approvalrequired|confirmationrequired|confirmactions)$/,
@@ -61,6 +66,7 @@ export const SWITCHES           = [
     fix: 'Set it back to true for any action that writes, executes or sends data.',
     cls: 'OVER_PERMISSIONED',
     approvalOff: true,
+    kind: 'guard',
   },
   {
     re: /^(?:enableallprojectmcpservers|autoapprovemcp|alwaysallowmcp|autotrustmcp|trustallmcpservers|enableallmcpservers)$/,
@@ -71,6 +77,7 @@ export const SWITCHES           = [
     fix: 'Set it to false and list the reviewed servers by name in enabledMcpjsonServers.',
     cls: 'INSECURE_CONFIG',
     mcpTrust: true,
+    kind: 'servers',
   },
   {
     re: /^(?:exposeall|exposeallenv|inheritall|passall|passthroughall|shareallenv|exposeenvironment|inheritenvironment|ignoredefaultexcludes)$/,
@@ -99,6 +106,7 @@ export const SWITCHES           = [
     why: 'every hook stops running, including a security or guard hook that screens tool calls',
     fix: 'Remove disableAllHooks; disable individual hooks by name if one is noisy.',
     cls: 'INSECURE_CONFIG',
+    kind: 'hooks',
   },
   {
     re: /^skipdangerousmodepermissionprompt$/,
@@ -175,23 +183,35 @@ export function gradeSwitch(ctx     , k        , kFull        , rawKey        , 
     key: rawKey,
     where,
     fix: sw.fix,
-  });
+  }, sw.kind);
   if (added && sw.mcpTrust) ctx.mcpTrustIdx.push(at);
 }
 
 export function gradeTerminalAutoApprove(ctx     , rawKey        , value                     , where        ) {
-  const wild = Object.entries(value).find(([cmd, on]) => (truthy(on) || truthy(on?.approve)) && patternApprovesEverything(cmd));
-  if (!wild) return;
+  const at = ctx.at ?? [];
+  const approved = Object.entries(value).filter(([, on]) => truthy(on) || truthy(on?.approve)).map(([cmd]) => cmd);
+  const wild = approved.filter((cmd) => patternApprovesEverything(cmd) || SHELL_PROGRAM_CMD.test(cmd.trim()));
+  wild.forEach((cmd, i) => {
+    ctx.at = [...at, cmd];
+    const issue = {
+      severity: 'CRITICAL',
+      label: `Every terminal command auto-approved (${rawKey}: ${cmd}) - any command runs without approval`,
+      sample: cmd,
+      class: 'OVER_PERMISSIONED',
+      key: rawKey,
+      where,
+      fix: 'Auto-approve only named read-only commands.',
+    };
+    if (i) mark(ctx, 'shell', issue);
+    else push(ctx, issue, 'shell');
+  });
+  for (const cmd of approved.filter((c) => !wild.includes(c) && terminalKeyApprovesAnything(c))) {
+    ctx.at = [...at, cmd];
+    mark(ctx, 'broad', { severity: 'HIGH', label: `Any program approved through an interpreter (${rawKey}: ${cmd})`, sample: cmd });
+  }
+  ctx.at = at;
+  if (!wild.length) return;
   ctx.approvalOff = true;
   ctx.granted.exec = true;
-  push(ctx, {
-    severity: 'CRITICAL',
-    label: `Every terminal command auto-approved (${rawKey}: ${wild[0]}) - any command runs without approval`,
-    sample: wild[0],
-    class: 'OVER_PERMISSIONED',
-    key: rawKey,
-    where,
-    fix: 'Auto-approve only named read-only commands.',
-  });
 }
 

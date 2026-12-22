@@ -10,19 +10,28 @@ export { duplicateKeys, looksLikeAgentSettings, normalizePath, parseSettingsText
 
 export { findSettingsNode } from './agent-permissions/settings-walk.mjs';
 
+const gradingContext = () => ({
+  issues: [],
+  granted: { exec: false, write: false, net: false, read: false },
+  wildcardTools: false,
+  approvalOff: false,
+  envExposed: false,
+  mcpTrustIdx: [],
+  allowSample: [],
+});
+
+export function traceAgentSettings(doc) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { spots: [], complete: true };
+  const ctx = { ...gradingContext(), trace: [] };
+  walk(ctx, doc, 0, [], { n: 0 });
+  return { spots: ctx.trace, complete: !ctx.truncated };
+}
+
 export function analyzeAgentSettings(doc     , text         )                    {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return [];
   if (!findSettingsNode(doc)) return [];
 
-  const ctx      = {
-    issues: [],
-    granted: { exec: false, write: false, net: false, read: false },
-    wildcardTools: false,
-    approvalOff: false,
-    envExposed: false,
-    mcpTrustIdx: [],
-    allowSample: [],
-  };
+  const ctx      = gradingContext();
   walk(ctx, doc, 0, [], { n: 0 });
 
   if (ctx.truncated) {

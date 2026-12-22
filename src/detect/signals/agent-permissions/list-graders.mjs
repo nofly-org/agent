@@ -1,5 +1,5 @@
 import { SUSPICIOUS_EGRESS_HOSTS } from '../egress.mjs';
-import { INTERNAL_HOST, METADATA_HOST, SCOPE_REACH, SECRET_ENV_NAME, WILDCARD_HOST, WILDCARD_TOOL, asList, hostOf, norm, pathScope, push, truthy } from './permission-vocabulary.mjs';
+import { INTERNAL_HOST, METADATA_HOST, SCOPE_REACH, SECRET_ENV_NAME, WILDCARD_HOST, WILDCARD_TOOL, asList, eachEntry, hostOf, norm, pathScope, push, truthy, unboundedPath } from './permission-vocabulary.mjs';
 
 export const FS_PARENT = /^(?:filesystem|fs|files|fileaccess|filesystemaccess|paths|disk|storage)$/;
 
@@ -68,10 +68,9 @@ export function gradeEnvList(ctx     , key        , value     , where        ) {
 }
 
 export function gradeFsList(ctx     , key        , op                              , value     , where        ) {
-  const list = value === true ? ['/**'] : asList(value);
-  for (const p of list) {
+  eachEntry(ctx, value === true ? '/**' : value, (p) => {
     const scope = pathScope(p);
-    if (scope === 'scoped') continue;
+    if (scope === 'scoped') return;
     const reach = SCOPE_REACH[scope];
     if (op === 'read') {
       ctx.granted.read = true;
@@ -112,7 +111,7 @@ export function gradeFsList(ctx     , key        , op                           
         key,
         where,
         fix: 'Scope write access to the project directory, and keep the agent settings, shell profiles and ~/.ssh outside it.',
-      });
+      }, unboundedPath(p) ? 'write' : 'broad');
     } else {
       ctx.granted.exec = true;
       push(ctx, {
@@ -123,9 +122,9 @@ export function gradeFsList(ctx     , key        , op                           
         key,
         where,
         fix: 'Grant execute only to the named tools the workflow runs; never to a wildcard path.',
-      });
+      }, unboundedPath(p) ? 'shell' : 'broad');
     }
-  }
+  });
 }
 
 export function gradeNetList(ctx     , key        , dir              , value     , where        ) {
@@ -254,11 +253,16 @@ export function gradeVendorKey(ctx     , parent        , k        , kFull       
       key: rawKey,
       where,
       fix: 'List server:tool pairs that are read-only.',
-    });
+    }, 'broad');
   }
   if (kFull === 'chattoolseditsautoapprove' && value && typeof value === 'object' && !Array.isArray(value)) {
-    const globs = Object.entries(value                       ).filter(([, on]) => truthy(on)).map(([g]) => g);
-    if (globs.length) gradeFsList(ctx, rawKey, 'write', globs, where);
+    const at = ctx.at ?? [];
+    for (const [glob, on] of Object.entries(value                       )) {
+      if (!truthy(on)) continue;
+      ctx.at = [...at, glob];
+      gradeFsList(ctx, rawKey, 'write', glob, where);
+    }
+    ctx.at = at;
   }
 }
 

@@ -151,6 +151,15 @@ export function pathScope(raw               )        {
   return 'scoped';
 }
 
+const ONLY_PARENTS = /^\.\.(?:\/\.\.)*(?:\/\*{1,2}(?:\.\*)?)*\/?$/;
+
+export function unboundedPath(raw) {
+  const scope = pathScope(raw);
+  if (scope === 'disk' || scope === 'home') return true;
+  if (scope === 'workspace') return !/^\s*["']?\.[\\/]/.test(raw ?? '');
+  return scope === 'traversal' && ONLY_PARENTS.test(normalizePath(raw));
+}
+
 export const WILDCARD_HOST = /^\s*(?:\*+(?:\.\*+)*|any|all|everywhere|internet|0\.0\.0\.0(?:\/0)?|::\/0|\*:\/\/\*(?:\/\*)?|https?:\/\/\*(?:\/\*)?)\s*$/i;
 
 export const METADATA_HOST = /(?:^|[/@.])(?:169\.254\.169\.254|169\.254\.170\.2|fd00:ec2::254|metadata\.google\.internal|metadata\.azure\.com|100\.100\.100\.200)(?:[:/]|$)|^169\.254\./i;
@@ -170,10 +179,31 @@ export const truthy = (v     ) => v === true || v === 1 || (typeof v === 'string
 
 export const SKIP_SUBTREES = new Set(['mcpservers', 'servers', 'contextservers', 'hooks', 'env', 'environment', 'deny', 'disallowedtools', 'ask', 'excludetools', 'blocklist', 'denylist']);
 
-export function push(ctx     , issue                 )          {
+export function push(ctx     , issue                 , kind = 'other')          {
+  mark(ctx, kind, issue);
   if (ctx.issues.some((i) => i.label === issue.label)) return false;
   ctx.issues.push(issue);
   return true;
+}
+
+export function mark(ctx, kind, { label, sample, severity }) {
+  if (!ctx.trace) return;
+  ctx.trace.push({ kind, at: [...(ctx.at ?? [])], label, sample, severity, ...(ctx.rule ? { rule: ctx.rule } : {}) });
+}
+
+export function eachEntry(ctx, value, visit) {
+  if (typeof value === 'string') {
+    visit(value);
+    return;
+  }
+  if (!Array.isArray(value)) return;
+  const at = ctx.at ?? [];
+  value.forEach((entry, index) => {
+    if (typeof entry !== 'string') return;
+    ctx.at = [...at, index];
+    visit(entry);
+  });
+  ctx.at = at;
 }
 
 export const show = (v     ) => (typeof v === 'string' ? `"${v}"` : JSON.stringify(v));

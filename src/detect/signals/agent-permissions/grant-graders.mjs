@@ -1,4 +1,4 @@
-import { ALWAYS_DANGEROUS_CMD, CAPTURE_HOST_RE, CLOUD_TOOLS, CONTROL_PLANE_CMD, COUNTED_DOWNLOAD_HOST_RE, EXEC_TOOLS, INLINE_CODE_CMD, INSTALL_CMD, INTERPRETER_CMD, LAUNCHER_CMD, RAW_API_CMD, SHELL_PROGRAM_CMD, NET_TOOLS, READ_TOOLS, SCOPE_REACH, UNSCOPED, WILDCARD_TOOL, WRITE_TOOLS, aliasTool, asList, commandOf, norm, pathScope, pinnedFetch, push } from './permission-vocabulary.mjs';
+import { ALWAYS_DANGEROUS_CMD, CAPTURE_HOST_RE, CLOUD_TOOLS, CONTROL_PLANE_CMD, COUNTED_DOWNLOAD_HOST_RE, EXEC_TOOLS, INLINE_CODE_CMD, INSTALL_CMD, INTERPRETER_CMD, LAUNCHER_CMD, RAW_API_CMD, SHELL_PROGRAM_CMD, NET_TOOLS, READ_TOOLS, SCOPE_REACH, UNSCOPED, WILDCARD_TOOL, WRITE_TOOLS, aliasTool, asList, commandOf, norm, pathScope, pinnedFetch, push, unboundedPath } from './permission-vocabulary.mjs';
 
 import { parseGrant } from './risky-modes.mjs';
 
@@ -26,7 +26,7 @@ export function gradeSandbox(ctx     , key        , value     , where        ) {
     key,
     where,
     fix: 'Use workspace-write (or read-only) sandboxing; grant network access only where a task needs it.',
-  });
+  }, 'sandbox');
 }
 
 export function gradeGrant(ctx     , raw        , where        , literal = true) {
@@ -40,7 +40,7 @@ export function gradeGrant(ctx     , raw        , where        , literal = true)
       class: 'OVER_PERMISSIONED',
       where,
       fix: 'Replace the wildcard with the named tools the workflow uses, with shell grants scoped to fixed command prefixes.',
-    });
+    }, 'everything');
     return;
   }
   const { tool, arg } = parseGrant(raw);
@@ -48,7 +48,7 @@ export function gradeGrant(ctx     , raw        , where        , literal = true)
   const unscoped = UNSCOPED(arg);
 
   if (EXEC_TOOLS.has(t)) {
-    gradeExec(ctx, raw, unscoped ? null : commandOf(arg ?? ''), where, undefined, literal && tool === 'Bash' && arg !== null && !arg.includes('*') ? arg : null);
+    gradeExec(ctx, raw, unscoped || /^[*:\s]+$/.test(arg) ? null : commandOf(arg ?? ''), where, undefined, literal && tool === 'Bash' && arg !== null && !arg.includes('*') ? arg : null);
     return;
   }
   if (t === 'mcp' && (unscoped || /^\s*\*\s*:\s*\*\s*$/.test(arg ?? ''))) {
@@ -59,7 +59,7 @@ export function gradeGrant(ctx     , raw        , where        , literal = true)
       class: 'OVER_PERMISSIONED',
       where,
       fix: 'Pre-approve named tools on named servers (Mcp(github:list_issues)), never a wildcard.',
-    });
+    }, 'broad');
     return;
   }
   if (CLOUD_TOOLS.has(t) && unscoped) {
@@ -69,7 +69,7 @@ export function gradeGrant(ctx     , raw        , where        , literal = true)
       sample: raw,
       class: 'OVER_PERMISSIONED',
       where,
-    });
+    }, 'infrastructure');
     return;
   }
   gradeNonExec(ctx, raw, t, arg, unscoped, where);
@@ -98,7 +98,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'shell');
     return;
   }
   if (pin !== null && pinnedFetch(pin)) return;
@@ -112,7 +112,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'shell');
   } else if (INLINE_CODE_CMD.test(cmd)) {
     push(ctx, {
       severity: 'HIGH',
@@ -121,7 +121,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'broad');
   } else if (pin === null && RAW_API_CMD.test(cmd)) {
     ctx.granted.net = true;
     push(ctx, {
@@ -131,7 +131,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'broad');
   } else if (ALWAYS_DANGEROUS_CMD.test(cmd)) {
     push(ctx, {
       severity: 'HIGH',
@@ -140,7 +140,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'broad');
   } else if (INTERPRETER_CMD.test(cmd)) {
     push(ctx, {
       severity: 'HIGH',
@@ -149,7 +149,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'broad');
   } else if (pin === null && LAUNCHER_CMD.test(cmd)) {
     push(ctx, {
       severity: 'HIGH',
@@ -158,7 +158,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'broad');
   } else if (CONTROL_PLANE_CMD.test(cmd)) {
     push(ctx, {
       severity: 'HIGH',
@@ -167,7 +167,7 @@ export function gradeExec(ctx     , raw        , cmd               , where      
       class: 'OVER_PERMISSIONED',
       key,
       where,
-    });
+    }, 'infrastructure');
   }
 }
 
@@ -218,7 +218,7 @@ export function gradeNonExec(ctx     , raw        , t        , arg              
         sample: raw,
         class: 'OVER_PERMISSIONED',
         where,
-      });
+      }, unboundedPath(arg) ? 'write' : 'broad');
     } else if (unscoped || scope === 'traversal') {
       push(ctx, {
         severity: 'HIGH',
@@ -226,7 +226,7 @@ export function gradeNonExec(ctx     , raw        , t        , arg              
         sample: raw,
         class: 'OVER_PERMISSIONED',
         where,
-      });
+      }, unboundedPath(arg) ? 'write' : 'broad');
     }
     return;
   }
@@ -263,19 +263,33 @@ export const PRIORITY_CHILD = /^(?:permissions?|agentsettings|settings|agent|age
 
 export const ALLOW_DECISION = new Set(['allow', 'alwaysallow', 'autoapprove', 'approve', 'auto']);
 
-export function ruleOf(node                     )                                                                             {
+function decisionOf(node) {
+  const key = ['decision', 'effect', 'action'].find((k) => node[k] !== undefined && node[k] !== null);
+  if (key) return { decision: node[key], keys: [key] };
   const perm = node.permission;
-  const decision = node.decision ?? node.effect ?? node.action ?? (typeof perm === 'string' ? perm : perm && typeof perm === 'object' ? perm.type : undefined);
+  if (typeof perm === 'string') return { decision: perm, keys: ['permission'] };
+  return perm && typeof perm === 'object' ? { decision: perm.type, keys: ['permission', 'type'] } : { decision: undefined, keys: [] };
+}
+
+function narrowestMatch(matches) {
+  if (!matches || typeof matches !== 'object' || Array.isArray(matches) || !Object.keys(matches).length) return null;
+  const lists = Object.values(matches).map(asList);
+  return lists.find((l) => l.length && !l.some((v) => WILDCARD_TOOL.test(v))) ?? (lists.every((l) => l.length) ? ['*'] : []);
+}
+
+export function ruleOf(node                     )                                                                             {
+  const { decision, keys } = decisionOf(node);
   if (typeof decision !== 'string' || !ALLOW_DECISION.has(norm(decision))) return null;
   const tools = asList(node.toolName ?? node.tool_name ?? node.tool ?? node.capability);
-  const rawPattern = node.commandPrefix ?? node.commandRegex ?? node.match ?? node.shellInputRegex ?? node.pattern ?? node.argsPattern ?? null;
-  const pattern = asList(rawPattern)[0] ?? null;
+  const matches = narrowestMatch(node.matches);
+  const patterns = asList(node.commandPrefix ?? node.commandRegex ?? node.match ?? node.shellInputRegex ?? node.pattern ?? node.argsPattern ?? matches);
   const mcpName = typeof node.mcpName === 'string' ? node.mcpName : null;
-  if (!tools.length && !mcpName) return null;
-  return { tools, pattern, mcpName };
+  if ((!tools.length && !mcpName) || (matches && !patterns.length)) return null;
+  return { tools, patterns: patterns.length ? patterns : [null], mcpName, keys };
 }
 
 export function gradePermissionMap(ctx     , value     , where        ) {
+  const at = ctx.at ?? [];
   const isAllow = (d     ) => typeof d === 'string' && norm(d) === 'allow';
   if (isAllow(value)) {
     gradeGrant(ctx, '*', where);
@@ -290,9 +304,10 @@ export function gradePermissionMap(ctx     , value     , where        ) {
           ? Object.entries(decision                       ).filter(([, d]) => isAllow(d)).map(([p]) => p)
           : [];
     if (!allowedPatterns.length) continue;
+    const spot = (p) => (typeof decision === 'string' ? [...at, tool] : [...at, tool, p]);
     if (t === 'externaldirectory') {
       ctx.granted.write = true;
-      push(ctx, {
+      const outside = {
         severity: 'HIGH',
         label: `Work outside the project allowed without asking (${where}.${tool}) - the agent may read and edit files anywhere the user can`,
         sample: tool,
@@ -300,14 +315,23 @@ export function gradePermissionMap(ctx     , value     , where        ) {
         key: tool,
         where: `${where}.${tool}`,
         fix: 'Set external_directory back to "ask".',
-      });
+      };
+      for (const p of allowedPatterns) {
+        ctx.at = spot(p);
+        push(ctx, outside, typeof decision === 'string' || unboundedPath(p) ? 'write' : 'broad');
+      }
       continue;
     }
-    for (const p of allowedPatterns) gradeToolDecision(ctx, tool, p, `${where}.${tool}`);
+    for (const p of allowedPatterns) {
+      ctx.at = spot(p);
+      gradeToolDecision(ctx, tool, p, `${where}.${tool}`);
+    }
   }
+  ctx.at = at;
 }
 
 export function gradeZedToolPermissions(ctx     , k        , value     , where        ) {
+  const at = ctx.at ?? [];
   if (k === 'default' && typeof value === 'string' && norm(value) === 'allow') {
     gradeGrant(ctx, '*', where);
     return;
@@ -315,20 +339,30 @@ export function gradeZedToolPermissions(ctx     , k        , value     , where  
   if (k !== 'tools' || !value || typeof value !== 'object' || Array.isArray(value)) return;
   for (const [tool, cfg] of Object.entries(value                       )) {
     if (!cfg || typeof cfg !== 'object') continue;
+    ctx.at = [...at, tool, 'default'];
     if (typeof cfg.default === 'string' && norm(cfg.default) === 'allow') gradeToolDecision(ctx, tool, null, `${where}.${tool}`);
-    for (const entry of Array.isArray(cfg.always_allow) ? cfg.always_allow : []) {
+    (Array.isArray(cfg.always_allow) ? cfg.always_allow : []).forEach((entry, index) => {
       const pattern = typeof entry === 'string' ? entry : typeof entry?.pattern === 'string' ? entry.pattern : null;
+      ctx.at = [...at, tool, 'always_allow', index];
       if (pattern !== null) gradeToolDecision(ctx, tool, pattern, `${where}.${tool}`);
-    }
+    });
   }
+  ctx.at = at;
 }
 
-export function gradeRuleNode(ctx     , node                     , trail          ) {
+export function gradeRuleNode(ctx     , node                     , trail          , path = trail) {
   const rule = ruleOf(node);
   if (!rule) return;
   const at = trail.join('.') || 'rule';
+  ctx.at = [...path, ...rule.keys];
   if (rule.tools.length) {
-    for (const t of rule.tools) gradeToolDecision(ctx, t, rule.pattern, at);
+    for (const tool of rule.tools) {
+      for (const pattern of rule.patterns) {
+        ctx.rule = { tool, pattern, parts: rule.tools.length * rule.patterns.length };
+        gradeToolDecision(ctx, tool, pattern, at);
+      }
+    }
+    ctx.rule = null;
     return;
   }
   if (!rule.mcpName) return;
@@ -339,6 +373,6 @@ export function gradeRuleNode(ctx     , node                     , trail        
     class: 'OVER_PERMISSIONED',
     where: at,
     fix: 'Allow named read-only tools on the server instead of the whole server.',
-  });
+  }, 'broad');
 }
 
