@@ -8,8 +8,10 @@ import { sha256 } from './memory-write.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
 export const ACTIVE_ARTIFACTS_DIR = path.join(CONFIG_DIR, 'active-artifacts');
-export const MAX_ACTIVE_ARTIFACTS = 20;
+export const MAX_ACTIVE_ARTIFACTS = 40;
 
+const CACHE_VERSION = 2;
+const MIN_COMPARABLE = 64;
 const MAX_SESSIONS = 32;
 const MAX_TRACKED = 400;
 const MAX_DIR_ENTRIES = 200;
@@ -41,12 +43,25 @@ function realOr(p) {
   }
 }
 
+export function comparableHash(content) {
+  const text = String(content ?? '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text.length >= MIN_COMPARABLE ? sha256(text) : null;
+}
+
 export function discoverActiveArtifacts({ projectDir, home = os.homedir() }) {
   const project = path.resolve(projectDir);
   const items = [];
   const sig = [];
   const taken = new Set();
-  const full = () => items.length >= MAX_ACTIVE_ARTIFACTS || sig.length >= MAX_TRACKED;
+  let left = 0;
+  const spent = () => sig.length >= MAX_TRACKED;
+  const scopeOf = (base) => (base === home || realOr(base) === realOr(home) ? 'user' : 'project');
 
   const track = (p) => {
     const st = statOf(p);
@@ -55,21 +70,30 @@ export function discoverActiveArtifacts({ projectDir, home = os.homedir() }) {
   };
 
   const list = (dir) => {
-    if (full() || !track(dir)) return [];
+    if (spent() || !track(dir)) return [];
     try {
-      return fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, MAX_DIR_ENTRIES);
+      const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      left += Math.max(0, entries.length - MAX_DIR_ENTRIES);
+      return entries.slice(0, MAX_DIR_ENTRIES);
     } catch {
       return [];
     }
   };
 
   const take = (kind, base, file, withPath = true) => {
-    if (full()) return;
+    if (spent()) {
+      left += 1;
+      return;
+    }
     const st = track(file);
     if (!st?.isFile()) return;
     const real = realOr(file);
     if (taken.has(real)) return;
     taken.add(real);
+    if (items.length >= MAX_ACTIVE_ARTIFACTS) {
+      left += 1;
+      return;
+    }
     let content = null;
     try {
       if (st.size <= MAX_ARTIFACT_BYTES) content = fs.readFileSync(file, 'utf8');
@@ -77,18 +101,20 @@ export function discoverActiveArtifacts({ projectDir, home = os.homedir() }) {
       content = null;
     }
     const rel = path.relative(base, file).split(path.sep).join('/');
+    const normalized = content != null ? comparableHash(content) : null;
     const item = {
       kind,
       name: String(artifactName(kind, content ?? '', file) ?? '').slice(0, MAX_NAME),
       ...(withPath ? { path: rel } : {}),
+      at: `${scopeOf(base)}/${rel}`,
       ...(content != null ? { hash: sha256(content) } : {}),
+      ...(normalized ? { normalized } : {}),
     };
-    if (item.path || item.hash) items.push(item);
+    items.push(item);
   };
 
   const markdown = (kind, base, dir, withPath, depth = 0) => {
     for (const e of list(dir)) {
-      if (full()) return;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
         if (depth < MAX_DEPTH) markdown(kind, base, p, withPath, depth + 1);
@@ -98,7 +124,6 @@ export function discoverActiveArtifacts({ projectDir, home = os.homedir() }) {
 
   const skills = (base, dir) => {
     for (const e of list(dir)) {
-      if (full()) return;
       if (e.isDirectory() || e.isSymbolicLink()) take('skill', base, path.join(dir, e.name, 'SKILL.md'));
     }
   };
@@ -112,7 +137,8 @@ export function discoverActiveArtifacts({ projectDir, home = os.homedir() }) {
   for (const [base, dir] of scopes) skills(base, path.join(dir, 'skills'));
   for (const [base, dir] of scopes) markdown('subagent', base, path.join(dir, 'agents'), true);
   for (const [base, dir] of scopes) markdown('command', base, path.join(dir, 'commands'), true);
-  return { items, sig };
+  if (left) items.push({ kind: 'left-out', name: String(left) });
+  return { v: CACHE_VERSION, items, sig };
 }
 
 function sessionFile(dir, sessionId, projectDir, home) {
@@ -120,7 +146,7 @@ function sessionFile(dir, sessionId, projectDir, home) {
 }
 
 function stillValid(entry) {
-  return Array.isArray(entry?.sig) && Array.isArray(entry?.items) && entry.sig.every((row) => Array.isArray(row) && statSig(row[0]) === row[1]);
+  return entry?.v === CACHE_VERSION && Array.isArray(entry.sig) && Array.isArray(entry.items) && entry.sig.every((row) => Array.isArray(row) && statSig(row[0]) === row[1]);
 }
 
 function prune(dir) {
@@ -156,7 +182,7 @@ export function activeArtifactsField(agent, normalized, { home = os.homedir(), d
   if (agent !== 'claude') return {};
   try {
     const projectDir = env.CLAUDE_PROJECT_DIR || normalized?.cwd || process.cwd();
-    return { active_artifacts: activeArtifactsFor({ sessionId: normalized?.session_id, projectDir, home, dir }).slice(0, MAX_ACTIVE_ARTIFACTS) };
+    return { active_artifacts: activeArtifactsFor({ sessionId: normalized?.session_id, projectDir, home, dir }) };
   } catch {
     return {};
   }

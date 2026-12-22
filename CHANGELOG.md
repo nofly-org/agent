@@ -19,6 +19,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Only names, counts and dates are sent.** `nofly report` adds these numbers to the asset they belong to and never sends
   a prompt, an argument, a result, a file name or a folder from the history. `NOFLY_SCAN_USE=0` turns the reading off. An
   older server ignores the new field.
+- **A Claude Code tool call says exactly which skills, subagents, commands and rules files the session loaded.** Each
+  one now carries where it was loaded from (`user/…` or `project/…`) and, when its text is long enough to compare, a hash
+  that does not change with line endings or trailing spaces, so the server recognises a file your organization refused
+  when it was copied, renamed or checked out on another system. Up to 40 files are listed instead of 20, and the call says
+  how many were left out. Only names, places and hashes are sent, never the text.
 - **`nofly scan` reads the Cline CLI's own MCP settings** (`~/.cline/data/settings/cline_mcp_settings.json`), and a server
   that two agents configure under different names lists both of them.
 

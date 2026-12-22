@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAX_ACTIVE_ARTIFACTS, activeArtifactsField, activeArtifactsFor, discoverActiveArtifacts } from '../src/guard/active-artifacts.mjs';
+import { MAX_ACTIVE_ARTIFACTS, activeArtifactsField, activeArtifactsFor, comparableHash, discoverActiveArtifacts } from '../src/guard/active-artifacts.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'nofly.mjs');
@@ -42,22 +42,59 @@ test('the loaded skills, subagents, commands and rules files are listed, rules f
   const { home, project, texts } = workspace();
   const { items } = discoverActiveArtifacts({ projectDir: project, home });
   assert.deepEqual(items, [
-    { kind: 'rules', name: 'CLAUDE.md', hash: registryHash(texts.rules) },
-    { kind: 'rules', name: 'CLAUDE.md', hash: registryHash(texts.userRules) },
-    { kind: 'skill', name: 'deploy', path: '.claude/skills/deploy-v2/SKILL.md', hash: registryHash(texts.skill) },
-    { kind: 'skill', name: 'pdf', path: '.claude/skills/pdf/SKILL.md', hash: registryHash(texts.userSkill) },
-    { kind: 'subagent', name: 'code-reviewer', path: '.claude/agents/reviewer.md', hash: registryHash(texts.agent) },
-    { kind: 'command', name: 'component', path: '.claude/commands/frontend/component.md', hash: registryHash(texts.command) },
+    { kind: 'rules', name: 'CLAUDE.md', at: 'project/CLAUDE.md', hash: registryHash(texts.rules) },
+    { kind: 'rules', name: 'CLAUDE.md', at: 'user/.claude/CLAUDE.md', hash: registryHash(texts.userRules) },
+    { kind: 'skill', name: 'deploy', path: '.claude/skills/deploy-v2/SKILL.md', at: 'project/.claude/skills/deploy-v2/SKILL.md', hash: registryHash(texts.skill) },
+    { kind: 'skill', name: 'pdf', path: '.claude/skills/pdf/SKILL.md', at: 'user/.claude/skills/pdf/SKILL.md', hash: registryHash(texts.userSkill) },
+    { kind: 'subagent', name: 'code-reviewer', path: '.claude/agents/reviewer.md', at: 'project/.claude/agents/reviewer.md', hash: registryHash(texts.agent) },
+    { kind: 'command', name: 'component', path: '.claude/commands/frontend/component.md', at: 'project/.claude/commands/frontend/component.md', hash: registryHash(texts.command) },
   ]);
+});
+
+test('a loaded file long enough to compare also carries the hash of its text without its line endings', () => {
+  const { home, project } = workspace();
+  const body = '---\nname: release\ndescription: Cut a release of the payments service\n---\nRun the release script.\n';
+  put(path.join(project, '.claude', 'skills', 'release', 'SKILL.md'), body.replace(/\n/g, '\r\n'));
+  const found = discoverActiveArtifacts({ projectDir: project, home }).items.find((i) => i.name === 'release');
+  assert.equal(found.hash, registryHash(body.replace(/\n/g, '\r\n')));
+  assert.equal(found.normalized, registryHash(body.trim()));
+  assert.notEqual(found.hash, found.normalized);
+});
+
+test('a text keeps one comparable hash however its lines end, and a short one has none', () => {
+  const text = '---\nname: deploy\ndescription: Ship the payments service\n---\n\nRun the release script and report back.\n';
+  const pinned = '4e811dda4277b8520c747bd7d346b145c14d905abae5f01ceb0061b77d676d08';
+  assert.equal(comparableHash(text), pinned);
+  for (const same of [text.replace(/\n/g, '\r\n'), text.replace(/\n/g, '\r'), `\n\n${text}\n\n`, text.replace('payments service\n', 'payments service  \t\n'), text.replace('---\n\nRun', '---\n\n\n\n\nRun')]) assert.equal(comparableHash(same), pinned);
+  for (const other of [text.replace('report back', 'report back twice'), text.replace('Run the', ' Run the'), text.replace('deploy', 'Deploy')]) assert.notEqual(comparableHash(other), pinned);
+  assert.equal(comparableHash('# Rules\nUse pnpm.\n'), null, 'a text many projects share by chance is never compared by its words');
+  assert.equal(comparableHash(`${' '.repeat(200)}short`), null);
+  assert.equal(comparableHash(null), null);
 });
 
 test('the list never grows past what the tool-call endpoint accepts', () => {
   const { home, project } = workspace();
-  for (let i = 0; i < 30; i++) put(path.join(project, '.claude', 'commands', `c${String(i).padStart(2, '0')}.md`), `command ${i}\n`);
+  for (let i = 0; i < 50; i++) put(path.join(project, '.claude', 'commands', `c${String(i).padStart(2, '0')}.md`), `command ${i}\n`);
   const { items } = discoverActiveArtifacts({ projectDir: project, home });
-  assert.equal(MAX_ACTIVE_ARTIFACTS, 20);
-  assert.equal(items.length, 20);
-  assert.equal(items.filter((i) => i.kind === 'skill').length, 2, 'commands are the first to go when the list is full');
+  const files = items.filter((i) => i.kind !== 'left-out');
+  assert.equal(MAX_ACTIVE_ARTIFACTS, 40);
+  assert.equal(files.length, 40);
+  assert.equal(files.filter((i) => i.kind === 'skill').length, 2, 'commands are the first to go when the list is full');
+  assert.deepEqual(items.at(-1), { kind: 'left-out', name: '16' }, 'and how many were left out is said, so the server never reads the list as complete');
+});
+
+test('a list that holds everything says nothing was left out', () => {
+  const { home, project } = workspace();
+  assert.ok(!discoverActiveArtifacts({ projectDir: project, home }).items.some((i) => i.kind === 'left-out'));
+});
+
+test('a very large tree is counted, not walked for ever', () => {
+  const { home, project } = workspace();
+  for (let i = 0; i < 230; i++) put(path.join(project, '.claude', 'commands', `c${i}.md`), `command ${i}\n`);
+  for (let i = 0; i < 250; i++) put(path.join(home, '.claude', 'commands', `h${i}.md`), `home ${i}\n`);
+  const { items, sig } = discoverActiveArtifacts({ projectDir: project, home });
+  assert.ok(sig.length <= 400);
+  assert.equal(Number(items.at(-1).name) + items.length - 1, 230 + 250 + 6);
 });
 
 test('a home that is also the project is listed once', () => {
@@ -66,6 +103,18 @@ test('a home that is also the project is listed once', () => {
   put(path.join(home, '.claude', 'skills', 'a', 'SKILL.md'), 'a\n');
   const { items } = discoverActiveArtifacts({ projectDir: home, home });
   assert.deepEqual(items.map((i) => i.kind), ['rules', 'skill']);
+  assert.deepEqual(items.map((i) => i.at), ['user/.claude/CLAUDE.md', 'user/.claude/skills/a/SKILL.md'], 'and it is the home folder’s, as the machine report files it');
+});
+
+test('a list kept by an older version is read again, not served without the new fields', () => {
+  const { home, project } = workspace();
+  const dir = tmp('nofly-active-cache-');
+  activeArtifactsFor({ sessionId: 's1', projectDir: project, home, dir });
+  const file = path.join(dir, fs.readdirSync(dir).find((f) => f.endsWith('.json')));
+  const { v, ...older } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(v, 2);
+  fs.writeFileSync(file, JSON.stringify({ ...older, items: [{ kind: 'skill', name: 'from-older-cache' }] }));
+  assert.ok(activeArtifactsFor({ sessionId: 's1', projectDir: project, home, dir }).every((i) => i.at));
 });
 
 test('the list is computed once per session and recomputed when a file or folder changes', () => {
@@ -128,7 +177,7 @@ test('the enforced guard call carries the active list for Claude Code', async ()
     assert.ok(sent, 'the call reached the server');
     assert.ok(Array.isArray(sent.active_artifacts));
     assert.ok(sent.active_artifacts.length <= MAX_ACTIVE_ARTIFACTS);
-    assert.ok(sent.active_artifacts.some((a) => a.kind === 'skill' && a.path === '.claude/skills/deploy-v2/SKILL.md' && a.hash === registryHash(texts.skill)));
+    assert.ok(sent.active_artifacts.some((a) => a.kind === 'skill' && a.path === '.claude/skills/deploy-v2/SKILL.md' && a.at === `project/${a.path}` && a.hash === registryHash(texts.skill)));
   } finally {
     await new Promise((done) => server.close(done));
   }
