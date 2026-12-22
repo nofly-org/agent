@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AGENT_LABELS } from '../agents/installers.mjs';
+import { agentKey, requestedAgents } from '../agents/agent-names.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { red } from '../core/terminal.mjs';
 import { localGate } from '../detect/guard-signals.mjs';
@@ -96,22 +96,18 @@ export function mergeRulesBlock(existing, block, target) {
 
 export function resolveRulesTargets(root, flags) {
   if (flags.agent) {
-    const req = String(flags.agent).toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-    if (req.includes('all')) return [...RULES_TARGET_KEYS];
-    const bad = req.filter((a) => !RULES_TARGETS[a]);
-    if (bad.length) {
-      console.error(red('✗') + ` No rules file is known for: ${bad.join(', ')}. Supported: ${RULES_TARGET_KEYS.join(', ')}, all.`);
+    const { keys, unknown, all } = requestedAgents(flags.agent, (key) => RULES_TARGET_KEYS.includes(key));
+    if (all) return [...RULES_TARGET_KEYS];
+    if (unknown.length) {
+      console.error(red('✗') + ` No rules file is known for: ${unknown.join(', ')}. Supported: ${RULES_TARGET_KEYS.join(', ')}, all.`);
       process.exit(EXIT_USAGE);
     }
-    return req;
+    return keys;
   }
   const picked = new Set(RULES_TARGET_KEYS.filter((k) => fs.existsSync(path.join(root, RULES_TARGETS[k].file))));
   try {
-    const labelToKey = Object.fromEntries(Object.entries(AGENT_LABELS).map(([k, v]) => [v, k]));
     for (const a of discoverAll()) {
-      if (a.type !== 'AI_AGENT') continue;
-      const key = labelToKey[a.name];
-      if (key && RULES_TARGETS[key]) picked.add(key);
+      if (a.type === 'AI_AGENT' && RULES_TARGET_KEYS.includes(agentKey(a.vendor))) picked.add(agentKey(a.vendor));
     }
   } catch {  }
   return picked.size ? [...picked] : ['claude'];

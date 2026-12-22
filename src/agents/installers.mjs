@@ -37,11 +37,13 @@ export const NO_HOOK_AGENTS = {
   zed: { label: 'Zed', why: 'Zed has no tool hook - only fixed allow, confirm and deny rules - so NoFly cannot screen its tool calls.' },
   continue: { label: 'Continue', why: 'Continue has no tool hook - only fixed allow, ask and exclude rules in ~/.continue/permissions.yaml - so NoFly cannot screen its tool calls.' },
   roo: { label: 'Roo Code', why: 'Roo Code has no tool hook, so NoFly cannot screen its tool calls.' },
+  trae: { label: 'Trae', why: 'NoFly has no hook installer for Trae, so it cannot screen its tool calls.', proxy: false },
 };
 
 export function noHookNote(key) {
   const a = NO_HOOK_AGENTS[key];
-  return a ? `${a.why} Route its model traffic through the LLM Guard instead: start nofly llm-proxy and set its OpenAI-compatible base URL to ${LLM_PROXY_BASE}.` : null;
+  if (!a) return null;
+  return a.proxy === false ? a.why : `${a.why} Route its model traffic through the LLM Guard instead: start nofly llm-proxy and set its OpenAI-compatible base URL to ${LLM_PROXY_BASE}.`;
 }
 
 function readSettingsText(file) {

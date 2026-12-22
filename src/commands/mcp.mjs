@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { requestedAgents } from '../agents/agent-names.mjs';
 import { SELF_PATH } from '../agents/hook-command.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { readJsonFile, writeJsonFile } from '../core/json-file.mjs';
@@ -18,15 +19,12 @@ import { cmdMcpAdd, cmdMcpList } from './mcp-add.mjs';
 import { cmdMcpListInstalled } from './mcp-list.mjs';
 
 function cmdMcpInstall(flags) {
-  const requested = flags.agent
-    ? String(flags.agent).toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
-    : MCP_HOST_KEYS;
-  if (requested.includes('all')) requested.splice(0, requested.length, ...MCP_HOST_KEYS);
-  const bad = requested.filter((a) => !MCP_HOST_CONFIGS[a]);
-  if (bad.length) {
-    console.error(red('✗') + ` No MCP config is known for: ${bad.join(', ')}. Supported: ${MCP_HOST_KEYS.join(', ')}, all.`);
+  const { keys, unknown, all } = requestedAgents(flags.agent || 'all', (key) => MCP_HOST_KEYS.includes(key));
+  if (unknown.length && !all) {
+    console.error(red('✗') + ` No MCP config is known for: ${unknown.join(', ')}. Supported: ${MCP_HOST_KEYS.join(', ')}, all.`);
     process.exit(EXIT_USAGE);
   }
+  const requested = all ? MCP_HOST_KEYS : keys;
 
   const global = !!flags.global;
   const entry = noflyMcpEntry();

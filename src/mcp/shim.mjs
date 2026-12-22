@@ -1,4 +1,6 @@
 import os from 'node:os';
+import { agentKey } from '../agents/agent-names.mjs';
+import { AGENT_KEYS } from '../agents/installers.mjs';
 import { gateMachine } from '../core/api-client.mjs';
 import { breakerOpen } from '../core/circuit-breaker.mjs';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
@@ -22,6 +24,12 @@ const USAGE = 'nofly mcp-guard --name <server> -- <command> [args…]';
 
 function note(message) {
   process.stderr.write(`[nofly] ${message}\n`);
+}
+
+function launchedFor(flags) {
+  if (!flags.agent) return undefined;
+  const key = agentKey(flags.agent);
+  return AGENT_KEYS.includes(key) ? key : String(flags.agent);
 }
 
 function readLaunchTarget(flags, positional) {
@@ -52,7 +60,7 @@ async function resolveConnectVerdict({ name, command, args, flags, settings, str
     url,
     apiKey,
     server: { name, command, args },
-    agent: flags.agent ? String(flags.agent) : undefined,
+    agent: launchedFor(flags),
     projectId: flags.project ? String(flags.project) : undefined,
     agentId,
   });
@@ -412,7 +420,7 @@ export async function runMcpShim(flags, positional) {
   const strict = envFlag('NOFLY_GUARD_STRICT');
   const config = loadConfig();
   const settings = resolveSettings(config);
-  const agent = flags.agent ? String(flags.agent) : undefined;
+  const agent = launchedFor(flags);
 
   const screening = resolveScreenMode({
     flag: flags.screen,

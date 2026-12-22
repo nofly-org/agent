@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { agentKey } from '../agents/agent-names.mjs';
 import { api } from '../core/api-client.mjs';
 import { git } from '../core/git-exec.mjs';
 import { getMachineId, loadConfig, resolveSettings, saveAgentCredential } from '../core/config.mjs';
@@ -94,7 +95,7 @@ export function registrationBody(flags) {
 }
 
 export function credentialTarget(flags) {
-  const v = flags?.for ? String(flags.for).trim().toLowerCase() : '';
+  const v = agentKey(flags?.for);
   return /^[a-z0-9][a-z0-9-]{0,39}$/.test(v) ? v : 'default';
 }
 

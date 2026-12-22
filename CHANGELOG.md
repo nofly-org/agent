@@ -35,6 +35,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that two agents configure under different names lists both of them.
 
 ### Fixed
+- **`--agent` takes the names NoFly itself reports.** The scan reports `claude-code` and `factory`, and the dashboard tells
+  people to run `nofly install-hook --agent claude-code`, which answered "Unknown agent". Every command that takes
+  `--agent` (`install-hook`, `selftest`, `rules`, `mcp install`, `mcp-guard` and the hooks) now takes the reported name as
+  well as the short one, and so does `agent-identity register --for`. `trae` is named as an agent NoFly has no hook for,
+  and `nofly rules` finds GitHub Copilot when it is installed. An unknown name is still refused.
 - **One refused call is one record.** When the server took longer than a second to answer, the hook sent the report of a
   call it had refused again later and the server counted it twice. Each report now carries its own id, so a server that
   knows the id records it once.

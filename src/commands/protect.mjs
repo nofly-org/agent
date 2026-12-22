@@ -1,3 +1,4 @@
+import { agentKey } from '../agents/agent-names.mjs';
 import { AGENT_INSTALLERS, AGENT_LABELS, NO_HOOK_AGENTS, noHookNote } from '../agents/installers.mjs';
 import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { discoverAll } from '../inventory/discovery.mjs';
@@ -5,13 +6,11 @@ import { printSendingNotice } from './install-hook.mjs';
 
 export function cmdProtect(flags) {
   const assets = discoverAll([process.cwd()], { extensions: false });
-  const labelToKey = Object.fromEntries(Object.entries(AGENT_LABELS).map(([k, v]) => [v, k]));
-  const vendorKey = (a) => (a.vendor === 'claude-code' ? 'claude' : AGENT_INSTALLERS[a.vendor] ? a.vendor : labelToKey[a.name]);
   const seen = new Set();
   const detected = assets
     .filter((a) => a.type === 'AI_AGENT')
-    .map((a) => ({ label: a.name, key: vendorKey(a), guarded: !!a.metadata?.guarded }))
-    .filter((a) => a.key && AGENT_INSTALLERS[a.key] && !seen.has(a.key) && seen.add(a.key));
+    .map((a) => ({ label: a.name, key: agentKey(a.vendor), guarded: !!a.metadata?.guarded }))
+    .filter((a) => AGENT_INSTALLERS[a.key] && !seen.has(a.key) && seen.add(a.key));
 
   if (!detected.length) {
     console.log(dim('\n  No supported coding agents detected on this machine.'));

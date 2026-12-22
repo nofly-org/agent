@@ -292,6 +292,7 @@ const RUNTIME_FIREWALL = () => `${bold('RUNTIME FIREWALL (multi-agent)')}
     ${dim('gemini')} (Gemini CLI) · ${dim('codex')} (OpenAI Codex CLI) · ${dim('copilot')} (GitHub Copilot CLI) ·
     ${dim('cline')} (Cline) · ${dim('aider')} (Aider - no tool hooks, so it is routed through the LLM Guard proxy)
   e.g. ${dim('nofly install-hook --agent cursor,windsurf')} or ${dim('nofly install-hook --agent all')}.
+  The names a scan reports work too: ${dim('claude-code')} is ${dim('claude')} and ${dim('factory')} is ${dim('droid')}.
   Windsurf's post-hooks can flag/log but not withhold a result (vendor limit).
 
   ${bold('--managed')} (root or Administrator) installs the hooks machine-wide, where a

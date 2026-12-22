@@ -1,8 +1,9 @@
+import { agentKey } from '../agents/agent-names.mjs';
 import { AGENT_KEYS } from '../agents/installers.mjs';
 import { guardTimeoutMs } from '../core/circuit-breaker.mjs';
 
 export function resolveAgentFlag(flags) {
-  const agent = String(flags.agent || 'claude').toLowerCase();
+  const agent = agentKey(flags.agent || 'claude');
   return AGENT_KEYS.includes(agent) ? agent : 'claude';
 }
 

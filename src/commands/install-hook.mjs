@@ -1,3 +1,4 @@
+import { requestedAgents } from '../agents/agent-names.mjs';
 import { AGENT_INSTALLERS, AGENT_KEYS, AGENT_LABELS, AGENT_UNINSTALLERS, noHookNote } from '../agents/installers.mjs';
 import { MANAGED_AGENTS, installManaged, uninstallManaged, userWritableLauncher } from '../agents/managed.mjs';
 import { SENT_WHEN_ENROLLED, loadConfig, resolveSettings, settingSource } from '../core/config.mjs';
@@ -7,25 +8,21 @@ import { isPrivileged } from '../core/user-homes.mjs';
 import { PROMPT_HOOK_AGENTS } from '../guard/prompt-guard.mjs';
 import { acceptsUserWritable } from './schedule.mjs';
 
-function requestedAgents(flags, fallback) {
-  const requested = flags.agent
-    ? String(flags.agent).toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
-    : [fallback];
-  const hookless = requested.filter((a) => noHookNote(a));
-  for (const a of hookless) console.error(yellow('!') + ` ${noHookNote(a)}`);
-  const unknown = requested.filter((a) => a !== 'all' && !AGENT_KEYS.includes(a) && !noHookNote(a));
+function hookTargets(flags, fallback) {
+  const { keys, unknown, all } = requestedAgents(flags.agent || fallback, (key) => AGENT_KEYS.includes(key) || !!noHookNote(key));
+  const hookless = keys.filter((key) => noHookNote(key));
+  for (const key of hookless) console.error(yellow('!') + ` ${noHookNote(key)}`);
   if (unknown.length) {
     console.error(red('✗') + ` Unknown agent(s): ${unknown.join(', ')}. Supported: ${AGENT_KEYS.join(', ')}, all.`);
     process.exit(EXIT_USAGE);
   }
-  if (hookless.length && hookless.length === requested.length) process.exit(EXIT_USAGE);
-  if (hookless.length) return requested.filter((a) => !hookless.includes(a));
-  return requested.includes('all') ? AGENT_KEYS : requested;
+  if (hookless.length && hookless.length === keys.length) process.exit(EXIT_USAGE);
+  return all ? AGENT_KEYS : keys.filter((key) => !hookless.includes(key));
 }
 
 function uninstallHooks(flags) {
   const global = !!flags.global;
-  const targets = requestedAgents(flags, 'all');
+  const targets = hookTargets(flags, 'all');
   let removed = 0;
   let failed = 0;
   for (const agent of targets) {
@@ -52,7 +49,7 @@ function managedHooks(flags) {
     console.error(red('✗') + ' ' + bold('nofly install-hook --managed') + ' writes machine-wide policy files and must run as root (sudo) or an elevated Administrator.');
     process.exit(EXIT_USAGE);
   }
-  const targets = flags.agent ? requestedAgents(flags, 'all') : MANAGED_AGENTS;
+  const targets = flags.agent ? hookTargets(flags, 'all') : MANAGED_AGENTS;
   const writableLauncher = flags.uninstall ? null : userWritableLauncher();
   if (writableLauncher && !acceptsUserWritable(flags)) {
     console.error(red('✗') + ` The managed hooks would run ${bold(process.execPath)} for every user of this machine, but ${bold(writableLauncher)} can be changed by a non-root user - nothing was installed.`);
@@ -118,7 +115,7 @@ export function cmdInstallHook(flags) {
   if (flags.managed) return managedHooks(flags);
   if (flags.uninstall) return uninstallHooks(flags);
   const global = !!flags.global;
-  const targets = requestedAgents(flags, 'claude');
+  const targets = hookTargets(flags, 'claude');
   if (!flags.agent) {
     console.log(dim('  No --agent given - installing for Claude Code only. Use ') + bold('--agent all') + dim(' (or ') + bold('nofly protect') + dim(') to cover every agent.'));
   }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { requestedAgents } from '../agents/agent-names.mjs';
 import { VENDOR_KEYS, VENDOR_TOOLS, matcherCovers } from '../agents/vendor-tools.mjs';
 import { api, machineInfo } from '../core/api-client.mjs';
 import { breakerOpen } from '../core/circuit-breaker.mjs';
@@ -47,15 +48,12 @@ export function entryForCanary(vendor, installs, payload) {
 }
 
 function resolveVendors(flags) {
-  const raw = String(flags.agent ?? 'all').toLowerCase().trim();
-  if (raw === 'all' || raw === 'true') return installedVendors(VENDOR_KEYS);
-  const asked = raw.split(',').map((s) => s.trim()).filter(Boolean);
-  const unknown = asked.filter((a) => !VENDOR_KEYS.includes(a));
+  const { keys, unknown, all } = requestedAgents(flags.agent === undefined || flags.agent === true ? 'all' : flags.agent, (key) => VENDOR_KEYS.includes(key));
   if (unknown.length) {
     console.error(red('✗') + ` Unknown agent(s): ${unknown.join(', ')}. Supported: ${VENDOR_KEYS.join(', ')}, all.`);
     process.exit(EXIT_USAGE);
   }
-  return asked;
+  return all ? installedVendors(VENDOR_KEYS) : keys;
 }
 
 async function startSession(url, apiKey, machine, vendors) {
