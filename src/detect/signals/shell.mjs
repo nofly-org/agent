@@ -1047,6 +1047,7 @@ const TEST_ONLY_RE = /^(?:(?:if|elif|while|until)[ \t]+)?(?:![ \t]+)?(?:\[\[?[ \
 const TR_SET = String.raw`(['"]?)(?:[\w-]|\[:(?:lower|upper|alpha|digit|alnum):\])*`;
 const FIXED_TRANSFORM_RE = new RegExp(String.raw`^[ \t]*(?:echo(?:[ \t]+-n)?|printf[ \t]+(['"])%s\1)[ \t]+("?)\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))\2(?:[ \t]*\|[ \t]*tr(?:[ \t]+-[ds])?[ \t]+${TR_SET}\5(?:[ \t]+${TR_SET}\6)?)?[ \t]*$`);
 const LOOKUP_EXPANSION = String.raw`\$\{[A-Za-z_]\w*(?::?[-=+?][\w.\/+-]*)?\}|\$[A-Za-z_]\w*`;
+const EVAL_LIST_RE = /^[A-Za-z_]\w*\+?=\([ \t]*(?:"\$\{[A-Za-z_]\w*\[[@*]\]\}"[ \t]*)*\)$/;
 const EVAL_LOOKUP_RE = new RegExp(String.raw`^(?:(?:printf[ \t]+'[^'\n]*'|echo(?:[ \t]+-[neE]{1,3})?)[ \t]+|[A-Za-z_]\w*=)(?:"(?:${LOOKUP_EXPANSION})"|${LOOKUP_EXPANSION})$`);
 
                    
@@ -1089,7 +1090,7 @@ function printsOnlyFixedWords(lines          , fn         )          {
   return printed > 0;
 }
 
-function assignedOnlyFixed(text        , name        , fixedFn                        )          {
+function assignedOnlyFixed(text        , name        , fixedFn                        , fixedArg                                    )          {
   const writes = new RegExp(String.raw`\b(?:read|mapfile|readarray|getopts)\b[^\n;&|]{0,80}(?<![\w$])${name}\b|\bprintf[ \t]+-v[ \t]*${name}\b|\bfor[ \t]+${name}\b|\b(?:declare|local|typeset)[ \t]+-\w*n`, 'm');
   if (writes.test(text)) return false;
   const assigns = [...text.matchAll(new RegExp(String.raw`(?:^|[\s;&|("'])(?:(?:local|export|readonly|declare|typeset)[ \t]+(?:-\w+[ \t]+)*)?${name}(\+?)=("[^"\n]*"|'[^'\n]*'|\$\([^()\n]*\)|[^\s;&|)]*)`, 'gm'))];
@@ -1100,6 +1101,8 @@ function assignedOnlyFixed(text        , name        , fixedFn                  
       if (/^'[^']*'$/.test(a[2])) return SAFE_SHELL_WORD_RE.test(a[2].slice(1, -1));
       const rhs = a[2].replace(/^"(.*)"$/, '$1');
       if (SAFE_SHELL_WORD_RE.test(rhs)) return true;
+      const given = /^\$(?:([1-9])|\{([1-9])\})$/.exec(rhs);
+      if (given) return fixedArg(a.index, Number(given[1] ?? given[2]));
       const call = /^\$\([ \t]*([A-Za-z_][\w-]{0,63})[ \t]*\)$/.exec(rhs);
       return !!call && fixedFn(call[1]);
     })
@@ -1119,6 +1122,22 @@ function calledOnlyWithFixedWords(lines          , fn         )          {
     }
   }
   return true;
+}
+
+function calledWithFixedWord(lines          , fn         , n        )          {
+  if (lines.slice(fn.from, fn.to).some((l) => /\b(?:set[ \t]+(?:--|[^-\s])|shift\b)/.test(stripShellComment(l)))) return false;
+  const ref = new RegExp(String.raw`(?<![\w$-])${fn.name.replace(/-/g, '\\-')}(?![\w-])`, 'g');
+  let calls = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (i === fn.head) continue;
+    const line = stripShellComment(lines[i]);
+    for (const m of line.matchAll(ref)) {
+      const args = line.slice((m.index ?? 0) + m[0].length).split(/[;&|)]/)[0].trim().split(/[ \t]+/).slice(0, n);
+      if (/=["']?$/.test(line.slice(0, m.index)) || args.length < n || !args.every((t) => t && SAFE_SHELL_TOKEN_RE.test(t))) return false;
+      calls++;
+    }
+  }
+  return calls > 0;
 }
 
 function closingParen(s        , open        )         {
@@ -1171,7 +1190,7 @@ function evalIsFixedLookup(line        , fixedVar                        , fixed
     out += c;
     i++;
   }
-  return /^"[ \t]*(?:#.*)?\r?$/.test(line.slice(i)) && EVAL_LOOKUP_RE.test(out.trim());
+  return /^"[ \t]*(?:#.*)?\r?$/.test(line.slice(i)) && (EVAL_LOOKUP_RE.test(out.trim()) || EVAL_LIST_RE.test(out.trim()));
 }
 
 function fixedLookupEvals(text        )              {
@@ -1186,9 +1205,14 @@ function fixedLookupEvals(text        )              {
     }
     return fnMemo.get(name) ;
   };
+  const fixedArg = (at        , n        )          => {
+    const i = text.slice(0, at + 1).split('\n').length - 1;
+    const fn = fns.filter((f) => f.from <= i && i < f.to).sort((a, b) => b.from - a.from)[0];
+    return !!fn && fns.filter((f) => f.name === fn.name).length === 1 && calledWithFixedWord(lines, fn, n);
+  };
   const varMemo = new Map                 ();
   const fixedVar = (name        )          => {
-    if (!varMemo.has(name)) varMemo.set(name, assignedOnlyFixed(text, name, fixedFn));
+    if (!varMemo.has(name)) varMemo.set(name, assignedOnlyFixed(text, name, fixedFn, fixedArg));
     return varMemo.get(name) ;
   };
   const ok = new Set        ();

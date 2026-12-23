@@ -22,6 +22,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to a shell, saved to a file, run through `$(...)` or placed after the closing word still counts.
 - **Making a public package signing key readable is no longer called exposing a private key.** `chmod a+r` on a file
   in `/etc/apt/keyrings` or `/usr/share/keyrings` is how every apt install guide sets up a repository.
+- **Filling a list by name is no longer called an eval of an unknown string.** `eval "$name=(\"\${items[@]}\")"` in a
+  function is quiet when every call of that function spells the name out. A name that comes from an argument, a file or
+  a command still counts.
 - A bare `.agent.md` is an instruction file and `name.agent.md` a custom agent, and loose notes under `.kiro/specs/`
   are no longer read as instructions.
 

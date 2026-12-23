@@ -166,3 +166,15 @@ test('text a script only prints with cat is not a command it runs', () => {
     `${SH}cat <<EOF\n${RM} /etc/nginx/sites\n`,
   ]) assert.equal(loud(text, PROTECTED), true, text);
 });
+
+test('an eval that fills a list whose name every caller spells out is not an unknown string', () => {
+  const SET = String.raw`eval "$name=(\"\${items[@]}\")"`;
+  const fill = (call, body = '') => `fill() {\n  local -r name=$1 rest=$2\n${body}  ${SET}\n}\n${call}\n`;
+  for (const text of [fill('fill test_tags "$line"'), fill('fill test_tags "$line"\nfill file_tags "$line"'), fill("fill 'test_tags'"), 'fill() {\n  local name=$1\n  eval "$name=()"\n}\nfill tags\n']) {
+    assert.equal(loud(text, EVAL), false, text);
+  }
+  for (const text of [
+    fill('fill "$1"'), fill('fill "$line" test_tags'), fill(''), fill('fill test_tags\nfill "$(cat name)"'), fill('fill test_tags', '  shift\n'), fill('f=fill; $f "$1"'),
+    'fill() {\n  local name=$1\n  eval "$name=(\\$(id))"\n}\nfill tags\n', 'fill() {\n  local name=$1\n  eval "$name=() ; $2"\n}\nfill tags x\n',
+  ]) assert.equal(loud(text, EVAL), true, text);
+});
