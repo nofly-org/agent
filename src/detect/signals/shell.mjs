@@ -1,4 +1,5 @@
                                                          
+import { inPrintedHeredoc } from './printed-heredoc.mjs';
 import { detectExecutionHijack, gitConfigFileExec, vscodeTaskAutorun } from './execution-hijack.mjs';
 import { detectCredentialHarvest } from './credential-harvest.mjs';
 import { COIN_MINER_RE } from './coin-miner.mjs';
@@ -1980,7 +1981,7 @@ function firstSurviving(sig             , text        , skipLine                
     }
     if (!refined) continue;
     const offset = at - start;
-    if (printedOnly(line, offset, helper) || inPrintedHereString(text, at, line)) continue;
+    if (printedOnly(line, offset, helper) || inPrintedHereString(text, at, line) || inPrintedHeredoc(text, at)) continue;
     if (skipLine && skips < SKIPS_PER_LINE) {
       skips++;
       if (skipLine(line, offset)) continue;
@@ -2197,7 +2198,7 @@ export function scanPipelineTaint(text                           , skipLine     
     offset += rawLine.length + 1;
     if (skipLine?.(rawLine)) continue;
     if (printedOnly(rawLine, rawLine.indexOf('|'), printHelperLineRe(text))) continue;
-    if (inPrintedHereString(text, at + Math.max(0, rawLine.indexOf('|')), rawLine)) continue;
+    if (inPrintedHereString(text, at + Math.max(0, rawLine.indexOf('|')), rawLine) || inPrintedHeredoc(text, at + Math.max(0, rawLine.indexOf('|')))) continue;
     const stages = splitPipeStages(viewLines?.[n] ?? rawLine);
     if (stages.length < 2) continue;
     const starts           = [];

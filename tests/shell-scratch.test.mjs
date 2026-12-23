@@ -142,3 +142,27 @@ test('a public signing key made readable is not a private key exposed', () => {
     'chmod a+r /etc/apt/keyrings/../../ssl/private/site.key\n', 'chmod 644 secrets/private.gpg\n',
   ]) assert.equal(loud(text, KEY), true, text);
 });
+
+test('text a script only prints with cat is not a command it runs', () => {
+  const TEXT = `To remove the page: ${RM} /etc/nginx/sites`;
+  const SH = '#!/bin/sh\n';
+  for (const text of [
+    `${SH}ip=$(hostname -I | awk '{print$1}')\ncat <<EOF\nWelcome\n${TEXT}\nEOF\n`,
+    `${SH}cat <<'EOF' >&2\n${TEXT}\nEOF\nexit 1\n`,
+    `${SH}cat <<-EOF\n\tToday is $(date)\n\t${TEXT}\n\tEOF\n`,
+    `${SH}if [ -z "$1" ]; then\n  cat <<EOF\n${TEXT}\nEOF\nfi\n`,
+  ]) assert.equal(loud(text, PROTECTED), false, text);
+  for (const text of [
+    `${SH}cat <<EOF | sh\n${TEXT.slice(20)}\nEOF\n`,
+    `${SH}cat <<EOF > /etc/cron.daily/x\n${RM} /etc/nginx/sites\nEOF\n`,
+    `${SH}cat <<EOF\nWelcome\nEOF\n${RM} /etc/nginx/sites\n`,
+    `${SH}cat <<EOF\n$(${RM} /etc/nginx/sites)\nEOF\n`,
+    `${SH}cat <<EOF\n$(\n${RM} /etc/nginx/sites\n)\nEOF\n`,
+    `${SH}{\ncat <<EOF\n${RM} /etc/nginx/sites\nEOF\n} | sh\n`,
+    `${SH}page() {\ncat <<EOF\n${RM} /etc/nginx/sites\nEOF\n}\npage | sh\n`,
+    `${SH}exec > /tmp/a.sh\ncat <<EOF\n${RM} /etc/nginx/sites\nEOF\n`,
+    `${SH}echo "\ncat <<EOF\n"; ${RM} /etc/nginx/sites\nEOF\n`,
+    `${SH}bash <<EOF\n${RM} /etc/nginx/sites\nEOF\n`,
+    `${SH}cat <<EOF\n${RM} /etc/nginx/sites\n`,
+  ]) assert.equal(loud(text, PROTECTED), true, text);
+});
