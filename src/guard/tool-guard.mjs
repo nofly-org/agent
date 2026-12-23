@@ -18,7 +18,7 @@ import { machineSessionCredential, storedMachineBinding } from '../core/machine-
 import { boundedLocalScan, classifyConsequence, downrankCodeContext, grade, installFindings, isPersistenceTarget, localScan } from '../detect/guard-signals.mjs';
 import { argPayloadFindings } from '../detect/signals/arg-payloads.mjs';
 import { SEV_RANK } from '../detect/signals/severity.mjs';
-import { SHELL_TOOLS_RE, WRITE_TOOLS, callSubjectTypes, guardNeedsServer, guardTargetPath, guardText, guardTouchedPaths } from './classify.mjs';
+import { LOCAL_READ_TOOLS, SHELL_TOOLS_RE, WRITE_TOOLS, callSubjectTypes, guardNeedsServer, guardTargetPath, guardText, guardTouchedPaths } from './classify.mjs';
 import { patchTextOf, shellCommandOf } from './command-text.mjs';
 import { runTargets } from './run-targets.mjs';
 import { redactLocally } from '../detect/local-redact.mjs';
@@ -525,7 +525,7 @@ export async function cmdToolGuard(flags) {
   const subjectCall = subjectEscalation(candidates, subjectTypes);
   const supplyCall = serverScreened(candidates);
   const needsServer = alwaysEscalate || deferred || severe || held.escalate || local.verdict === 'FLAG' || subjectCall || supplyCall || guardNeedsServer(tool, input, !!agentId, { subjectTypes, cwd: normalized.cwd }) || String(told().tool_name ?? '').startsWith('mcp__');
-  const escalate = needsServer || (await sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict }));
+  const escalate = needsServer || (await sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict, plainRead: LOCAL_READ_TOOLS.has(tool) }));
   if (!escalate) {
     recordSelftest({ stage: 'not-escalated', tool, subjectTypes, reason: 'the local tier decided this call alone - the server never saw it' });
     countUnscreened('not escalated - screened by the local tier only');

@@ -45,9 +45,10 @@ export function printGateResult(res, source, flags) {
   }
   for (const p of res.policyHits || []) {
 
-    const note = p.suppressed ? dim('  (not enforced - accepted risk / ignored in your org)') : '';
-    console.log(`     ${dim('policy:')} ${p.policy} ${dim('→')} ${p.action}${note}`);
+    const note = p.suppressed ? dim('  (not enforced - accepted risk / ignored in your org)') : p.mode === 'MONITOR' ? dim('  (this rule only watches for now, so it changed nothing)') : '';
+    console.log(`     ${dim('rule:')} ${p.policy} ${dim('→')} ${p.action}${note}`);
   }
+  if (res.recordUrl && res.decision !== 'ALLOW') console.log(`     ${dim(`open it in NoFly: ${res.recordUrl}`)}`);
   const triaged = (res.policyHits || []).filter((p) => p.suppressed).length;
   if (triaged) console.log(`     ${dim(`${triaged} policy hit(s) suppressed by triage - reopen or let the acceptance expire to re-enforce.`)}`);
   const orgNote = source === 'local' ? dim(' (on-machine analysis; org policy not applied)') : '';

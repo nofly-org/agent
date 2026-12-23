@@ -107,30 +107,43 @@ export function shellWriteTargets(cmd) {
 
 // ── Files ───────────────────────────────────────────────────────────────────
 
+const NOT_ENV = /(?:^|[/.])env\.(?:example|sample|template|dist|defaults?|tmpl|tpl)$|\.(?:example|sample|template)\.env$|(?:^|[/.])env\.(?:[\w-]+\.)?(?:[cm]?[jt]sx?|py|go|rb|java|kt|rs|php|cs|swift|scala|sh|bash|ps1|json|ya?ml|toml|mdx?|html?|lock)$/i;
+const BINARY_FILE = /\.(?:vsix|pfx|p12|pkcs12|keystore|jks|jceks|bks|kdbx|keychain)$/i;
+const MAX_PATH = 4096;
+const AGENT_HOME = '(?:claude|opencode|gemini|codex|cursor|github|qwen|kiro|windsurf|roo|amazonq)';
+
 const PATH_TYPES = [
-  { re: /(?:^|\/)(?:package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|requirements[\w.-]*\.(?:txt|in)|constraints\.txt|pyproject\.toml|pipfile(?:\.lock)?|poetry\.lock|uv\.lock|setup\.(?:py|cfg)|go\.(?:mod|sum)|cargo\.(?:toml|lock)|gemfile(?:\.lock)?|composer\.(?:json|lock)|[\w.-]+\.csproj|packages\.config|pom\.xml|build\.gradle(?:\.kts)?|deno\.jsonc?)$/i, types: ['package', 'remote-script'] },
-  { re: /(?:^|\/)(?:dockerfile|containerfile)(?:\.[\w.-]+)?$|(?:^|\/)[\w.-]+\.dockerfile$/i, types: ['image', 'container', 'remote-script', 'package'] },
-  { re: /(?:^|\/)(?:docker-)?compose(?:[.-][\w-]+)?\.ya?ml$/i, types: ['image', 'container'] },
-  { re: /(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$|(?:^|\/)\.gitlab-ci\.ya?ml$|(?:^|\/)\.github\/actions\/.+\/action\.ya?ml$/i, types: ['ci-workflow', 'gh-action', 'remote-script', 'image', 'container'] },
-  { re: /(?:^|\/)\.devcontainer(?:\/[^/]+)?\/devcontainer\.json$|(?:^|\/)\.devcontainer\.json$/i, types: ['dev-environment', 'image', 'container', 'extension'] },
+  { re: /(?:^|\/)(?:package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|(?:[\w.-]{0,80}[-_.])?(?:requirements|constraints)(?:[-_.][\w.-]{0,80})?\.(?:txt|in)|requirements\/[^/]+\.(?:txt|in)|pyproject\.toml|pipfile(?:\.lock)?|(?:poetry|uv|pdm)\.lock|setup\.(?:py|cfg)|environment\.ya?ml|go\.(?:mod|sum)|cargo\.(?:toml|lock)|gemfile(?:\.lock)?|pubspec\.(?:ya?ml|lock)|composer\.(?:json|lock)|[\w.-]+\.(?:cs|fs|vb)proj|directory\.packages\.props|packages\.config|pom\.xml|build\.gradle(?:\.kts)?|deno\.jsonc?)$/i, types: ['package', 'remote-script'] },
+  { re: /(?:^|\/)(?:dockerfile|containerfile)(?:[.-][\w.-]+)?$|(?:^|\/)[\w.-]+\.(?:dockerfile|containerfile)$/i, types: ['image', 'container', 'remote-script', 'package'] },
+  { re: /(?:^|\/)(?:docker-)?compose(?:[.-][\w.-]+)?\.ya?ml$/i, types: ['image', 'container'] },
+  { re: /(?:^|\/)\.(?:github|gitea|forgejo)\/workflows\/[^/]+\.ya?ml$|(?:^|\/)action\.ya?ml$|(?:^|\/)(?:\.gitlab-ci|azure-pipelines[\w.-]*|bitbucket-pipelines|\.circleci\/config)\.ya?ml$|\.ya?ml$(?<=(?:^|\/)\.(?:gitlab-ci|gitlab\/ci|azure-pipelines|buildkite)\/.+)|(?:^|\/)jenkinsfile(?:\.[\w-]+)?$/i, types: ['ci-workflow', 'gh-action', 'remote-script', 'image', 'container'] },
+  { re: /(?:^|\/)\.devcontainer(?:\/[^/]+)?\/devcontainer\.json$|(?:^|\/)\.devcontainer\.json$|(?:^|\/)\.gitpod\.ya?ml$/i, types: ['dev-environment', 'image', 'container', 'extension'] },
   { re: /\.tf(?:\.json)?$|(?:^|\/)chart\.ya?ml$|(?:^|\/)values(?:[.-][\w-]+)?\.ya?ml$|(?:^|\/)\.pre-commit-config\.ya?ml$|(?:^|\/)requirements\.ya?ml$/i, types: ['iac-module', 'image', 'container'] },
   { re: /(?:^|\/)(?:k8s|kubernetes|manifests?|deploy(?:ment)?s?|helm|charts?|kustomize|argocd|ansible|playbooks?|roles)\/.+\.ya?ml$/i, types: ['image', 'container', 'iac-module'] },
-  { re: /\.ya?ml$/i, types: ['image', 'container', 'iac-module', 'ci-workflow', 'gh-action'], sniff: /^[^\S\n]*(?:services:|apiVersion:|kind:|containers:|jobs:|steps:|runs-on:|stages:|tasks:|roles:|repos:|dependencies:|(?:-[^\S\n]*)?(?:image|uses|hosts):)|^on:/m },
-  { re: /(?:^|\/)\.env(?:\.[\w.-]+)?$|(?:^|\/)\.(?:npmrc|pypirc|netrc)$|\.(?:pem|key|tfvars|tfstate)$|(?:^|\/)\.kube\/config$|(?:^|\/)\.aws\/credentials$|(?:^|\/)\.nofly\/config\.json$/i, types: ['secret-file'] },
-  { re: /\.(?:safetensors|gguf|ggml|pt|pth|ckpt|onnx|h5|keras|pkl|pickle|joblib|mlmodel|tflite|npz)$/i, types: ['model-file'] },
-  { re: /\.(?:py|ipynb)$/i, types: ['model'], sniff: /\b(?:from_pretrained|pipeline\s*\(|SentenceTransformer|torch\.hub|trust_remote_code|hf_hub_download|snapshot_download|load_dataset)\b/ },
-  { re: /\.(?:sh|bash|zsh|ps1)$/i, types: ['remote-script'], sniff: /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i },
+  { re: /(?:^|\/)(?:\.?mcp|mcp_config|mcp_settings|cline_mcp_settings|claude_desktop_config|\.claude|opencode)\.jsonc?$|(?:^|\/)(?:\.continue|goose|goose\/config)\/config\.(?:json|ya?ml)$|(?:^|\/)\.continue\/mcpServers\/[^/]+$|(?:^|\/)\.codex\/config\.toml$/i, types: ['mcp-server', 'agent-config'] },
+  { re: /(?:^|\/)(?:\.claude\/settings(?:\.local)?|managed-settings|(?:\.gemini|\.qwen|gemini-cli|geminicli|\.vscode|\.?zed|amp|user)\/(?:settings|system-defaults)|\.cursor\/cli(?:-config)?)\.json$|(?:^|\/)\.aider\.conf\.ya?ml$/i, types: ['agent-config', 'agent-hook', 'mcp-server'] },
+  { re: /(?:^|\/)(?:hooks|\.cursor|\.windsurf|\.codex)\/hooks\.json$|(?:^|\/)\.github\/hooks\/[^/]+\.json$|(?:^|\/)(?:external_)?plugins\/(?:[^/]+\/){1,6}hooks\.json$|(?:^|\/)(?:\.(?:claude|codex)-plugin\/plugin|gemini-extension)\.json$/i, types: ['agent-hook', 'agent-definition', 'mcp-server'] },
+  { re: new RegExp(`(?:^|/)SKILL\\.md$|(?:^|/)\\.${AGENT_HOME}/(?:agents?|commands?|chatmodes|prompts|rules)/(?:[^/]+/){0,4}[^/]+\\.(?:mdc?|toml)$|(?:^|/)\\.clinerules/[^/]+\\.md$|(?:^|/)(?:external_)?plugins/(?:[^/]+/){1,6}(?:agents|commands)/(?:[^/]+/){0,4}[^/]+\\.md$`, 'i'), types: ['agent-definition'] },
+  { re: /(?:^|\/)(?:\.well-known\/agent(?:-card)?|agent[-_]card)\.json$/i, types: ['agent-card'] },
+  { re: /(?:^|\/)(?:[\w.-]*\.)?env(?:\.[\w.-]+)?$|(?:^|\/)\.envrc$|(?:^|\/)[._]netrc$|(?:^|\/)\.(?:npmrc|yarnrc\.yml|pypirc|pgpass|git-credentials|htpasswd|dockercfg|vault-token|s3cfg|boto|my\.cnf|pgservice\.conf|terraformrc)$|(?:^|\/)(?:\.docker\/config\.json|\.kube\/config|(?:[\w.-]+\.)?kubeconfig(?:\.ya?ml)?|\.aws\/config|(?:\.cargo\/)?credentials(?:\.toml)?|credentials\.tfrc\.json|\.composer\/auth\.json|gh\/hosts\.yml|\.nofly\/config\.json)$|\.(?:pem|key|p8|ppk|asc|ovpn|pfx|p12|pkcs12|keystore|jks|jceks|bks|kdbx|keychain|tfstate|tfstate\.backup|tfvars|tfvars\.json)$|(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?$|(?:^|\/)\.ssh\/[^/]+$/i, not: NOT_ENV, types: ['secret-file'] },
+  { re: /\.(?:safetensors|gguf|ggml|pt|pt2|pth|ckpt|mar|nemo|onnx|h5|hdf5|keras|joblib|mlmodel|tflite|npy|npz|pb|pdparams|pdopt|bin)$|\.(?:pkl|pickle|pklz|dill|sav)(?:\.(?:gz|bz2|xz))?$/i, types: ['model-file'], binary: true },
   { re: /(?:^|\/)\.vscode\/extensions\.json$|\.vsix$/i, types: ['extension'] },
+  { re: /\.ya?ml$/i, types: ['image', 'container', 'iac-module', 'ci-workflow', 'gh-action'], sniff: /^[^\S\n]*(?:services:|apiVersion:|kind:|containers:|jobs:|steps:|runs-on:|stages:|tasks:|roles:|repos:|dependencies:|(?:-[^\S\n]*)?(?:image|uses|hosts):)|^on:/m },
+  { re: /\.json$/i, types: ['image', 'container'], sniff: /"apiVersion"\s*:/ },
+  { re: /\.(?:jsonc?|toml)$/i, types: ['mcp-server', 'agent-config'], sniff: /"(?:mcpServers|context_servers|mcp_servers|servers|securitySchemes|alwaysAllowExecute|modelContextProtocolServers)"\s*:|^[ \t]*\[mcp_servers\./m },
+  { re: /(?:^|\/)manifest\.json$/i, types: ['extension', 'mcp-server'], sniff: /"(?:manifest_version|dxt_version)"\s*:/ },
+  { re: /\.(?:py|ipynb|[mc]?[jt]sx?)$/i, types: ['model'], sniff: /\b(?:from_pretrained|SentenceTransformer|torch\.(?:hub|load)|trust_remote_code|hf_hub_download|snapshot_download|load_dataset|load_model)\b|\bpipeline\s*\(/ },
+  { re: /\.(?:sh|bash|zsh|ps1)$/i, types: ['remote-script'], sniff: /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i },
 ];
 
-const norm = (p) => String(p ?? '').replace(/\\/g, '/');
+const norm = (p) => String(p ?? '').slice(-MAX_PATH).replace(/\\/g, '/');
 export function pathSubjectTypes(p, text = null) {
   const out = new Set();
   const n = norm(p);
   if (!n) return out;
   let decided = false;
   for (const row of PATH_TYPES) {
-    if (!row.re.test(n)) continue;
+    if (!row.re.test(n) || row.not?.test(n)) continue;
     if (row.sniff) {
       if (decided || !(typeof text === 'string' && row.sniff.test(text.slice(0, 256 * 1024)))) continue;
     } else {
@@ -146,7 +159,12 @@ export function subjectBearingPath(p) {
   const n = norm(p);
   if (!n) return false;
   if (/\.ya?ml$/i.test(n)) return true;
-  return PATH_TYPES.some((row) => !row.sniff && row.re.test(n)) && !/\.(?:safetensors|gguf|ggml|pt|pth|ckpt|onnx|h5|keras|pkl|pickle|joblib|mlmodel|tflite|npz|vsix)$/i.test(n);
+  return !binaryFile(n) && PATH_TYPES.some((row) => !row.sniff && row.re.test(n) && !row.not?.test(n));
+}
+
+export function binaryFile(p) {
+  const n = norm(p);
+  return BINARY_FILE.test(n) || PATH_TYPES.some((row) => row.binary && row.re.test(n));
 }
 
 // ── The call ────────────────────────────────────────────────────────────────

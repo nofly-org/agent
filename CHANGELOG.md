@@ -6,6 +6,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- **Rules your organization writes see more of what an agent does.** When a live rule reads every call, the server now says
+  so and the hook sends ordinary commands and edits too, instead of deciding them on the machine. Plain file reads stay on
+  the machine unless a rule, or the agent's own policy, needs them. Commands that may add a skill, hook, plugin or rules
+  file are always sent.
+- **Windsurf refuses a call that waits for approval**, as Kiro, Goose, Kimi Code and Crush already do, because it cannot
+  pause one. The message says so, and that you can run the call yourself if you meant it.
+- **A pull request is checked against your company's rules on every file they read**, not only on AI artifacts. With a key,
+  `nofly pr`, `check --staged`, `check --changed`, `check --rev` and any `check` that runs in a pull request pipeline
+  (GitHub, GitLab, Azure DevOps, Bitbucket, Jenkins, Buildkite, Travis) send the changed Dockerfiles, workflows, package
+  manifests, Terraform and credential files a rule reads, with secret values hidden. The rule that decided is named in the
+  terminal, in the review on the pull request and in SARIF, next to a link to the record. What was in the file before the
+  change is listed and does not fail the check. A rule that only watches says what it would have done.
+- **What your company's rules decided stays decided.** `.noflyignore`, inline marks and the baseline silence findings; a
+  FLAG a company rule returned now stays, as a BLOCK already did.
+- **`--strict` also fails when the server refused a file**, not only when it could not be reached.
+- **`--project` takes a project's name**, not only its id.
+- **Private keys are hidden whole** before a file is sent, in every layout they are written in.
+- `nofly gate <file> --fail-on high` exits 1 on a FLAG, as `check` and `gate --all` do.
+- `nofly rules --write` changes nothing when the company rules could not be read, so the lines already in your files stay.
+- `nofly status` says **Enrolled** only when the server answers the key, and `nofly scan-zip` no longer reads as clean when
+  a company rule blocked or flagged the workspace.
+
+### Added
+- **`--require-org`** for `check`, `gate`, `pr` and the pre-receive hook: fail when company rules could not be applied to
+  every file, because there is no key, the server did not answer, or a file was refused. `nofly pr --init --require-org`
+  writes it into the workflow. A pull request from a fork gets no secrets, so there it always fails.
+
 ## [0.3.69] - 2026-12-22
 
 ### Added

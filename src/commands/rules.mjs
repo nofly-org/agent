@@ -102,6 +102,16 @@ function buildJsonReport({ root, sections, orgLines, orgError, gate, context, wr
   };
 }
 
+// Without the company's lines the block would lose them, so an outage changes nothing.
+function reportUnreadOrgRules(orgError, flags) {
+  const failed = !!(flags.write || flags.strict || flags['require-org']);
+  if (!flags.json) {
+    console.error(`\n  ${failed ? red('✗') : yellow('⚠')} Your company's rules could not be read (${orgError}).`);
+    console.error(dim(flags.write ? '  Nothing was changed, so the rules already in your files stay. Run it again later.\n' : '  So these files were not compared. Run it again later.\n'));
+  }
+  if (failed) process.exitCode = 1;
+}
+
 function printDriftReport(plan, drifted) {
   if (!drifted.length) {
     console.log(`\n  ${green(`✓ NoFly rules current in ${plan.length} ${plural(plan.length, 'file')}.`)}\n`);
@@ -217,6 +227,12 @@ export async function cmdRules(flags, positional) {
   if (observedOmitted && !flags.json) {
     const issues = `${observedOmitted} ${plural(observedOmitted, 'issue')}`;
     console.log(`  ${yellow('!')} ${dim(`Left out the "already present in this repo" section (${issues}) - quoting those titles tripped the rules gate. Run `)}${bold('nofly check')}${dim(' to see them.')}`);
+  }
+
+  if (orgError && (flags.check || flags.write)) {
+    emitJson();
+    reportUnreadOrgRules(orgError, flags);
+    return;
   }
 
   if (flags.check) {

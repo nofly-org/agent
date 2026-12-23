@@ -27,9 +27,9 @@ export function toSarif(results, { base = locationBase() } = {}) {
       sarifResults.push({
         ruleId: id,
         level: SARIF_LEVEL[f.severity] || 'warning',
-        message: { text: f.remediationText ? `${f.title} - ${f.remediationText}` : String(f.title || id) },
+        message: { text: `${f.title || id}${f.rule ? ` (company rule: ${f.rule})` : ''}${f.remediationText ? ` - ${f.remediationText}` : ''}` },
         locations: [{ physicalLocation: { artifactLocation: artifactLocation(r, f, base), ...(f.line ? { region: { startLine: f.line } } : {}) } }],
-        properties: { severity: f.severity, 'security-severity': SARIF_SEC[f.severity] || '5.0', ...(f.cwe ? { cwe: f.cwe } : {}) },
+        properties: { severity: f.severity, 'security-severity': SARIF_SEC[f.severity] || '5.0', ...(f.cwe ? { cwe: f.cwe } : {}), ...(f.rule ? { rule: f.rule } : {}) },
       });
     }
   }

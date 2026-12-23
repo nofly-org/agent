@@ -1,3 +1,4 @@
+import { privateKeyBlocks } from './private-key.mjs';
 import { PII_PATTERNS, SECRET_PATTERNS, isPlaceholderSecret, luhnValid } from './signals/secrets.mjs';
 
 const MAX_TEXT = 200_000;
@@ -5,6 +6,7 @@ const MAX_SPANS = MAX_TEXT + 1;
 
 function chunks(src) {
   const out = [];
+  const keys = privateKeyBlocks(src);
   let start = 0;
   while (start < src.length) {
     let end = Math.min(src.length, start + MAX_TEXT);
@@ -13,6 +15,8 @@ function chunks(src) {
       const ws = src.slice(start, end).search(/\s\S*$/);
       if (nl > start + MAX_TEXT / 2) end = nl + 1;
       else if (ws > MAX_TEXT / 2) end = start + ws + 1;
+      const cut = keys.find((k) => k.start < end && k.end > end);
+      if (cut) end = cut.start > start ? cut.start : cut.end;
     }
     out.push(src.slice(start, end));
     start = end;
@@ -46,7 +50,14 @@ function redactChunk(src, opts) {
     }
   };
 
-  if (categories.includes('secret')) for (const { name, re } of SECRET_PATTERNS) collect(re, name, 'secret');
+  if (categories.includes('secret')) {
+    for (const { name, re } of SECRET_PATTERNS) collect(re, name, 'secret');
+    for (const { start, end, putty } of privateKeyBlocks(src)) {
+      const known = spans.find((s) => s.start === start);
+      if (known) known.end = Math.max(known.end, end);
+      else spans.push({ start, end, label: putty ? 'PuTTY private key' : 'Private key block', category: 'secret' });
+    }
+  }
   if (categories.includes('pii')) for (const { name, re } of PII_PATTERNS) collect(re, name, 'pii');
 
   if (!spans.length) return { text: src, masked: [], unmaskable: [], changed: false };

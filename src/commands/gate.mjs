@@ -6,7 +6,7 @@ import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { localGate } from '../detect/guard-signals.mjs';
-import { carriedPastMasking, failOnFlag, gateArtifactList, gateExitCode, readArtifactBounded, strictOutageOf, withUnreadMiddle } from '../gate/batch.mjs';
+import { carriedPastMasking, failOnFlag, failOnHit, gateArtifactList, gateExitCode, projectField, readArtifactBounded, withUnreadMiddle } from '../gate/batch.mjs';
 import { collectSiblings, detectEnv, kindFlag } from '../gate/environment.mjs';
 import { isGateVerdict, localAsGateResult, printGateResult } from '../gate/result.mjs';
 import { locationBase } from '../gate/locations.mjs';
@@ -14,6 +14,7 @@ import { toSarif, writeSarifFile } from '../gate/sarif.mjs';
 import { bundledFileFindings, bundledKind, byBundledPriority, collectLocalSast, mergeSastIntoResult, notAnalyzedFindings, planBundled } from '../gate/sast.mjs';
 import { withMcpAdvisories } from '../gate/advisories.mjs';
 import { askKnownReview, hashOnly, withKnownReview } from '../gate/known.mjs';
+import { closedNote, failsClosed, rulesMissed, withRules } from '../gate/org-rules.mjs';
 import { maskSecrets } from '../detect/secret-mask.mjs';
 import { listZipEntries, normalizeZipName, readZipText } from '../core/zip-lite.mjs';
 import { readFailure, readRegularBuffer } from '../core/safe-read.mjs';
@@ -160,17 +161,18 @@ async function requestGateVerdict({ url, apiKey, flags, kind, relPath, content, 
       ...(siblings.length ? { siblings } : {}),
       machine: gateMachine(),
       env: detectEnv(),
-      ...(flags.project ? { projectId: String(flags.project) } : {}),
+      ...projectField(flags),
     });
     if (!isGateVerdict(verdict)) throw new Error('the backend answered without a gate verdict - is NOFLY_URL pointing at the NoFly API?');
     if (!flags.json) console.log('');
     return { verdict, sent };
   } catch (error) {
+    const refused = !!error.rejected && !error.auth;
     if (!flags.json) {
-      console.log(yellow('backend unavailable'));
+      console.log(yellow(refused ? 'refused' : 'backend unavailable'));
       console.error(`  ${yellow('⚠')} ${error.message} ${dim('- falling back to on-machine analysis')}`);
     }
-    return { verdict: null };
+    return { verdict: null, missed: { authFailed: !!error.auth, backendDown: !refused, rejected: refused ? [error] : [] } };
   }
 }
 
@@ -188,18 +190,21 @@ export async function cmdGate(rawFlags, positional) {
   const local = unread ? withUnreadMiddle(localGate(content, { kind, path: relPath }), unread) : localGate(content, { kind, path: relPath });
 
   const byHash = hashOnly(flags);
-  if (byHash && flags.strict) {
-    console.error(`${red('✗')} --strict needs the server to apply org policy, and that needs the file - drop --hash-only (or NOFLY_UPLOAD_CONTENT=0) to use it.`);
+  if (byHash && (flags.strict || flags['require-org'])) {
+    console.error(`${red('✗')} ${flags.strict ? '--strict' : '--require-org'} needs the server to apply org policy, and that needs the file - drop --hash-only (or NOFLY_UPLOAD_CONTENT=0) to use it.`);
     process.exit(EXIT_USAGE);
   }
   let serverVerdict = null;
   let sent = null;
   let known = null;
+  let missed = {};
   if (apiKey && byHash) {
     known = await requestKnownReview({ url, apiKey, flags, relPath, name, content });
-  } else if (apiKey) {
-    ({ verdict: serverVerdict, sent = null } = await requestGateVerdict({ url, apiKey, flags, kind, relPath, content, fullTarget }));
-    if (!serverVerdict && flags.strict) {
+  } else if (apiKey || flags['require-org']) {
+    if (apiKey) ({ verdict: serverVerdict, sent = null, missed = {} } = await requestGateVerdict({ url, apiKey, flags, kind, relPath, content, fullTarget }));
+    const outcome = { ...missed, missed: rulesMissed({ apiKey, flags, ...missed }) };
+    if (!serverVerdict && failsClosed(flags, outcome)) {
+      const closed = red(`✗ ${closedNote(flags, outcome)}`);
       const fallback = localAsGateResult(local, name, kind);
       if (sarifFile) {
         if (!writeSarifFile(sarifFile, [{ ...fallback, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }])) {
@@ -209,9 +214,9 @@ export async function cmdGate(rawFlags, positional) {
         printGateResult(fallback, 'local', flags);
       } else if (sarif) {
         console.log(JSON.stringify(toSarif([{ ...fallback, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }]), null, 2));
-        console.error(`  ${red('✗ Failing closed (--strict): backend unreachable, org policy unverified.')}`);
+        console.error(`  ${closed}`);
       } else printGateResult(fallback, 'local', flags);
-      if (!flags.json) console.log(`  ${red('✗ Failing closed (--strict): backend unreachable, org policy unverified.')}\n`);
+      if (!flags.json) console.log(`  ${closed}\n`);
       process.exitCode = 1;
       return;
     }
@@ -225,7 +230,7 @@ export async function cmdGate(rawFlags, positional) {
     shownLocal = withAdv;
     if (advisories === 'unavailable' && !flags.json) console.error(`  ${yellow('⚠')} ${dim('Package lookup (OSV, npm, PyPI) unreachable - MCP packages were not checked for malware, advisories or deprecation.')}`);
   }
-  const base = serverVerdict || localAsGateResult(shownLocal, name, kind);
+  const base = serverVerdict ? withRules(serverVerdict) : localAsGateResult(shownLocal, name, kind);
   const carried = serverVerdict ? carriedPastMasking(local, sent, { kind, path: relPath }, serverVerdict.findings) : [];
   const result = withKnownReview(mergeSastIntoResult(base, [...carried, ...collectLocalSast({ fullPath: fullTarget, relPath, kind, content, root: fullTarget ? locationBase(path.dirname(fullTarget)) : undefined }), ...fromBundle]), known);
   if (sarifFile) {
@@ -237,13 +242,15 @@ export async function cmdGate(rawFlags, positional) {
   } else if (sarif) console.log(JSON.stringify(toSarif([{ ...result, path: relPath ?? name, ...(fullTarget ? { full: fullTarget } : {}) }]), null, 2));
   else printGateResult(result, serverVerdict ? 'server' : 'local', flags);
 
-  if (result.decision === 'BLOCK') process.exitCode = 1;
-  else if (result.decision === 'FLAG' && flags.strict) process.exitCode = 2;
+  const blocked = result.decision === 'BLOCK' ? 1 : 0;
+  const flagged = result.decision === 'FLAG' ? 1 : 0;
+  if (blocked || failOnHit(flags, blocked, flagged)) process.exitCode = 1;
+  else if (flagged && flags.strict) process.exitCode = 2;
 }
 
 async function cmdGateAll(flags, positional, { apiKey, url }) {
-  if (hashOnly(flags) && flags.strict) {
-    console.error(`${red('✗')} --strict needs the server to apply org policy, and that needs the files - drop --hash-only (or NOFLY_UPLOAD_CONTENT=0) to use it.`);
+  if (hashOnly(flags) && (flags.strict || flags['require-org'])) {
+    console.error(`${red('✗')} ${flags.strict ? '--strict' : '--require-org'} needs the server to apply org policy, and that needs the files - drop --hash-only (or NOFLY_UPLOAD_CONTENT=0) to use it.`);
     process.exit(EXIT_USAGE);
   }
 
@@ -271,8 +278,7 @@ async function cmdGateAll(flags, positional, { apiKey, url }) {
 
   const outcome = await gateArtifactList(artifacts, { apiKey, url, env, flags, root });
   const { results, blocked, flagged, suppressed, backendDown, rejected } = outcome;
-
-  const strictOutage = strictOutageOf(flags, outcome);
+  const closed = failsClosed(flags, outcome) ? closedNote(flags, outcome) : null;
 
   if (typeof flags.sarif === 'string') {
     if (!writeSarifFile(flags.sarif, results)) {
@@ -299,7 +305,7 @@ async function cmdGateAll(flags, positional, { apiKey, url }) {
       '\n',
     );
     for (const entry of rejected) console.log(`  ${yellow('!')} ${dim(`${entry.path} (${entry.kind}) - the backend refused it, org policy not applied: ${entry.reason}`)}`);
-    if (strictOutage) console.log(`  ${red('✗ Failing closed (--strict): backend unreachable or the credential was refused, org policy unverified.')}\n`);
+    if (closed) console.log(`  ${red(`✗ ${closed}`)}\n`);
   }
 
   process.exitCode = gateExitCode(flags, outcome);

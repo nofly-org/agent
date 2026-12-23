@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { grade } from '../detect/guard-signals.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
+import { orgFloor } from './org-rules.mjs';
 import { REPO_CONFIG_DIRS, REPO_IGNORE_FILES } from './repo-policy.mjs';
+
+const FLOOR_RANK = { ALLOW: 0, FLAG: 1, BLOCK: 2 };
 
 const IGNORE_MARK = /(?:\/\/|#|<!--|;)\s*nofly-ignore(-file|-next-line)?\b[:\s]?(.*)$/i;
 
@@ -220,6 +223,7 @@ function suppressionReason(r, f, rules, baseline, cache, ledgerFor, used) {
 }
 
 export const ORG_BLOCK_NOTE = 'ignored locally, still blocked by org policy';
+export const ORG_FLAG_NOTE = 'ignored locally, still flagged by a company rule';
 export const MARK_REACH_NOTE = 'a nofly-ignore mark covers only the line it governs, and this appears on another line';
 export const BASELINE_REACH_NOTE = 'the baseline accepted this on other lines, not on this one - run nofly baseline again to accept it';
 const MAX_RECHECK_ROUNDS = 16;
@@ -335,6 +339,7 @@ export function suppressResult(r, rules, baseline, cache, trustedMarks, markNote
   }
   if (!suppressed.length) return refused ? { ...r, findings: kept } : r;
   const g = grade(kept);
-  const held = r.orgDecision === 'BLOCK' && g.verdict !== 'BLOCK';
-  return { ...r, findings: kept, decision: held ? 'BLOCK' : g.verdict, riskScore: g.riskScore, findingCount: kept.length, suppressedFindings: suppressed, suppressedCount: suppressed.length, ...(held ? { suppressionNote: ORG_BLOCK_NOTE } : {}) };
+  const floor = orgFloor(r);
+  const held = FLOOR_RANK[floor] > FLOOR_RANK[g.verdict];
+  return { ...r, findings: kept, decision: held ? floor : g.verdict, riskScore: g.riskScore, findingCount: kept.length, suppressedFindings: suppressed, suppressedCount: suppressed.length, ...(held ? { suppressionNote: floor === 'BLOCK' ? ORG_BLOCK_NOTE : ORG_FLAG_NOTE } : {}) };
 }

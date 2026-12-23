@@ -20,14 +20,27 @@ function meterText(label, meter) {
   return meter.used >= meter.limit ? red(text) : meter.used >= meter.limit * 0.8 ? yellow(text) : text;
 }
 
-async function planLine(url, apiKey) {
-  let plan;
+async function readPlan(url, apiKey) {
   try {
-    plan = await api(url, apiKey, '/billing/key-plan', null, { method: 'GET', timeoutMs: 3000, retries: 0 });
-  } catch (e) {
-    if (e.status === 404) return dim('not reported by this NoFly server');
-    if (e.auth) return `${red('key refused')}${dim(` - ${e.message}`)}`;
-    return `${yellow('unknown')}${dim(` - ${e.message}`)}`;
+    return { plan: await api(url, apiKey, '/billing/key-plan', null, { method: 'GET', timeoutMs: 3000, retries: 0 }) };
+  } catch (error) {
+    return { error };
+  }
+}
+
+// Company rules apply only while the server answers this key, so say which of the two it is.
+function modeLine(apiKey, error) {
+  const scope = dim(`(${keyScope(apiKey)} key)`);
+  if (error?.auth) return `${red('● Key Refused')} ${scope}${dim(' - company rules are not applied; the on-machine rules still run. Run: nofly init --key nfy_…')}`;
+  if (error && !error.status) return `${yellow('● Server Not Reachable')} ${scope}${dim(' - company rules are not applied until it answers; the on-machine rules still run')}`;
+  return `${green('● Enrolled')} ${scope} - org policy, platform AI & dashboard telemetry active`;
+}
+
+function planLine({ plan, error }) {
+  if (error) {
+    if (error.status === 404) return dim('not reported by this NoFly server');
+    if (error.auth) return `${red('key refused')}${dim(` - ${error.message}`)}`;
+    return `${yellow('unknown')}${dim(` - ${error.message}`)}`;
   }
   if (!plan || typeof plan.name !== 'string') return dim('not reported by this NoFly server');
   const ends = typeof plan.trialEndsAt === 'string' ? plan.trialEndsAt.slice(0, 10) : null;
@@ -50,8 +63,9 @@ export async function cmdStatus() {
   const enrolled = !!apiKey;
   console.log(bold(cyan('\n  NoFly agent')) + dim(` v${VERSION}`));
 
+  const read = enrolled ? await readPlan(url, apiKey) : {};
   if (enrolled) {
-    console.log(`  ${dim('Mode     ')} ${green('● Enrolled')} ${dim(`(${keyScope(apiKey)} key)`)} - org policy, platform AI & dashboard telemetry active`);
+    console.log(`  ${dim('Mode     ')} ${modeLine(apiKey, read.error)}`);
   } else {
     const offline = /^(1|true|yes)$/i.test(String(process.env.NOFLY_OFFLINE ?? ''));
     console.log(`  ${dim('Mode     ')} ${cyan('● Local')} ${dim(offline ? '- on-machine analysis only; nothing leaves this machine' : '- on-machine analysis; only MCP package names (and pinned versions) are looked up on osv.dev and the npm/PyPI registries (NOFLY_OFFLINE=1 stops that)')}`);
@@ -59,7 +73,7 @@ export async function cmdStatus() {
   }
   console.log(`  ${dim('Backend  ')} ${url ? url + (settingSource(cfg, 'url') ? '' : dim(' (default)')) : dim('none (local mode)')}`);
   console.log(`  ${dim('API key  ')} ${apiKey ? green(apiKey.slice(0, 14) + '…') : dim('none (local mode)')}`);
-  if (enrolled) console.log(`  ${dim('Plan     ')} ${await planLine(url, apiKey)}`);
+  if (enrolled) console.log(`  ${dim('Plan     ')} ${planLine(read)}`);
   const identity = identityStatus(cfg, url);
   console.log(`  ${dim('Agent ID ')} ${identity ? green(identity) : dim('none - calls carry no agent identity (nofly agent-identity register)')}`);
   console.log(`  ${dim('Machine  ')} ${os.hostname()} ${dim('(' + (cfg.machineId || 'unenrolled') + ')')}`);

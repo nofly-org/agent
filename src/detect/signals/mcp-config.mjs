@@ -1156,6 +1156,8 @@ function maskToken(token, re) {
   return shapeLike(token, (i) => i < fallback);
 }
 
+export const maskRun = (run, keep = 0) => shapeLike(run, (i) => i < keep);
+
 export function maskSecretValue(raw, { key = null, header = false } = {}) {
   if (typeof raw !== 'string' || !raw) return raw;
   const named = namedSecret(raw);
@@ -1261,9 +1263,10 @@ function maskHelperHeaders(raw) {
 
 const MAX_MASKED_MATCHES = 2000;
 
-export function maskNamedSecretsIn(text, remember = () => { }) {
+export function maskNamedSecretsIn(text, remember = () => { }, { skip = null } = {}) {
   let out = String(text ?? '');
-  for (const { re } of SECRET_PATTERNS) {
+  for (const { name, re } of SECRET_PATTERNS) {
+    if (skip?.test(name)) continue;
     const once = fresh(re);
     const all = new RegExp(once.source, `${once.flags}g`);
     const seen = new Set();

@@ -27,18 +27,20 @@ export function readStanding(at, { url = null, now = Date.now() } = {}) {
     if (!STATES.has(row?.state) || typeof row.at !== 'number' || typeof row.every !== 'number') return null;
     if (url && row.url !== url) return null;
     if (row.at > now + 60_000 || now - row.at > NOT_OFFERED_MS) return null;
-    return { state: row.state, due: now - row.at >= row.every };
+    const age = now - row.at;
+    const settled = row.state === 'ask' && row.reads === false && age < LONGEST_EVERY_MS;
+    return { state: row.state, due: age >= row.every, ...(row.reads === false ? { reads: false, settled } : {}) };
   } catch {
     return null;
   }
 }
 
-export function rememberStanding(at, state, { url = null, every = STANDING_EVERY_MS, now = Date.now() } = {}) {
+export function rememberStanding(at, state, { url = null, every = STANDING_EVERY_MS, reads, now = Date.now() } = {}) {
   try {
     const file = fileFor(at);
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     const tmp = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify({ state, at: now, every, url }), { mode: 0o600 });
+    fs.writeFileSync(tmp, JSON.stringify({ state, at: now, every, url, ...(state === 'ask' && reads === false ? { reads } : {}) }), { mode: 0o600 });
     fs.renameSync(tmp, file);
     if (Math.random() < 0.02) pruneSessions(path.dirname(file), now);
   } catch {
@@ -81,7 +83,7 @@ async function askServer({ url, apiKey, agentId, agent, normalized }) {
     }
     const said = await response.json();
     if (typeof said?.ask !== 'boolean') return { state: 'unread', every: AFTER_FAILURE_MS };
-    return { state: said.ask ? 'ask' : 'clear', every: everyMs(said.every) };
+    return { state: said.ask ? 'ask' : 'clear', every: everyMs(said.every), ...(said.reads === false ? { reads: false } : {}) };
   } catch {
     return { state: 'unread', every: AFTER_FAILURE_MS };
   } finally {
@@ -89,17 +91,19 @@ async function askServer({ url, apiKey, agentId, agent, normalized }) {
   }
 }
 
-export async function sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict = false, dir, ask = askServer }) {
+/** Whether the server has to see this call: something stops the session, or a rule there reads every call. A plain file read may stay here when the server says so. */
+export async function sessionMustAsk({ agent, normalized, url, apiKey, agentId, strict = false, plainRead = false, dir, ask = askServer }) {
   if (!url || !apiKey) return false;
   const at = { agent, sessionId: normalized.session_id, cwd: normalized.cwd, dir };
   const known = readStanding(at, { url });
-  let state = known?.state ?? 'clear';
-  if (!known || known.due) {
-    if (breakerOpen()) return state === 'ask' || strict;
-    rememberStanding(at, state, { url });
+  let { state = 'clear', reads } = known ?? {};
+  const asks = () => state === 'ask' && !(plainRead && reads === false);
+  if (!known || (known.due && (plainRead || !known.settled))) {
+    if (breakerOpen()) return asks() || strict;
+    rememberStanding(at, state, { url, reads });
     const answered = await ask({ url, apiKey, agentId, agent, normalized });
-    state = answered.state === 'unread' && state === 'ask' ? 'ask' : answered.state;
-    rememberStanding(at, state, { url, every: answered.every });
+    if (answered.state !== 'unread' || state !== 'ask') ({ state, reads } = answered);
+    rememberStanding(at, state, { url, every: answered.every, reads });
   }
-  return state === 'ask' || (strict && state === 'unread');
+  return asks() || (strict && state === 'unread');
 }

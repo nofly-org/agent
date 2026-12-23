@@ -75,7 +75,9 @@ const COMMANDS = () => `${bold('COMMANDS')}
                 ${dim('Lets the model call ')}${bold('nofly_review_change')}${dim(' on content BEFORE it writes it.')}
 
   ${dim('CI & repo hygiene')}
-  ${cyan('pr')}            Review a PR - inline findings on the diff ${dim('(CI) [--init] [--strict] [--dry-run]')}
+  ${cyan('pr')}            Review a PR - inline findings on the diff ${dim('(CI) [--init] [--strict] [--require-org] [--project <name>] [--dry-run]')}
+                ${dim('With a key, every changed file your company rules read is checked too:')}
+                ${dim('Dockerfiles, workflows, package manifests, Terraform, credential files.')}
   ${cyan('baseline')}      Accept current findings; only NEW ones fail ${dim('[dir]')}
   ${cyan('secrets')}       Scan working tree + git history for leaked keys ${dim('[dir] [--history] [--depth N]')}
   ${cyan('models')}        Find models the code loads + look up known vulns ${dim('[dir] [--strict] [--dry-run]')}
@@ -112,7 +114,8 @@ const GATE = () => `${bold('GATE')}
   (or ${bold('--offline')}) to skip that lookup.
   When enrolled + reachable, the backend layers your ORG POLICY + governance on
   top. If the backend is down it falls back to the local verdict (and says so);
-  ${bold('--strict')} instead fails closed (exit 1) because org policy couldn't be verified.
+  ${bold('--strict')} instead fails closed (exit 1) because org policy couldn't be verified, and
+  ${bold('--require-org')} does so in a run with no key too.
 
   ${bold('--hash-only')} (or ${bold('NOFLY_UPLOAD_CONTENT=0')}) never sends the file: the CLI sends its
   sha256 and gets back the AI review NoFly already holds for those exact bytes,
@@ -138,6 +141,14 @@ const CHECK = () => `${bold('CHECK')}  ${dim('- the one command a developer runs
     ${dim('nofly check --sarif=<file>')}    SARIF 2.1.0 - upload for native GitHub/GitLab PR annotations (also prints human report)
   Exit 0 = clean, 1 = blocked, 2 = flagged with --strict.
   ${dim('--fail-on high')} exits 1 on a FLAG too (${dim('critical')}, the default: on a BLOCK only).
+
+  ${bold('Company rules on a change.')} With a key, --staged, --changed, --rev and any pull request
+  pipeline also check the changed files your company rules read: Dockerfiles, workflows,
+  package manifests, Terraform, credential files. The rule that decided is named, and what
+  was already in the file before the change is listed but does not fail the check.
+    ${dim('--require-org')}      fail when company rules could not be applied to every file
+    ${dim('--project <name>')}   apply the rules of one NoFly project
+  On GitLab, Jenkins or any other CI: ${bold('nofly check --rev HEAD --base-rev origin/main --require-org')}
 `;
 
 const BASELINE_AND_SUPPRESSION = () => `${bold('BASELINE & SUPPRESSION')}  ${dim('- adopt on a messy repo; silence a false positive')}
@@ -148,8 +159,9 @@ const BASELINE_AND_SUPPRESSION = () => `${bold('BASELINE & SUPPRESSION')}  ${dim
     ${dim('inline comment')}  ${bold('// nofly-ignore')} / ${bold('# nofly-ignore')} on the finding's line or the one above
     ${dim('whole file')}      ${bold('nofly-ignore-file')} in the first lines (works in JSON too)
   Any suppression re-grades the artifact, so a fully-suppressed file drops to ALLOW -
-  except a BLOCK your org's policy returned: repo files only silence findings, so that
-  stays BLOCK ${dim('(ignored locally, still blocked by org policy)')}. Lift it in the platform.
+  except what your org's policy decided: repo files only silence findings, so a BLOCK it
+  returned stays BLOCK ${dim('(ignored locally, still blocked by org policy)')} and a FLAG from a
+  company rule stays FLAG. Lift it in the platform.
   ${dim('--no-suppress')} ignores all of the above; ${dim('--no-baseline')} ignores just the baseline.
 `;
 

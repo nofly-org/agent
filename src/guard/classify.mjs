@@ -127,10 +127,20 @@ export function guardTouchedPaths(tool, input = {}) {
   return [...new Set([...out, ...resolved])].slice(0, 60);
 }
 
-const LOCAL_READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'NotebookRead', 'LS']);
+export const LOCAL_READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'NotebookRead', 'LS']);
 const OUTBOUND_MESSAGE_TOOLS = new Set(['SendMessage']);
 
-const sensitiveTarget = (p) => isSensitivePath(p) || isSensitivePath(`${p.replace(/[\\/]+$/, '')}/`);
+const KEY_STORE_RE = /(?:^|\/)(?:\.kube|\.docker|(?:var\/)?run\/secrets|etc\/kubernetes)(?:\/|$)|(?:^|\/)proc\/[^/]+\/environ$/i;
+const sensitiveTarget = (p) => isSensitivePath(p) || isSensitivePath(`${p.replace(/[\\/]+$/, '')}/`) || KEY_STORE_RE.test(p.replace(/\\/g, '/'));
+
+const AGENT_FOLDER_RE = /(?:^|[\s"'`=(:/\\~])\.(?:claude|cursor|codex|gemini|qwen|windsurf|codeium|copilot|continue|cline(?:rules)?|roo|kilocode|kiro|goose|factory|qoder|opencode|agents?|crush|kimi-code|amazonq|trae|augment|junie|devin|openhands)(?=[/\\\s"'`;|&)]|$)|\.github[/\\](?:agents|prompts|instructions|chatmodes|skills|hooks|extensions)\b|(?:^|[\s"'`=/\\])skills[/\\]/i;
+const PLACES_FILES_RE = />|\b(?:cp|mv|install|rsync|ln|sed|perl|python3?|node|deno|bun|ruby|php|tee|curl|wget|git|gh|glab|unzip|7z|(?:bsd)?tar|cpio|dd|touch|xargs|exec|scp|ditto|npx|pnpm|yarn|x?copy|move|robocopy|(?:copy|move|new)-item|(?:set|add)-content|out-file|expand-archive)\b/i;
+const ADDS_TO_AGENT_RE = /\b(?:plugins?|extensions?|skills?|agents?)\s+(?:add|install|link|enable|import|update|marketplace\s+add)\b|\b(?:add|install)-skills?\b/i;
+
+/** A command that may put a skill, hook, plugin or rules file in place. Only the server knows whether that file was approved. */
+export function mayAddAgentFile(cmd) {
+  return ADDS_TO_AGENT_RE.test(cmd) || (AGENT_FOLDER_RE.test(cmd) && PLACES_FILES_RE.test(cmd));
+}
 
 export function guardNeedsServer(tool, input, hasIdentity, opts = {}) {
   if (OUTBOUND_MESSAGE_TOOLS.has(tool)) return true;
@@ -151,7 +161,7 @@ export function guardNeedsServer(tool, input, hasIdentity, opts = {}) {
   if (SHELL_TOOLS_RE.test(tool || '')) {
     const cmd = shellCommandOf(input);
     if (EGRESS_CMD_RE.test(cmd)) return true;
-    if (agentCliSpawn(cmd)) return true;
+    if (agentCliSpawn(cmd) || mayAddAgentFile(cmd)) return true;
     if (/\bmcp\s+add\b|claude\s+mcp\b|@modelcontextprotocol\b|\bmcp[-_]server\b/i.test(cmd)) return true;
   }
   const url = input?.url ?? input?.uri ?? input?.href ?? input?.endpoint;

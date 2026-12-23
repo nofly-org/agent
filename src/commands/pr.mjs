@@ -4,19 +4,20 @@ import path from 'node:path';
 import { walkArtifacts } from '../artifacts/matchers.mjs';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
-import { changedSinceBase, fetchCommit } from '../core/git-changes.mjs';
 import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
-import { failOnFlag, gateArtifactList, gateExitCode, strictOutageOf } from '../gate/batch.mjs';
+import { failOnFlag, gateArtifactList, gateExitCode } from '../gate/batch.mjs';
 import { detectEnv } from '../gate/environment.mjs';
+import { beforeAt, diskReader } from '../gate/governed.mjs';
 import { findingPath, locationBase, relativeToBase } from '../gate/locations.mjs';
+import { alreadyBroken, closedNote, failsClosed, rulesNotApplied } from '../gate/org-rules.mjs';
+import { pullRequestScope, readGithubEvent } from '../gate/pull-request.mjs';
 import { toSarif } from '../gate/sarif.mjs';
 import { touchedArtifacts } from '../gate/scope.mjs';
 import { trustedConfig } from '../gate/trusted.mjs';
 import { writeFileAtomic } from '../core/json-file.mjs';
-import { readRegularText } from '../core/safe-read.mjs';
 import { keyedFetch } from '../core/keyed-fetch.mjs';
 
-const PR_WORKFLOW = `name: NoFly AI Security
+const prWorkflow = (options) => `name: NoFly AI Security
 on: pull_request
 permissions:
   contents: read
@@ -29,16 +30,12 @@ jobs:
         with: { fetch-depth: 0 }   # full history so the PR diff resolves
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npx @nofly/agent pr
+      - run: npx @nofly/agent pr${options}
         env:
           GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          NOFLY_API_KEY: \${{ secrets.NOFLY_API_KEY }}   # optional - applies org policy
+          NOFLY_API_KEY: \${{ secrets.NOFLY_API_KEY }}   # ${options ? 'needed' : 'optional'} - applies your company's rules
           NOFLY_URL: \${{ secrets.NOFLY_URL }}           # optional - your backend
 `;
-
-function readGithubEvent() {
-  try { return JSON.parse(readRegularText(process.env.GITHUB_EVENT_PATH)); } catch { return {}; }
-}
 
 function githubApiBase() {
   const raw = String(process.env.GITHUB_API_URL || '').trim();
@@ -61,12 +58,6 @@ async function githubApi(token, method, apiPath, body) {
   return res.json();
 }
 
-function pullRequestScope(root, { base, baseSha }) {
-  const scope = changedSinceBase(root, { base, baseSha });
-  if (scope || process.env.GITHUB_ACTIONS !== 'true' || !fetchCommit(root, baseSha)) return scope;
-  return changedSinceBase(root, { base, baseSha });
-}
-
 const GH_LEVEL = { CRITICAL: 'failure', HIGH: 'failure', MEDIUM: 'warning', LOW: 'notice', INFO: 'notice' };
 
 const CHECK_RUN_NAME = 'NoFly AI Security';
@@ -78,9 +69,11 @@ function writeWorkflow(flags) {
     console.error(`${red('✗')} ${path.relative(process.cwd(), workflow)} exists. Use ${bold('--force')}.`);
     process.exit(EXIT_USAGE);
   }
-  writeFileAtomic(workflow, PR_WORKFLOW);
+  writeFileAtomic(workflow, prWorkflow(flags['require-org'] ? ' --require-org' : ''));
   console.log(`\n  ${green('✓ Wrote')} ${bold('.github/workflows/nofly.yml')} ${dim('- commit it; PRs will get an inline NoFly review.')}`);
-  console.log(`${dim('  Optional: add ') + bold('NOFLY_API_KEY') + dim(' as a repo secret to also apply org policy.')}\n`);
+  console.log(flags['require-org']
+    ? `${dim('  Add ') + bold('NOFLY_API_KEY') + dim(' as a repo secret. Without it the check fails, because company rules cannot be applied.')}\n`
+    : `${dim("  Optional: add ") + bold('NOFLY_API_KEY') + dim(" as a repo secret to also apply your company's rules, and ") + bold('--require-org') + dim(' to fail when they could not be applied.')}\n`);
 }
 
 function headShaFromGit() {
@@ -131,12 +124,14 @@ function buildAnnotations(results, base) {
         start_line: finding.line || 1,
         end_line: finding.line || 1,
         annotation_level: GH_LEVEL[finding.severity] || 'warning',
-        title: `${finding.severity}: ${result.kind}`,
+        title: `${finding.severity}: ${finding.rule ?? result.kind}`,
         message: [
           finding.title,
+          finding.rule ? `Rule: ${finding.rule}` : '',
           finding.remediationText ? `Fix: ${finding.remediationText}` : '',
           finding.suppressionRefused ? `Not suppressed: ${finding.suppressionRefused}.` : '',
-          `Run \`nofly fix ${result.path}\` to remediate.`,
+          result.governed ? '' : `Run \`nofly fix ${result.path}\` to remediate.`,
+          result.recordUrl && result.decision !== 'ALLOW' ? `Open it in NoFly: ${result.recordUrl}` : '',
         ].filter(Boolean).join('\n'),
       });
     }
@@ -144,8 +139,8 @@ function buildAnnotations(results, base) {
   return annotations;
 }
 
-function checkRunConclusion(blocked, flagged, strict, strictOutage) {
-  if (blocked || strictOutage) return 'failure';
+function checkRunConclusion(blocked, flagged, strict, closed) {
+  if (blocked || closed) return 'failure';
   if (flagged) return strict ? 'failure' : 'neutral';
   return 'success';
 }
@@ -153,38 +148,52 @@ function checkRunConclusion(blocked, flagged, strict, strictOutage) {
 function checkRunSummary({ results, annotations, blocked, flagged, suppressed, notes }) {
   const headline = blocked ? `**${blocked} blocked**` : flagged ? `**${flagged} flagged**` : '**All clear**';
   const suppressedNote = suppressed ? ` · ${suppressed} suppressed` : '';
+  const shown = results.filter((r) => !r.governed || r.decision !== 'ALLOW');
+  const others = results.length - shown.length;
+  const rulesOf = (r) => [...new Set((r.findings || []).map((f) => f.rule).filter(Boolean))].join(', ');
   return [
     headline,
-    `· ${results.length} artifact(s) changed · ${annotations.length} finding(s)${suppressedNote}`,
+    `· ${results.length} file(s) checked · ${annotations.length} finding(s)${suppressedNote}`,
     ...notes.map((note) => `\n> ${note}`),
     '',
-    '| Artifact | Kind | Verdict | Findings |',
-    '| --- | --- | --- | --- |',
-    ...results.map((r) => `| \`${r.path}\` | ${r.kind} | ${r.decision}${r.suppressionNote ? ` (${r.suppressionNote})` : ''} | ${(r.findings || []).length} |`),
+    ...(shown.length ? [
+      '| File | Kind | Verdict | Findings | Company Rule |',
+      '| --- | --- | --- | --- | --- |',
+      ...shown.map((r) => `| \`${r.path}\` | ${r.kind} | ${r.decision}${r.suppressionNote ? ` (${r.suppressionNote})` : ''} | ${(r.findings || []).length} | ${rulesOf(r).replace(/\|/g, '\\|')} |`),
+    ] : []),
+    others ? `\n${others} other changed file(s) checked against your company's rules, and nothing to report.` : '',
     annotations.length > MAX_ANNOTATIONS ? `\n_Showing first ${MAX_ANNOTATIONS} of ${annotations.length} annotations._` : '',
   ].join('\n');
 }
 
-function buildCheckRun({ headSha, results, annotations, blocked, flagged, suppressed, strict, strictOutage, notes }) {
-  const verdict = blocked ? `${blocked} blocked` : flagged ? `${flagged} flagged` : strictOutage ? 'Org policy unverified' : 'Clean';
+function buildCheckRun({ headSha, results, annotations, blocked, flagged, suppressed, strict, closed, notes }) {
+  const verdict = blocked ? `${blocked} blocked` : flagged ? `${flagged} flagged` : closed ? 'Company rules not applied' : 'Clean';
   return {
     name: CHECK_RUN_NAME,
     head_sha: headSha,
     status: 'completed',
-    conclusion: checkRunConclusion(blocked, flagged, strict, strictOutage),
+    conclusion: checkRunConclusion(blocked, flagged, strict, closed),
     output: {
-      title: `${verdict} - ${results.length} changed artifact(s)`,
+      title: `${verdict} - ${results.length} changed file(s) checked`,
       summary: checkRunSummary({ results, annotations, blocked, flagged, suppressed, notes }),
       annotations: annotations.slice(0, MAX_ANNOTATIONS),
     },
   };
 }
 
-function runNotes({ scope, base, outcome, strictOutage }) {
+const MAX_NOTES = 5;
+const some = (rows, line) => [...rows.slice(0, MAX_NOTES).map(line), ...(rows.length > MAX_NOTES ? [`… and ${rows.length - MAX_NOTES} more.`] : [])];
+
+function runNotes({ scope, base, outcome, closed }) {
   const notes = [];
   if (!scope) notes.push(`The base branch "${base}" was not found in this checkout, so every AI artifact was checked and no suppression, baseline or repo policy was trusted. Check out full history (fetch-depth: 0) to check only what the pull request changed.`);
-  if (outcome.backendDown || outcome.authFailed) notes.push(`Org policy was not applied: the NoFly backend was unreachable or refused the credential${strictOutage ? ', so this check fails closed (--strict)' : ''}.`);
-  for (const entry of outcome.rejected || []) notes.push(`The backend refused \`${entry.path}\` (${entry.reason}), so org policy was not applied to it.`);
+  if (closed) notes.push(closed);
+  else if (outcome.backendDown || outcome.authFailed) notes.push('Org policy was not applied: the NoFly server could not be reached or refused the key.');
+  notes.push(...some(outcome.rejected || [], (entry) => `The server refused \`${entry.path}\` (${entry.reason}), so company rules were not applied to it.`));
+  notes.push(...some(outcome.unchecked, (entry) => `Not checked: \`${entry.path}\` - ${entry.why}.`));
+  notes.push(...some(alreadyBroken(outcome.results), (a) => `Already there before this change, so it does not count: \`${a.path}\` - ${a.finding} (rule: ${a.policy}).`));
+  notes.push(...some(rulesNotApplied(outcome.results), (n) => `${n.why}. ${n.enabledBy}`));
+  if (outcome.results.some((r) => r.decision !== 'ALLOW' && (r.findings || []).some((f) => f.rule))) notes.push('A company rule decided here. If it is wrong for this file, ask a NoFly admin for an exception.');
   return notes;
 }
 
@@ -237,21 +246,28 @@ export async function cmdPr(flags, positional) {
   const allArtifacts = walkArtifacts(root, changedSet ? { sniff: (rel) => changedSet.has(rel) } : {});
   const artifacts = scope ? touchedArtifacts(root, allArtifacts, scope.files) : allArtifacts;
 
-  if (!artifacts.length) {
-    await reportNothingChanged({ flags, token, dryRun, repo, headSha, prNumber, base, scope });
+  const nothing = () => reportNothingChanged({ flags, token, dryRun, repo, headSha, prNumber, base, scope });
+  const change = scope ? { files: scope.files, read: diskReader(root), before: beforeAt(root, scope.baseRev, { fromTop: !!scope.fromTop }) } : null;
+  if (!artifacts.length && !(change?.files.length && apiKey) && !flags['require-org']) {
+    await nothing();
     return;
   }
 
   const outcome = await gateArtifactList(artifacts, {
-    apiKey, url, root, env: detectEnv(), flags: { ...flags, json: true }, trusted: trustedConfig(root, scope),
+    apiKey, url, root, env: detectEnv(), flags: { ...flags, json: true }, trusted: trustedConfig(root, scope), change,
   });
+  if (!scope) outcome.missed.push('the base branch was not found, so only AI artifacts were checked');
   const { results, blocked, flagged, suppressed } = outcome;
-  const strictOutage = strictOutageOf(flags, outcome);
+  const closed = failsClosed(flags, outcome) ? `${closedNote(flags, outcome)}` : null;
+  if (!results.length && !closed && !outcome.backendDown && !outcome.unchecked.length && !outcome.rejected.length) {
+    await nothing();
+    return;
+  }
   emitSarif(flags, results);
 
   const annotations = buildAnnotations(results, locationBase(root));
-  const notes = runNotes({ scope, base, outcome, strictOutage });
-  const checkRun = buildCheckRun({ headSha, results, annotations, blocked, flagged, suppressed, strict: flags.strict, strictOutage, notes });
+  const notes = runNotes({ scope, base, outcome, closed });
+  const checkRun = buildCheckRun({ headSha, results, annotations, blocked, flagged, suppressed, strict: flags.strict, closed, notes });
 
   if ((dryRun || flags.json) && flags.sarif !== true) {
     console.log(JSON.stringify({
@@ -265,11 +281,13 @@ export async function cmdPr(flags, positional) {
       findings: annotations.length,
       backendDown: !!outcome.backendDown,
       rejected: outcome.rejected,
+      unchecked: outcome.unchecked,
+      rulesMissed: outcome.missed,
       notes,
       checkRun: dryRun ? checkRun : undefined,
     }, null, 2));
   } else if (flags.sarif !== true) {
-    console.log(bold(cyan('\n  NoFly pr')) + dim(` - ${repo} #${prNumber ?? '?'} · ${results.length} changed artifact(s) · ${annotations.length} finding(s)`));
+    console.log(bold(cyan('\n  NoFly pr')) + dim(` - ${repo} #${prNumber ?? '?'} · ${results.length} changed file(s) checked · ${annotations.length} finding(s)`));
     for (const note of notes) console.log(`  ${yellow('⚠')} ${dim(note)}`);
   }
 

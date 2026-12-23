@@ -189,6 +189,12 @@ Make it a **required status check** and it becomes the control GitHub.com has no
 --pre-receive` refuses the push on the server itself. Prefer plain npm? `npx @nofly/agent check --strict` in any job
 does the same.
 
+With a key, the pull request is also checked against **your company's rules** on every changed file they read:
+Dockerfiles, workflows, package manifests, Terraform and credential files. The review names the rule that decided and
+links the record, and what was already in the file before the change does not fail it. Add `--require-org` to fail when
+those rules could not be applied, and `--project <name>` to apply the rules of one project. On any other CI:
+`npx @nofly/agent check --rev HEAD --base-rev origin/main --require-org`.
+
 Gating your repo? Say so in its README. When `check` or `gate` passes, the Action shows this snippet in the job
 summary until your README has the badge:
 

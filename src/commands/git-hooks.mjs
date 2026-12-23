@@ -81,6 +81,7 @@ function installPreReceive(flags, positional) {
 
   const hookPath = path.join(dir, 'pre-receive');
   const ownedBy = 'Managed by `nofly install-precommit --pre-receive`';
+  const requireOrg = flags['require-org'] ? ' --require-org' : '';
   const managed = [
     '#!/bin/sh',
     '# NoFly - refuse a push that carries a blocked AI artifact.',
@@ -116,12 +117,12 @@ function installPreReceive(flags, positional) {
     '    *) BASE=$(git merge-base HEAD "$newrev" 2>/dev/null || true) ;;',
     '  esac',
     '  if [ -n "$BASE" ]; then',
-    '    nofly check --rev "$newrev" --base-rev "$BASE" && continue',
+    `    nofly check --rev "$newrev" --base-rev "$BASE"${requireOrg} && continue`,
     '  else',
-    '    nofly check --rev "$newrev" --no-suppress --no-policy && continue',
+    `    nofly check --rev "$newrev" --no-suppress --no-policy${requireOrg} && continue`,
     '  fi',
     '  echo "" >&2',
-    '  echo "REJECTED: $refname carries an AI artifact NoFly blocks (see above)." >&2',
+    '  echo "REJECTED: $refname carries something NoFly blocks (see above)." >&2',
     '  echo "          Fix it locally (nofly check --fix) and push again." >&2',
     '  STATUS=1',
     'done',
@@ -163,6 +164,7 @@ function installPreReceive(flags, positional) {
   console.log('\n  ' + green('✓ Installed') + ' NoFly pre-receive hook ' + dim('→ ' + hookPath));
   console.log(dim('  Every push is now gated server-side - no --no-verify, and no per-developer install.'));
   console.log(dim('  This hook FAILS CLOSED: if nofly is missing on the server, pushes are refused.'));
+  console.log(dim(requireOrg ? "  Pushes are also refused while your company's rules cannot be applied." : "  While the NoFly server cannot be reached, only the on-machine rules run. Add --require-org to refuse pushes then."));
   console.log(dim('  GitHub.com has no server-side hooks - there, use the Action as a required status check.\n'));
 }
 

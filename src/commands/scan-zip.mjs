@@ -102,8 +102,11 @@ function printArtifactGroups(report) {
   }
 }
 
-function summaryLine(verdict) {
+function summaryLine({ verdict, policyDecision }) {
+  if (policyDecision === 'BLOCK') return red("✗ Blocked by your company's rules.");
+  if (!policyDecision) return yellow("⚠ Your company's rules could not be applied to this scan. Run it again.");
   if (verdict === 'FAIL') return red('✗ Do not install this workspace unreviewed.');
+  if (policyDecision === 'FLAG') return yellow("⚠ Flagged by your company's rules. Review it before trusting this workspace.");
   if (verdict === 'REVIEW') return yellow('⚠ Review the findings above before trusting this workspace.');
   return green('✓ Clean.');
 }
@@ -115,7 +118,7 @@ function printReport(report) {
 
   printPolicyDecision(report);
   printArtifactGroups(report);
-  console.log(`\n  ${summaryLine(report.verdict)}${dim(' Full report in the NoFly dashboard → Workspace Scan.\n')}`);
+  console.log(`\n  ${summaryLine(report)}${dim(' Full report in the NoFly dashboard → Workspace Scan.\n')}`);
 }
 
 export async function cmdScanZip(flags, positional) {
@@ -128,6 +131,7 @@ export async function cmdScanZip(flags, positional) {
   if (flags.json) console.log(JSON.stringify(report, null, 2));
   else printReport(report);
 
-  if (report.policyDecision === 'BLOCK' || report.verdict === 'FAIL') process.exitCode = 1;
+  const unruled = !report.policyDecision && (flags.strict || flags['require-org']);
+  if (report.policyDecision === 'BLOCK' || report.verdict === 'FAIL' || unruled) process.exitCode = 1;
   else if ((report.policyDecision === 'FLAG' || report.verdict === 'REVIEW') && flags.strict) process.exitCode = 2;
 }

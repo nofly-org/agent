@@ -235,3 +235,39 @@ test('a known stop is not forgotten because one check failed', async () => {
   assert.equal(await sessionMustAsk({ ...call, apiKey: undefined, ask: async () => { asked += 1; return { state: 'ask', every: 1 }; } }), false);
   assert.equal(asked, 0);
 });
+
+test('a rule that reads every call sends them all, and a plain file read only when the server wants those too', async () => {
+  const dir = temp('nofly-standing-dir-');
+  const at = { agent: 'claude', sessionId: 'a', dir };
+  const call = { agent: 'claude', normalized: { session_id: 'a' }, url: 'https://one.example', apiKey: KEY, dir };
+  let asked = 0;
+  const says = (answer) => async () => { asked += 1; return answer; };
+  const calls = says({ state: 'ask', reads: false, every: 20_000 });
+  assert.equal(await sessionMustAsk({ ...call, ask: calls }), true);
+  assert.equal(await sessionMustAsk({ ...call, plainRead: true, ask: calls }), false);
+  assert.equal(asked, 1, 'one answer serves both');
+
+  rememberStanding(at, 'ask', { url: call.url, reads: false, now: Date.now() - STANDING_EVERY_MS - 1 });
+  assert.equal(await sessionMustAsk({ ...call, ask: says({ state: 'clear', every: 20_000 }) }), true);
+  assert.equal(asked, 1, 'a call that goes to the server anyway does not ask first');
+  assert.equal(await sessionMustAsk({ ...call, plainRead: true, ask: says({ state: 'ask', every: 20_000 }) }), true, 'a stop set meanwhile is seen by the next read');
+  assert.equal(await sessionMustAsk({ ...call, plainRead: true, ask: calls }), true, 'and holds for the read after it');
+
+  rememberStanding(at, 'ask', { url: call.url, reads: false, now: Date.now() - 11 * 60_000 });
+  assert.equal(await sessionMustAsk({ ...call, ask: says({ state: 'clear', every: 20_000 }) }), false, 'a rule that was removed stops costing a round trip');
+});
+
+test('the hook sends an ordinary command to a server whose rules read every call', async () => {
+  const home = temp('nofly-standing-');
+  const s = await serve({ '/gate/standing': { ask: true, reads: false, every: 20 }, '/gate/tool-call': { decision: 'BLOCK', reason: 'Blocked by NoFly: no customer data on a laptop.' } });
+  try {
+    const run = await hook(home, 'tool-guard', bash(home, 'psql -c "select 1"'), { NOFLY_URL: s.url });
+    assert.equal(run.denied, true);
+    fs.writeFileSync(path.join(home, 'notes.md'), 'hello');
+    const read = await hook(home, 'tool-guard', { tool_name: 'Read', tool_input: { file_path: path.join(home, 'notes.md') }, cwd: home, session_id: 'sess-1' }, { NOFLY_URL: s.url });
+    assert.equal(read.denied, false);
+    assert.equal(s.screened(), 1, 'the read stayed on the machine');
+  } finally {
+    await s.close();
+  }
+});

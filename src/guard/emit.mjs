@@ -154,6 +154,7 @@ export function answerAllowOnExit(agent) {
 const CLINE_ASK = ' Cline cannot pause a tool call for approval, so NoFly refused it - run it yourself if you meant it.';
 
 const NO_PAUSE = {
+  windsurf: 'Windsurf',
   augment: 'Augment',
   kimi: 'Kimi Code',
   crush: 'Crush',
@@ -166,7 +167,7 @@ const NO_PAUSE = {
 const refusedAsk = (agent, reason) => `${reason} ${NO_PAUSE[agent]} cannot pause a tool call for approval, so NoFly refused it - run it yourself if you meant it.`;
 
 export function emitGuardAsk(agent, reason) {
-  if (agent === 'kiro' || agent === 'goose' || agent === 'kimi' || agent === 'crush') {
+  if (EXIT_CODE_AGENTS.has(agent)) {
     process.stderr.write(refusedAsk(agent, reason));
     process.exit(2);
   }
@@ -186,7 +187,6 @@ export function emitGuardAsk(agent, reason) {
     amp: () => ({ decision: 'ask', reason: refusedAsk(agent, reason) }),
   };
 
-  if (agent === 'windsurf' || !bodies[agent]) { process.stderr.write(reason + '\n'); process.exit(0); }
-  process.stdout.write(JSON.stringify(bodies[agent]()));
+  process.stdout.write(JSON.stringify((bodies[agent] || bodies.claude)()));
   process.exit(0);
 }

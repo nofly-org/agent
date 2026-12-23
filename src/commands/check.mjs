@@ -5,37 +5,53 @@ import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { diffNames, stagedNames, workingChanges } from '../core/git-changes.mjs';
 import { git } from '../core/git-exec.mjs';
 import { listTree, resolveRev } from '../core/git-tree.mjs';
+import { beforeAt, diskReader, treeReader } from '../gate/governed.mjs';
+import { closedNote, failsClosed } from '../gate/org-rules.mjs';
+import { pullRequestBase, pullRequestScope } from '../gate/pull-request.mjs';
 import { touchedArtifacts, treeArtifacts } from '../gate/scope.mjs';
 import { trustedConfig } from '../gate/trusted.mjs';
 import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { VERSION } from '../core/version.mjs';
-import { failOnFlag, gateArtifactList, gateExitCode, strictOutageOf } from '../gate/batch.mjs';
+import { failOnFlag, gateArtifactList, gateExitCode } from '../gate/batch.mjs';
 import { detectEnv } from '../gate/environment.mjs';
 import { toSarif, writeSarifFile } from '../gate/sarif.mjs';
 import { findingFingerprint } from '../gate/suppressions.mjs';
 import { fixOneFile } from './fix.mjs';
 import { writeFileAtomic } from '../core/json-file.mjs';
 
-async function stagedArtifacts(root, single) {
+const sinceHead = (root) => beforeAt(root, resolveRev(root, 'HEAD'));
+
+async function stagedScope(root, single) {
   const changed = stagedNames(root);
   if (changed === null) return null;
   const tree = listTree(root);
   if (tree === null) return null;
-  return treeArtifacts(root, tree, { changed, single });
+  return { artifacts: await treeArtifacts(root, tree, { changed, single }), change: { files: changed, read: treeReader(root, tree), before: sinceHead(root) } };
 }
 
-async function artifactsInScope(root, single, flags) {
-  const everything = () => (single ? [single] : walkArtifacts(root));
+// A whole-repository check in a pull request pipeline also checks what the pull request changes against company rules.
+function wholeScope(root, single) {
+  if (single) return { artifacts: [single] };
+  const artifacts = walkArtifacts(root);
+  const into = pullRequestBase();
+  const scope = into && pullRequestScope(root, into);
+  if (!scope) return { artifacts };
+  return { artifacts, change: { files: scope.files, only: new Set(scope.files), read: diskReader(root), before: beforeAt(root, scope.baseRev) } };
+}
+
+async function filesInScope(root, single, flags) {
+  const everything = () => wholeScope(root, single);
   if (!flags.staged && !flags.changed) return everything();
   if (flags.staged) {
-    const staged = await stagedArtifacts(root, single);
+    const staged = await stagedScope(root, single);
     if (staged !== null) return staged;
   } else {
     const changed = workingChanges(root);
     if (changed !== null) {
       const changedSet = new Set(changed);
-      return touchedArtifacts(root, single ? [single] : walkArtifacts(root, { sniff: (rel) => changedSet.has(rel) }), changed);
+      const artifacts = touchedArtifacts(root, single ? [single] : walkArtifacts(root, { sniff: (rel) => changedSet.has(rel) }), changed);
+      return { artifacts, change: { files: changed, read: diskReader(root), before: sinceHead(root) } };
     }
   }
   if (!flags.json) console.error(`  ${yellow('⚠')} ${dim('not a git repo (or git unavailable) - checking the whole tree')}`);
@@ -60,7 +76,7 @@ function printHeader({ flags, artifacts, env, apiKey }) {
 
   const scope = flags.rev !== undefined ? `commit ${flags.rev}` : flags.staged ? 'staged' : flags.changed ? 'changed' : env.environment;
   const provider = env.ciProvider ? ` · ${env.ciProvider}` : '';
-  console.log(bold(cyan('\n  NoFly check')) + dim(` - ${artifacts.length} artifact${artifacts.length > 1 ? 's' : ''} · ${scope}${provider}`));
+  console.log(bold(cyan('\n  NoFly check')) + dim(` - ${artifacts.length ? `${artifacts.length} artifact${artifacts.length > 1 ? 's' : ''}` : 'no AI artifacts'} · ${scope}${provider}`));
   if (!apiKey) console.error(`  ${dim('On-machine analysis only - run')} ${bold('nofly init')} ${dim('to also apply org policy.')}`);
 }
 
@@ -77,7 +93,7 @@ async function applyFixes({ results, flags, apiKey, url, blocked, flagged }) {
   if (!flags.json) console.log(dim('\n  Fixing flagged artifacts…'));
   let fixed = 0;
   for (const result of results) {
-    if (result.decision === 'ALLOW' || result.notAnalyzed) continue;
+    if (result.decision === 'ALLOW' || result.notAnalyzed || result.governed) continue;
     const done = await fixOneFile(result.full, { apiKey, url, flags: { ...flags, apply: true, quiet: flags.json, silent: !!flags.json } });
     if (done) fixed += 1;
   }
@@ -85,13 +101,14 @@ async function applyFixes({ results, flags, apiKey, url, blocked, flagged }) {
 }
 
 function verdictLine({ blocked, flagged, suppressed, total }) {
+  if (!total) return green('✓ Nothing here that a rule reads.');
   if (blocked) return red(`✗ ${blocked} blocked`) + dim(` · ${flagged} flagged · ${total - blocked - flagged} clean`);
   if (flagged) return yellow(`⚠ ${flagged} flagged`) + dim(` · ${total - flagged} clean`);
   if (suppressed) return green(`✓ ${total} passing`) + dim(' - nothing NEW; previously accepted findings are still there');
   return green(`✓ All ${total} clean.`);
 }
 
-function printSummary({ results, blocked, flagged, suppressed, backendDown, rejected, fixed, flags, strictOutage }) {
+function printSummary({ results, blocked, flagged, suppressed, backendDown, rejected, fixed, flags, closed }) {
   const suppressedNote = suppressed ? dim(` · ${suppressed} accepted by baseline/ignore`) : '';
   const outageNote = backendDown ? yellow('  (on-machine only - org policy not applied)') : '';
   const rejectedNote = rejected.length
@@ -104,10 +121,11 @@ function printSummary({ results, blocked, flagged, suppressed, backendDown, reje
 
   if (flags.fix && fixed) {
     console.log(`  ${green('✓')} ${dim(`applied ${fixed} fix${fixed > 1 ? 'es' : ''} - re-run`)} ${bold('nofly check')} ${dim('to confirm.')}`);
-  } else if (!flags.fix && (blocked || flagged)) {
+  } else if (!flags.fix && results.some((r) => r.decision !== 'ALLOW' && !r.governed)) {
     console.log(dim('  Run ') + bold('nofly fix <file>') + dim(' or ') + bold('nofly check --fix') + dim(' to remediate.'));
   }
-  if (strictOutage) console.log(`  ${red('✗ Failing closed (--strict): backend unreachable or the credential was refused, org policy unverified.')}`);
+  if (results.some((r) => r.decision !== 'ALLOW' && (r.findings || []).some((f) => f.rule))) console.log(dim('  A company rule decided here. If it is wrong for this file, ask a NoFly admin for an exception.'));
+  if (closed) console.log(`  ${red(`✗ ${closed}`)}`);
   console.log('');
 }
 
@@ -141,7 +159,8 @@ async function revisionScope(flags, positional) {
     process.exit(1);
   }
   const artifacts = await treeArtifacts(root, tree, { changed, carrier: `commit ${sha.slice(0, 12)}` });
-  return { root, artifacts, trusted: trustedConfig(root, { baseRev: base ?? sha, fromTop: true }) };
+  const change = { files: changed ?? [...tree.keys()], read: treeReader(root, tree), before: beforeAt(root, base, { fromTop: true }) };
+  return { root, artifacts, change, trusted: trustedConfig(root, { baseRev: base ?? sha, fromTop: true }) };
 }
 
 export async function cmdCheck(flags, positional) {
@@ -150,23 +169,25 @@ export async function cmdCheck(flags, positional) {
   const env = detectEnv();
   let root;
   let artifacts;
+  let change;
   let trusted;
   if (flags.rev !== undefined) {
-    ({ root, artifacts, trusted } = await revisionScope(flags, positional));
+    ({ root, artifacts, change, trusted } = await revisionScope(flags, positional));
   } else {
     const target = scanTargetOrExit(flags, positional);
     root = target.root;
-    artifacts = await artifactsInScope(root, target.single, flags);
+    ({ artifacts, change = null } = await filesInScope(root, target.single, flags));
+    if (target.single) change = null;
   }
-  if (!artifacts.length) {
+  if (!artifacts.length && !(change?.files.length && (apiKey || flags['require-org']))) {
     printNothingToCheck(flags, root);
     return;
   }
 
   printHeader({ flags, artifacts, env, apiKey });
-  const outcome = await gateArtifactList(artifacts, { apiKey, url, env, flags, root, trusted });
-  const { results, blocked, flagged, suppressed, backendDown, rejected } = outcome;
-  const strictOutage = strictOutageOf(flags, outcome);
+  const outcome = await gateArtifactList(artifacts, { apiKey, url, env, flags, root, trusted, change });
+  const { results, blocked, flagged, suppressed, backendDown, rejected, unchecked, missed } = outcome;
+  const closed = failsClosed(flags, outcome) ? closedNote(flags, outcome) : null;
 
   if (typeof flags.sarif === 'string') {
     if (!writeSarifFile(flags.sarif, results)) {
@@ -175,7 +196,7 @@ export async function cmdCheck(flags, positional) {
     }
   } else if (flags.sarif) {
     console.log(JSON.stringify(toSarif(results), null, 2));
-    if (strictOutage) console.error(`  ${red('✗ Failing closed (--strict): backend unreachable or the credential was refused, org policy unverified.')}`);
+    if (closed) console.error(`  ${red(`✗ ${closed}`)}`);
     process.exitCode = gateExitCode(flags, outcome);
     return;
   }
@@ -184,11 +205,11 @@ export async function cmdCheck(flags, positional) {
 
   if (flags.json) {
     console.log(JSON.stringify({
-      scanned: results.length, blocked, flagged, suppressed, fixed, backendDown, rejected,
+      scanned: results.length, blocked, flagged, suppressed, fixed, backendDown, rejected, unchecked, rulesMissed: missed,
       environment: env.environment, results,
     }, null, 2));
   } else {
-    printSummary({ results, blocked, flagged, suppressed, backendDown, rejected, fixed, flags, strictOutage });
+    printSummary({ results, blocked, flagged, suppressed, backendDown, rejected, fixed, flags, closed });
   }
 
   process.exitCode = gateExitCode(flags, outcome);
