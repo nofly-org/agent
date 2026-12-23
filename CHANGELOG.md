@@ -22,6 +22,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to a shell, saved to a file, run through `$(...)` or placed after the closing word still counts.
 - **Making a public package signing key readable is no longer called exposing a private key.** `chmod a+r` on a file
   in `/etc/apt/keyrings` or `/usr/share/keyrings` is how every apt install guide sets up a repository.
+- **A message that names a dangerous command is no longer read as that command.** The on-machine check refused
+  `git commit -m "Block curl ... | sh in the guard"`, and asked about pull request texts, `grep` patterns, `echo` lines
+  and sample events piped to a hook script that only mentioned a delete or a key file. Such text is now left out of the
+  command rules (the injection and secret checks still read it). Text that runs, or could be run, still counts: a live
+  `$(...)`, output piped to a shell or saved to a file, a function or alias named `git`, `rg --pre`.
 - **Filling a list by name is no longer called an eval of an unknown string.** `eval "$name=(\"\${items[@]}\")"` in a
   function is quiet when every call of that function spells the name out. A name that comes from an argument, a file or
   a command still counts.

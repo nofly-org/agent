@@ -21,7 +21,7 @@ export function argvCommand(argv) {
   return a.map(quoteArg).join(' ');
 }
 
-const COMMAND_KEYS = ['command', 'cmd', 'script', 'commandLine', 'command_line', 'cmdline'];
+export const COMMAND_KEYS = ['command', 'cmd', 'script', 'commandLine', 'command_line', 'cmdline'];
 
 /** The command a shell-shaped call runs, whichever key and shape carries it. */
 export function shellCommandOf(input = {}) {
@@ -35,7 +35,6 @@ export function shellCommandOf(input = {}) {
   }
   return Array.isArray(i.argv) ? argvCommand(i.argv) : '';
 }
-
 
 export function heredocPatch(script) {
   const s = String(script ?? '');

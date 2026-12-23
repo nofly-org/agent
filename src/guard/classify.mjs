@@ -22,7 +22,8 @@ export const SHELL_TOOL_NAMES = [
 export const SHELL_TOOLS_RE = new RegExp(`^(?:${SHELL_TOOL_NAMES.map((n) => n.replace(/[.]/g, '\\.')).join('|')})$`, 'i');
 
 export { argvCommand, heredocPatch, patchTextOf, shellCommandOf } from './command-text.mjs';
-import { patchTextOf, shellCommandOf } from './command-text.mjs';
+import { COMMAND_KEYS, argvCommand, patchTextOf, shellCommandOf } from './command-text.mjs';
+import { withoutQuotedMessages } from '../detect/signals/quoted-messages.mjs';
 import { agentCliSpawn, isSubAgentSpawnTool } from './spawn-signals.mjs';
 import { readRegularHead } from '../core/safe-read.mjs';
 import { isSensitivePath } from '../detect/signals/taint-core.mjs';
@@ -67,6 +68,26 @@ export function shellWritePaths(cmd) {
     }
   }
   return [...new Set(out)].slice(0, 40);
+}
+
+const POSIX_SHELL_TOOL = /^bash$/i;
+const OTHER_SHELL = /^(?:.*[\\/])?(?:pwsh|powershell|cmd|fish)(?:\.exe)?(?:[\s_-]|$)/i;
+
+/** The same call with the text it only carries blanked: a commit message, a search pattern, a printed line. */
+export function actedInput(tool, input = {}, platform = process.platform) {
+  const i = input ?? {};
+  if (!SHELL_TOOLS_RE.test(String(tool ?? ''))) return i;
+  if (OTHER_SHELL.test(String(tool ?? '')) || (platform === 'win32' && !POSIX_SHELL_TOOL.test(String(tool ?? '')))) return i;
+  const key = COMMAND_KEYS.find((k) => typeof i[k] === 'string' && i[k].trim());
+  if (key) {
+    const acted = Array.isArray(i.args) && i.args.length ? i[key] : withoutQuotedMessages(i[key]);
+    return acted === i[key] ? i : { ...i, [key]: acted };
+  }
+  const argv = [i.command, i.cmd, i.argv].find(Array.isArray);
+  if (!argv || OTHER_SHELL.test(String(argv[0] ?? ''))) return i;
+  const command = argvCommand(argv);
+  const acted = withoutQuotedMessages(command);
+  return acted === command ? i : { ...i, cmd: undefined, argv: undefined, command: acted };
 }
 
 export function guardText(tool, input) {

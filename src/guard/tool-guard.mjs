@@ -18,7 +18,7 @@ import { machineSessionCredential, storedMachineBinding } from '../core/machine-
 import { boundedLocalScan, classifyConsequence, downrankCodeContext, grade, installFindings, isPersistenceTarget, localScan } from '../detect/guard-signals.mjs';
 import { argPayloadFindings } from '../detect/signals/arg-payloads.mjs';
 import { SEV_RANK } from '../detect/signals/severity.mjs';
-import { SHELL_TOOLS_RE, WRITE_TOOLS, callSubjectTypes, guardNeedsServer, guardTargetPath, guardText, guardTouchedPaths } from './classify.mjs';
+import { SHELL_TOOLS_RE, WRITE_TOOLS, actedInput, callSubjectTypes, guardNeedsServer, guardTargetPath, guardText, guardTouchedPaths } from './classify.mjs';
 import { patchTextOf, shellCommandOf } from './command-text.mjs';
 import { runTargets } from './run-targets.mjs';
 import { redactLocally } from '../detect/local-redact.mjs';
@@ -58,7 +58,7 @@ function unscreenedSevere(normalized, tool, input) {
   if (WRITE_TOOLS.has(tool)) return writeIsSevere(tool, input);
   return classifyConsequence({
     tool,
-    args: guardText(tool, input),
+    args: guardText(tool, actedInput(tool, input)),
     isShell: typeof input?.command === 'string',
   }) === 'severe';
 }
@@ -170,11 +170,12 @@ export function markedWrite(findings, { agent, normalized, tool }) {
 }
 
 function screenLocally(normalized, tool, input, agent) {
-  const scan = boundedLocalScan(guardText(tool, input));
+  const acted = actedInput(tool, input);
+  const scan = boundedLocalScan(guardText(tool, input), acted === input ? {} : { shellText: guardText(tool, acted) });
   const isWrite = WRITE_TOOLS.has(tool);
   const allowlisted = isWrite && guardPathAllowlisted(normalized.cwd, guardTargetPath(normalized));
 
-  let findings = [...scan.findings, ...localInstallFindings(tool, input), ...localFlowFindings(agent, normalized, tool, input), ...argPayloadFindings(tool, input)];
+  let findings = [...scan.findings, ...localInstallFindings(tool, acted), ...localFlowFindings(agent, normalized, tool, acted), ...argPayloadFindings(tool, input)];
   if (allowlisted) findings = [];
   else if (isWrite) findings = markedWrite(downrankCodeContext(scan.findings), { agent, normalized, tool });
 
@@ -481,7 +482,8 @@ export async function cmdToolGuard(flags) {
   const deferred = local.verdict === 'BLOCK' && modifiable && !!apiKey && !breakerOpen() && maskableLocally(local.findings);
   if (local.verdict === 'BLOCK' && !deferred) await denyLocally();
 
-  const tamper = guardStateTamper(tool, input, { cwd: normalized.cwd });
+  const acted = actedInput(tool, input);
+  const tamper = guardStateTamper(tool, acted, { cwd: normalized.cwd });
   if (tamper) {
     const reason = tamperReason(tamper);
     await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'FLAG', 'Edits the NoFly guard’s own state'));
@@ -489,7 +491,7 @@ export async function cmdToolGuard(flags) {
     emitGuardAsk(agent, reason);
   }
 
-  const hookTamper = guardHookTamper(tool, input, { cwd: normalized.cwd });
+  const hookTamper = guardHookTamper(tool, acted, { cwd: normalized.cwd });
   if (hookTamper) {
     const reason = hookTamperReason(hookTamper);
     await reportGuardDecision(url, apiKey, agentId, buildGuardBody(normalized, agent, 'FLAG', 'Switches off the NoFly guard hook'));
@@ -499,7 +501,7 @@ export async function cmdToolGuard(flags) {
 
   await screenModelLoad(agent, tool, input, url);
 
-  const run = runTargetsOf(tool, input, normalized);
+  const run = runTargetsOf(tool, acted, normalized);
   const severe = unscreenedSevere(normalized, tool, input) || run.risky.length > 0;
   const flaggedBy = flaggedLabel(local, run);
 
