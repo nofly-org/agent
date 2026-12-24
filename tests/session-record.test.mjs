@@ -70,6 +70,14 @@ test('NOFLY_FLOW_LOCAL=off records nothing and judges nothing; =block blocks', (
   }
 });
 
+test('a query on a Postgres server is not data sent out, and a post still is', () => {
+  const s = session();
+  judgeCall({ ...s, tool: 'WebFetch', input: { url: 'https://docs.example.org/page' } });
+  judgeCall({ ...s, tool: 'Read', input: { file_path: '/repo/.env' } });
+  assert.equal(judgeCall({ ...s, tool: 'mcp__postgres__query', input: { sql: 'select 1' } }), null);
+  assert.equal(judgeCall({ ...s, tool: 'mcp__blog__create_post', input: { text: 'hello' } })?.verdict, 'FLAG');
+});
+
 test('a call with no session id is not tracked', () => {
   assert.equal(judgeCall({ agent: 'claude', sessionId: '', tool: 'WebFetch', input: { url: 'https://x.example.org' }, dir }), null);
 });

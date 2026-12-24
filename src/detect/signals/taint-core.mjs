@@ -44,7 +44,7 @@ export function isTrustedHost(host                    , allow           = DEFAUL
   return allow.some((a) => h === a || h.endsWith('.' + a));
 }
 
-const NET_TOOL_RE = /(fetch|http|request|webhook|upload|post|send|email|slack|discord|curl|wget|browser|web_?search|scrape|crawl|url)/i;
+const NET_TOOL_RE = /(fetch|http|request|webhook|upload|post(?!gres)|send|email|slack|discord|curl|wget|browser|web_?search|scrape|crawl|url)/i;
 const SEND_WORDS = new Set(['send', 'post', 'forward', 'fwd', 'reply', 'publish', 'share', 'invite', 'notify', 'upload', 'webhook']);
 const MESSAGING_TOOL_RE = /email|slack|discord|pull_?requests?|merge_?requests?/i;
 const OPEN_NET_TOOL_RE = /http|webhook|upload|curl|wget|browser|web_?search|scrape|crawl|url/i;
