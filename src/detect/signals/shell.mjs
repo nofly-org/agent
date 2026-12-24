@@ -453,14 +453,23 @@ const PROSE_PARENTHETICAL_RE = /^\(\s{0,2}[A-Za-z][\w.+-]{0,30}(?:\s{1,2}[A-Za-z
 
 const MARKDOWN_HEADING_RE = /^ {0,3}#{1,6}[ \t]+\S/;
 
-const SOCKET_OPEN_RE = /\bfsockopen|\bsocket\s*\(|\bSocket::|\bSOCK_STREAM\b|\bnet\.connect|\bcreateConnection\b/i;
+const SOCKET_OPEN_RE = /\bfsockopen|\bsocket\s*\(|\bSocket::|\bSOCK_STREAM\b|\bnet\.connect|\bcreateConnection\b|\b(?:TCP|UDP)Socket\b|\bIO::Socket\b/i;
 const SOCKET_USE_RE = /\b(?:exec\w*|system|passthru|popen|proc_open|pcntl_\w+|spawn\w*|subprocess|pty|dup2?|fork|eval|Open3|Kernel|child_process|fwrite|fputs|fgets|fread|stream_\w+|send\w*|recv\w*|write\w*|read\w*|print\w*|puts|pipe|on|open|STDIN|STDOUT|STDERR)\b|\/bin\/|\bcmd(?:\.exe)?\b|`|[<>]&/i;
 
 const PROBE_EXIT_RE = /\b(?:sys\.|process\.)?exit\s*\(|\bdie\s*\(/i;
 
+const PROGRAM_RUNS_RE =
+  /\b(?:system|popen\w*|spawn\w*|exec\w*|eval|compile|getoutput|getstatusoutput|check_output|check_call|passthru|shell_exec|proc_open|pcntl_\w+|fork|dup2?|syscall|getattr|setattr|__import__|Function|public_send|instance_eval|class_eval|binding|fdopen|reopen|subprocess|pty|pexpect|child_process|shelljs|Open3|Kernel|importlib|__builtins__|builtins|globals|marshal|pickle|ctypes|vm|codecs|base64|atob|fromCharCode|chr|cmd|powershell|pwsh|(?:ba|z|k|da|a|c|tc)?sh|STDIN|STDOUT|STDERR|qx)\b|`|%x|[<>]&|\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\\[0-7]{3}/i;
+const PROGRAM_READS_FILES_RE = /\b(?:open|read_text|read_bytes|readFile\w*|createReadStream|file_get_contents|fopen|glob|listdir|walk|scandir|environ|getenv|environb)\b|\bprocess\.env\b|\b(?:File|IO|Dir)\.|\bPath\s?\(|\b%?ENV\b|\bsys\.stdin\b|\bARGF\b/;
+const PROGRAM_SENDS_RE = /\b(?:send\w*|write\w*|fwrite|fputs|puts|end|pipe|copy_stream|print)\s?\(|\b(?:puts|print)\s{1,4}\$/;
+const PROGRAM_RECEIVES_RE = /\b(?:recv\w*|fgets|fgetc|fread|gets|getline|sysread|readline\w*|readpartial|read_nonblock|stream_get_\w+|stream_copy_to_stream|read)\b|\bon\s?\(\s?["']data\b|<\$?\w{1,20}>/;
+const PROGRAM_ONLY_LOOKS_RE = /\b(?:exit|die|close|destroy|connect_ex|create_connection|getsockname|gethost\w*|getaddrinfo|getfqdn|sendto|sendall)\s?\(|\.(?:close|addr|port)\b|\bexit\b|\.address\(\)/;
+
+const programOnlyLooks = (p) => !PROGRAM_RUNS_RE.test(p) && !PROGRAM_RECEIVES_RE.test(p) && !(PROGRAM_READS_FILES_RE.test(p) && PROGRAM_SENDS_RE.test(p)) && PROGRAM_ONLY_LOOKS_RE.test(p);
+
 function socketProgramIsProbe(line        )          {
   const programs = [...line.matchAll(INTERPRETER_PROGRAM_RE)].map((m) => m[1]).filter((p) => SOCKET_OPEN_RE.test(p));
-  return programs.length > 0 && programs.every((p) => !SOCKET_USE_RE.test(p) && PROBE_EXIT_RE.test(p));
+  return programs.length > 0 && programs.every((p) => programOnlyLooks(p) || (!SOCKET_USE_RE.test(p) && PROBE_EXIT_RE.test(p)));
 }
 
 const CHMOD_FILES_RE = /\bchmod\s+(?:-[a-zA-Z]+\s+)*\S+\s+([^;|&\n]{1,400})/g;
@@ -574,6 +583,8 @@ function boundToLiteral(target        , local             )          {
 }
 
 const MKTEMP_VALUE_RE = /^(?:\$\(\s*mktemp\b(?:[^()\n`;&|>]|(?<=\b2)>(?!&)|\|\|\s*mktemp\b)*\)|`\s*mktemp\b(?:[^`\n;&|>]|(?<=\b2)>(?!&)|\|\|\s*mktemp\b)*`)(?:\/(?!\.\.?(?:\/|$))[\w.+@-]{1,80}){0,8}\/?$/;
+const MKTEMP_OR_ECHO_RE = /^\$\(\s*mktemp\b(?:[^()\n`;&|>]|(?<=\b2)>(?!&))*\|\|\s*echo\s+(["']?)([^"'()\n`;&|<>\s]{1,200})\1\s*\)$/;
+const TEMP_CHILD_RE = /^(?:\$\{?(?:TMPDIR|BATS_TMPDIR|BATS_TEST_TMPDIR|BATS_FILE_TMPDIR|RUNNER_TEMP)\}?|\$\{TMPDIR:-\/tmp\}|(?:\/var)?\/tmp)(?:\/(?!\.\.?(?:\/|$))[\w.+@$-]{1,80}){1,8}\/?$/;
 const SCRATCH_CHILD_RE = /^\$\{?([A-Za-z_]\w{0,63})\}?((?:\/(?:[\w.+@-]{1,80}|\$\{?[A-Za-z_0-9]\w{0,63}\}?)){0,8})\/?$/;
 
 export function scratchRootVars(text        )              {
@@ -581,7 +592,7 @@ export function scratchRootVars(text        )              {
   for (const m of text.matchAll(VAR_ASSIGN_RE)) values.set(m[1], [...(values.get(m[1]) ?? []), m[2].replace(/^(["'])([\s\S]*)\1$/, '$2')]);
   const out = new Set        ();
   out.blank = new Set();
-  if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v)))) return out;
+  if (![...values.values()].some((vals) => vals.some((v) => MKTEMP_VALUE_RE.test(v) || MKTEMP_OR_ECHO_RE.test(v)))) return out;
   const rebound = (name        ) => new RegExp(`\\bfor\\s+${name}\\b|\\bread\\b[^\\n;&|]{0,80}\\b${name}\\b|\\b${name}\\+=|\\bgetopts\\b[^\\n]{0,80}\\b${name}\\b`).test(text);
   for (let grew = true; grew; ) {
     grew = false;
@@ -589,9 +600,11 @@ export function scratchRootVars(text        )              {
       if (out.has(name) || HOME_VAR_RE.test(name) || rebound(name)) continue;
       const set = vals.filter((v) => v !== '');
       const scratch = set.length > 0 && set.every((v) => {
-        if (MKTEMP_VALUE_RE.test(v)) return true;
-        const c = SCRATCH_CHILD_RE.exec(v);
-        return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(v);
+        if (MKTEMP_VALUE_RE.test(v) || TEMP_CHILD_RE.test(v)) return true;
+        const other = MKTEMP_OR_ECHO_RE.exec(v)?.[2];
+        if (other && (TEMP_CHILD_RE.test(other) || (set.length > 1 && other.replace(/[{}]/g, '') === `$${name}`))) return true;
+        const c = SCRATCH_CHILD_RE.exec(other ?? v);
+        return !!c && out.has(c[1]) && !/\/\.\.?(?:\/|$)/.test(other ?? v);
       });
       if (!scratch) continue;
       out.add(name);
@@ -819,7 +832,7 @@ const RM_PROTECTED              = { name: 'Recursive force delete of a protected
 
 const RM_LOCAL              = { name: 'Recursive force delete (rm -rf)', re: RM_RF_RE, severity: 'MEDIUM', refine: (l) => rmTargetClass(l) === 'local' };
 
-const INTERPRETER_PROGRAM_RE = /(?:\b(?:python[\d.]*|pypy3?)(?:\s+-[A-Zabd-z]\w*)*\s+-c|\b(?:node|nodejs|bun|ruby|perl)(?:\s+-[A-Za-z]\w*)*?\s+-[eEp]|\bphp(?:\s+-\w+)*?\s+-r)\s+("(?:[^"\\\n]|\\.)*"|'[^'\n]*')/g;
+const INTERPRETER_PROGRAM_RE = /(?:\b(?:python[\d.]*|pypy3?)(?:\s+-[A-Zabd-z]\w*)*\s+-c|\b(?:node|nodejs|bun|ruby|perl)(?:\s+-[A-Za-z][\w:=,]*)*?\s+-[eEp]|\bphp(?:\s+-\w+)*?\s+-r)\s+("(?:[^"\\\n]|\\.)*"|'[^'\n]*')/g;
 const PROGRAM_PROCESS_SINK_RE = /\b(?:system|popen\w*|Popen|spawn\w*|exec\w*|eval|compile|getoutput|getstatusoutput|check_output|check_call|call|run|passthru|shell_exec|proc_open|open|require|import|getattr|setattr|__import__|Function|send|public_send|instance_eval|class_eval|binding)\s*\(|\b(?:os|nt|posix|commands|subprocess|pty|pexpect|child_process|shelljs|Open3|IO|Kernel|importlib|__builtins__|builtins|globals|ctypes|process)\b|`|%x|\bqx\b/;
 const PROGRAM_OUTPUT_RUN_RE = /\|\s*(?:sudo\s+)?(?:ba|z|k|da)?sh\b|\beval\b|\b(?:ba|z|k|da)?sh\s+-\w*c\b|<\(|\bsource\b|`|\$\(|\bxargs\b|\bexec\b/;
 const PIPE_TO_SHELL_RE = new RegExp(String.raw`\b(curl|wget)\b[^\n|]{0,200}${PIPE_SHELL_SINK}`, 'i');

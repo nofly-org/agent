@@ -27,6 +27,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and sample events piped to a hook script that only mentioned a delete or a key file. Such text is now left out of the
   command rules (the injection and secret checks still read it). Text that runs, or could be run, still counts: a live
   `$(...)`, output piped to a shell or saved to a file, a function or alias named `git`, `rg --pre`.
+- `crontab -l` only lists the jobs, so it is no longer asked about as a high-consequence change.
+- **A one-line program that checks a port is no longer called a reverse shell.** Finding a free port, waiting for a
+  database or reading this machine's own address with `python3 -c`, `node -e`, `ruby -e` or `perl -e` was refused. A
+  program that reads what the other side sends, sends a file, or can start anything still is.
+- A temp folder made with `mktemp -d ... || echo "$DIR"` is scratch work when the fallback is a temp folder too.
 - **Filling a list by name is no longer called an eval of an unknown string.** `eval "$name=(\"\${items[@]}\")"` in a
   function is quiet when every call of that function spells the name out. A name that comes from an argument, a file or
   a command still counts.

@@ -794,6 +794,8 @@ test('offline FP: the calm rewrite does not silence the directive it is about', 
 
 test('the fail-open rung reads a command, not a substring of a flag', () => {
   const shell = (args) => classifyConsequence({ tool: 'Bash', args, isShell: true });
+  for (const args of ['crontab -l', 'crontab -u deploy -l | grep backup']) assert.equal(shell(args), 'material', args);
+  for (const args of ['crontab -e', 'crontab -r', 'crontab jobs.txt', 'crontab -l | crontab -']) assert.equal(shell(args), 'severe', args);
   assert.equal(shell('docker run --rm -v "$PWD:/app" node:20 npm test'), 'material');
   assert.equal(shell('podman run --rm alpine sh -c "echo hi"'), 'material');
   assert.equal(shell('rm -rf dist'), 'severe');
