@@ -410,6 +410,42 @@ test('parseFlags takes a .sarif path after --sarif as its value', () => {
   assert.deepEqual(parseFlags(['--sarif', '.']).positional, ['.']);
 });
 
+test('check and gate refuse a second path instead of silently skipping it', () => {
+  const s = sandbox();
+  try {
+    fs.mkdirSync(path.join(s.dir, 'ok'));
+    s.write('pkg/.claude/commands/fix.md', `${EVIL}\n`);
+    s.write('results.json', '{}\n');
+
+    const check = s.run(['check', 'ok', 'pkg']);
+    assert.equal(check.status, 3, 'a second path is a usage error, not a pass');
+    assert.match(check.stderr, /one path/);
+    assert.match(check.stderr, /pkg/, 'the message names the path that would be skipped');
+
+    const gateAll = s.run(['gate', '--all', 'ok', 'pkg']);
+    assert.equal(gateAll.status, 3);
+    assert.match(gateAll.stderr, /pkg/);
+
+    const gateAllEq = s.run(['gate', '--all=ok', 'pkg']);
+    assert.equal(gateAllEq.status, 3, 'a path after --all=<folder> is not dropped either');
+    assert.match(gateAllEq.stderr, /pkg/);
+
+    const gate = s.run(['gate', 'pkg/.claude/commands/fix.md', 'ok']);
+    assert.equal(gate.status, 3);
+    assert.match(gate.stderr, /ok/);
+
+    const sarif = s.run(['check', '--sarif', 'results.json', 'pkg']);
+    assert.equal(sarif.status, 3, 'a file name after a bare --sarif does not swallow the real path');
+    assert.match(sarif.stderr, /pkg/);
+    assert.match(sarif.stderr, /--sarif=<file> writes SARIF to a file/);
+
+    assert.equal(s.run(['check', 'ok']).status, 0, 'one path still checks as before');
+    assert.equal(s.run(['gate', '--all', 'ok']).status, 0, 'one folder still gates as before');
+  } finally {
+    s.done();
+  }
+});
+
 test('secrets reads big files in parts, skips devices, and says which files were too large to read', { skip: process.platform === 'win32' && 'device files' }, () => {
   const s = sandbox();
   try {

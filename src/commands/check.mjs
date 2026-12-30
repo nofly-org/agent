@@ -19,6 +19,7 @@ import { toSarif, writeSarifFile } from '../gate/sarif.mjs';
 import { findingFingerprint } from '../gate/suppressions.mjs';
 import { fixOneFile } from './fix.mjs';
 import { writeFileAtomic } from '../core/json-file.mjs';
+import { extraPathMessage } from '../cli/flags.mjs';
 
 const sinceHead = (root) => beforeAt(root, resolveRev(root, 'HEAD'));
 
@@ -129,7 +130,9 @@ function printSummary({ results, blocked, flagged, suppressed, backendDown, reje
   console.log('');
 }
 
-function scanTargetOrExit(flags, positional) {
+function scanTargetOrExit(flags, positional, command = 'check') {
+  const extra = extraPathMessage(command, positional.slice(1), { sarif: flags.sarif === true });
+  if (extra) usageExit(extra);
   const target = resolveScanTarget(positional[0] ?? flags.path);
   if (target.error) {
     console.error(`${red('✗')} ${target.error}`);
@@ -144,6 +147,8 @@ function usageExit(message) {
 }
 
 async function revisionScope(flags, positional) {
+  const extra = extraPathMessage('check', positional.slice(1), { sarif: flags.sarif === true });
+  if (extra) usageExit(extra);
   if (flags.staged || flags.changed || flags.fix) usageExit('--rev checks a commit, so it cannot be combined with --staged, --changed or --fix.');
   const dir = path.resolve(typeof positional[0] === 'string' ? positional[0] : typeof flags.path === 'string' ? flags.path : '.');
   const top = git(['rev-parse', '--show-toplevel'], { cwd: dir, timeout: 5000 })?.trim();
@@ -217,7 +222,7 @@ export async function cmdCheck(flags, positional) {
 
 export async function cmdBaseline(flags, positional) {
   const { apiKey, url } = resolveSettings(loadConfig());
-  const { root, single } = scanTargetOrExit(flags, positional);
+  const { root, single } = scanTargetOrExit(flags, positional, 'baseline');
   if (single) {
     console.error(`${red('✗')} baseline takes a folder, not a file.`);
     process.exit(EXIT_USAGE);
