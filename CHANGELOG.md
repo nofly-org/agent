@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly check` and `nofly gate` refuse a second path instead of silently skipping it.** Both commands
+  take one path; a command line with a stray extra path, such as `nofly check ok pkg`, used to check only
+  the first folder and pass without looking at the second. It now fails with exit code 3 and names the
+  paths that would not be checked, so run the command once per path. A file name after a bare `--sarif`
+  is read as the path to check, so `nofly check --sarif results.json pkg` is refused the same way, with a
+  note that `--sarif=<file>` writes SARIF to a file.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed

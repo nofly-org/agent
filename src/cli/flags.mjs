@@ -38,6 +38,16 @@ function setFlag(flags, name, value) {
   flags[name] = prev === undefined ? value : [].concat(prev, value);
 }
 
+// check and gate take one path. A second path used to be dropped without a word, so a run could
+// pass without looking at a folder the user named. Name the paths that would be skipped, and when
+// --sarif was given without a value, say how to write SARIF to a file: a file name after a bare
+// --sarif is read as the path to check, which is how the extra path usually got there.
+export function extraPathMessage(command, extra, { sarif = false } = {}) {
+  if (!extra.length) return null;
+  const hint = sarif ? ' --sarif=<file> writes SARIF to a file.' : '';
+  return `${command} takes one path - these would not be checked: ${extra.join(', ')}. Run it once per path.${hint}`;
+}
+
 export function parseFlags(argv, { switches = [] } = {}) {
   const asSwitch = new Set(switches);
   const flags = {};

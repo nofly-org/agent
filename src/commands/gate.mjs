@@ -19,6 +19,7 @@ import { maskSecrets } from '../detect/secret-mask.mjs';
 import { listZipEntries, normalizeZipName, readZipText } from '../core/zip-lite.mjs';
 import { readFailure, readRegularBuffer } from '../core/safe-read.mjs';
 import { readStdin } from '../cli/read-input.mjs';
+import { extraPathMessage } from '../cli/flags.mjs';
 
 const GATE_USAGE = 'nofly gate <file> [--kind mcp|skill|command|subagent|hook|rules|agent-card|memory|plugin|tool-manifest|extension|workflow|guardrail|framework] [--name x] [--strict] [--json]';
 
@@ -92,6 +93,11 @@ function readBundle(buf, bundleRel) {
 }
 
 function readGateTarget(flags, positional) {
+  const extra = extraPathMessage('gate', flags.stdin ? positional : positional.slice(1), { sarif: flags.sarif === true });
+  if (extra) {
+    console.error(`${red('✗')} ${extra}`);
+    process.exit(EXIT_USAGE);
+  }
   if (flags.stdin) {
     return { content: readStdin(), relPath: flags.path || null, fullTarget: null };
   }
@@ -249,6 +255,11 @@ export async function cmdGate(rawFlags, positional) {
 }
 
 async function cmdGateAll(flags, positional, { apiKey, url }) {
+  const extra = extraPathMessage('gate --all', positional.slice(typeof flags.all === 'string' ? 0 : 1), { sarif: flags.sarif === true });
+  if (extra) {
+    console.error(`${red('✗')} ${extra}`);
+    process.exit(EXIT_USAGE);
+  }
   if (hashOnly(flags) && (flags.strict || flags['require-org'])) {
     console.error(`${red('✗')} ${flags.strict ? '--strict' : '--require-org'} needs the server to apply org policy, and that needs the files - drop --hash-only (or NOFLY_UPLOAD_CONTENT=0) to use it.`);
     process.exit(EXIT_USAGE);
