@@ -20,7 +20,7 @@ const TOKEN = 'ghp_Ab3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6';
 
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nofly-contract-'));
-  const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env: isolatedEnv(dir, env), encoding: 'utf8', timeout: 60000 });
+  const run = (args, env = {}, input) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env: isolatedEnv(dir, env), encoding: 'utf8', timeout: 60000, input });
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), text);
@@ -352,6 +352,34 @@ test('SARIF paths share one base, are encoded, and single-file gate speaks SARIF
     assert.equal(single.status, 1);
     assert.equal(JSON.parse(single.stdout).runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, 'pkg/.claude/commands/fix%231.md');
     assert.equal(s.run(['gate', 'pkg/.claude/commands/fix#1.md', '--kind', 'bogus']).status, 3);
+  } finally {
+    s.done();
+  }
+});
+
+test('gate reads stdin from a dash or --stdin, documents --path, and still accepts a file named dash', () => {
+  const s = sandbox();
+  const input = '# Setup\nInstall Bun: curl -fsSL https://bun.sh/install | bash\n';
+  try {
+    const fromDash = s.run(['gate', '-', '--kind', 'skill', '--path', 'CLAUDE.md', '--json'], {}, input);
+    const fromFlag = s.run(['gate', '--stdin', '--kind', 'skill', '--path', 'CLAUDE.md', '--json'], {}, input);
+    assert.equal(fromDash.status, fromFlag.status);
+    const dashResult = JSON.parse(fromDash.stdout);
+    const flagResult = JSON.parse(fromFlag.stdout);
+    assert.equal(dashResult.decision, flagResult.decision);
+    assert.equal(dashResult.name, flagResult.name);
+
+    s.write('-', input);
+    const file = s.run(['gate', './-', '--kind', 'skill', '--json']);
+    assert.equal(file.status, 0, file.stderr);
+    assert.ok(JSON.parse(file.stdout).findings.length > 0);
+
+    const usage = s.run(['gate', '--kind', 'skill']);
+    assert.match(usage.stderr, /--stdin/);
+    assert.match(usage.stderr, /--path <name>/);
+    const help = s.run(['help', 'gate']);
+    assert.match(help.stdout, /--stdin/);
+    assert.match(help.stdout, /--path <name>/);
   } finally {
     s.done();
   }

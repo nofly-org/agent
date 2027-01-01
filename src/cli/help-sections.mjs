@@ -25,7 +25,7 @@ const COMMANDS = () => `${bold('COMMANDS')}
   ${cyan('check')}         ${bold('Is my repo safe?')} Gate every AI artifact  ${dim('[dir] [--staged|--changed|--rev <sha>] [--fix] [--strict] [--json]')}
   ${cyan('fix')}           Remediate an artifact in place (AI)    ${dim('<file> [--apply] [--kind …] [--json]')}
   ${cyan('why')}           Explain a finding + false-positive read ${dim('<file> [--kind …] [--json]')}
-  ${cyan('gate')}          Vet ONE AI artifact before install     ${dim('<file> [--kind …] [--strict] [--hash-only] [--json]  ·  --all for a whole repo (CI)')}
+  ${cyan('gate')}          Vet ONE AI artifact before install     ${dim('<file|-> [--stdin] [--path <name>] [--kind …] [--strict] [--json]')}
   ${cyan('scan')}          Discover AI tooling on this machine    ${dim('[--report] [--json] [--path <dir>] [--all-users]')}
   ${cyan('report')}        Discover + send inventory to your NoFly org ${dim('(alias: scan --report) [--json] [--all-users]')}
                 ${dim('--all-users (as root/SYSTEM, e.g. from an MDM) walks every OS account home into ONE report.')}
@@ -104,6 +104,7 @@ const GATE = () => `${bold('GATE')}
   Checks an MCP config / Skill / slash command / hook / rules file BEFORE it
   lands on the machine. Exit 0 = allowed, 1 = blocked (2 = flagged with --strict)
   - wire it into pre-commit or CI. Nothing is executed; analysis is static.
+  Pipe content with ${bold('nofly gate -')} or ${bold('--stdin')}; use ${bold('--path <name>')} to set the reported name.
   ${bold('--fail-on high')} exits 1 on a FLAG too, not only on a BLOCK; ${bold('--fail-on critical')}
   (the default) fails on a BLOCK only. It works on the verdict, so those are its only values.
 
