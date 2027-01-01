@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`mcp list --config` no longer prints configured environment values or URL credentials.** Server names, launch commands and hosts remain visible in text and JSON output.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed
