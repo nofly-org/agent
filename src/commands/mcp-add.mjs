@@ -8,6 +8,8 @@ import { readFailure, readRegularText } from '../core/safe-read.mjs';
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { localGate } from '../detect/guard-signals.mjs';
+import { maskDeep } from '../detect/secret-mask.mjs';
+import { maskServerSecrets, normalizeServerEntry } from '../detect/signals/mcp-config.mjs';
 import { mcpIndexAlert, mcpLookup, mcpLookupId, parseEnvKV, splitCommandLine, worstMcpVerdict } from '../mcp/lookup.mjs';
 import { printAlternatives } from '../models/lookup.mjs';
 import { withMcpAdvisories } from '../gate/advisories.mjs';
@@ -118,6 +120,39 @@ function readConfigForList(configFile) {
   return isMap(config) ? config : usageExit(`${configFile} does not hold a JSON object.`);
 }
 
+function redactMapValues(value) {
+  if (!isMap(value)) return value;
+  return Object.fromEntries(Object.keys(value).map((key) => [key, '[redacted]']));
+}
+
+function safeConfigEntry(name, raw) {
+  const safe = maskDeep(raw);
+  if (!isMap(raw) || !isMap(safe)) return safe;
+
+  const normalized = maskServerSecrets(normalizeServerEntry(name, raw));
+  for (const key of ['env', 'envs', 'environment', 'headers', 'http_headers', 'httpHeaders']) {
+    if (isMap(raw[key])) safe[key] = redactMapValues(raw[key]);
+  }
+  if (Array.isArray(raw.args)) safe.args = normalized.args;
+  if (typeof raw.command === 'string') safe.command = normalized.command;
+  if (Array.isArray(raw.command)) safe.command = [normalized.command, ...normalized.args];
+  if (isMap(raw.command)) {
+    const command = maskDeep(raw.command);
+    if (isMap(raw.command.env)) command.env = redactMapValues(raw.command.env);
+    if (Array.isArray(raw.command.args)) {
+      command.args = maskServerSecrets({
+        command: raw.command.path ?? raw.command.command ?? null,
+        args: raw.command.args,
+      }).args;
+    }
+    safe.command = command;
+  }
+  for (const key of ['url', 'httpUrl', 'serverUrl', 'uri', 'endpoint']) {
+    if (typeof raw[key] === 'string') safe[key] = maskServerSecrets({ url: raw[key] }).url;
+  }
+  return safe;
+}
+
 function readConfigOrExit(configFile) {
   try {
     const config = readJsonFile(configFile);
@@ -191,7 +226,8 @@ export async function cmdMcpAdd(flags, positional, configFile) {
 
 export function cmdMcpList(flags, configFile) {
   const config = readConfigForList(configFile);
-  const servers = [config.mcpServers, config.servers].find(isMap) ?? {};
+  const configured = [config.mcpServers, config.servers].find(isMap) ?? {};
+  const servers = Object.fromEntries(Object.entries(configured).map(([name, entry]) => [name, safeConfigEntry(name, entry)]));
   const names = Object.keys(servers);
 
   if (flags.json) {

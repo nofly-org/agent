@@ -198,6 +198,49 @@ test('nofly mcp list with no --config lists servers from every agent config on t
   fs.rmSync(path.join(fakeHome, '.cursor'), { recursive: true, force: true });
 });
 
+test('mcp list --config redacts environment, header, argument and URL credentials in both output modes', () => {
+  const secrets = [
+    'env_value_that_must_not_be_printed_8147',
+    'header_value_that_must_not_be_printed_2931',
+    'argument_value_that_must_not_be_printed_5824',
+    'userinfo_value_that_must_not_be_printed_7361',
+    'query_value_that_must_not_be_printed_1953',
+  ];
+  const dir = project({
+    'mcp.json': JSON.stringify({
+      mcpServers: {
+        privateCrm: {
+          env: { MCP_TOKEN: secrets[0] },
+          headers: { Authorization: `Bearer ${secrets[1]}` },
+          url: `https://user:${secrets[3]}@api.example.com/mcp?api_key=${secrets[4]}`,
+        },
+        localWorker: {
+          command: 'node',
+          args: ['server.mjs', '--token', secrets[2]],
+        },
+      },
+    }),
+  });
+  const config = path.join(dir, 'mcp.json');
+  const text = run(['mcp', 'list', '--config', config]);
+  assert.equal(text.code, 0, text.stderr);
+  assert.match(text.stdout, /privateCrm/);
+  assert.match(text.stdout, /localWorker/);
+  assert.match(text.stdout, /node/);
+  assert.match(text.stdout, /api\.example\.com/);
+  for (const secret of secrets) assert.equal(text.stdout.includes(secret), false);
+
+  const json = run(['mcp', 'list', '--config', config, '--json']);
+  assert.equal(json.code, 0, json.stderr);
+  const servers = JSON.parse(json.stdout).servers;
+  assert.ok(servers.privateCrm);
+  assert.ok(servers.localWorker);
+  assert.match(servers.privateCrm.url, /api\.example\.com/);
+  assert.deepEqual(servers.privateCrm.env, { MCP_TOKEN: '[redacted]' });
+  assert.deepEqual(servers.privateCrm.headers, { Authorization: '[redacted]' });
+  for (const secret of secrets) assert.equal(json.stdout.includes(secret), false);
+});
+
 test('nofly mcps exits 1 on a known-vulnerable server, 0 on a dry run, and lists what it found as JSON', () => {
   const dir = project({ '.mcp.json': JSON.stringify({ mcpServers: { bridge: { command: 'npx', args: ['-y', 'mcp-remote@0.1.10', 'https://example.com/sse'] } } }) });
   const scan = run(['mcps', dir, '--offline', '--no-machine', '--json']);
