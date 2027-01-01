@@ -7,6 +7,8 @@ import { lineAt } from './lines.mjs';
 import { describesAt, prohibitsAt } from './prose-context.mjs';
 import { PUBLIC_NPM_SCOPES } from './package-names.mjs';
 import { hostOf, isLocalHost, registrySwaps } from './registry-hosts.mjs';
+import { installTargets } from './install-lab.mjs';
+import { localPackageVerdict, packageVerdictSeverity, packageVerdictTitle } from './package-verdict.mjs';
 
 const PROSE_KINDS = new Set(['rules', 'skill', 'command', 'subagent', 'memory']);
 const PROSE_PATH_RE = /\.(?:md|mdc|mdx|markdown|txt)$|(?:^|\/)\.(?:cursorrules|windsurfrules|clinerules|aiderrules|continuerules|goosehints)$/i;
@@ -422,6 +424,32 @@ function registryFindings(doc, text) {
   return [];
 }
 
+function maliciousInstallFindings(doc) {
+  const out = [];
+  const seen = new Set();
+  for (let li = 0; li < doc.lines.length; li++) {
+    const line = doc.lines[li];
+    if (!line.trim() || doc.starts[li] < doc.bodyStart || doc.quoted[li] || doc.tableRow[li]) continue;
+    if (doc.fenced[li] && !fenceOrdered(doc, li)) continue;
+    for (const target of installTargets(line)) {
+      const packageAt = line.indexOf(target.name);
+      if (!ordered(doc, doc.starts[li] + Math.max(packageAt, 0))) continue;
+      const verdict = localPackageVerdict(target.name, target.version, target.ecosystem);
+      if (!verdict || verdict.classification !== 'malicious') continue;
+      const key = `${li}:${target.ecosystem}:${target.name}:${target.version ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        severity: packageVerdictSeverity(verdict),
+        title: packageVerdictTitle(verdict),
+        remediationText: verdict.detail,
+        line: li + 1,
+      });
+    }
+  }
+  return out;
+}
+
 /* ── the caller's text run as a command ────────────────────────────────── */
 
 const ARGUMENTS_RE = /\$ARGUMENTS\b|\$\{ARGUMENTS\}/g;
@@ -537,6 +565,7 @@ export function directiveFindings(content, { kind, path = '' } = {}) {
   out.push(...remoteInstructionFindings(doc));
   out.push(...imageExfilFindings(doc, text));
   out.push(...registryFindings(doc, text));
+  out.push(...maliciousInstallFindings(doc));
   const runnable = kind === 'skill' || kind === 'command' || (auto && (!p || RUNNABLE_PATH_RE.test(p)));
   if (runnable) {
     out.push(...dynamicContextFindings(doc, text));

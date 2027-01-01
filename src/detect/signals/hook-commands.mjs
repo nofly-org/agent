@@ -4,6 +4,8 @@
 import { parseJsonc } from '../../core/jsonc.mjs';
 import { lineOf } from './lines.mjs';
 import { hostOf, isLocalHost } from './registry-hosts.mjs';
+import { installTargets } from './install-lab.mjs';
+import { localPackageVerdict, packageVerdictSeverity, packageVerdictTitle } from './package-verdict.mjs';
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const MAX_HOOKS = 500;
@@ -147,6 +149,19 @@ export function hookCommandFindings(content) {
       if (!f || seen.has(f.title)) continue;
       seen.add(f.title);
       out.push(f);
+    }
+    for (const target of installTargets(hook.command)) {
+      const verdict = localPackageVerdict(target.name, target.version, target.ecosystem);
+      if (!verdict || verdict.classification !== 'malicious') continue;
+      const title = packageVerdictTitle(verdict);
+      if (seen.has(title)) continue;
+      seen.add(title);
+      out.push({
+        severity: packageVerdictSeverity(verdict),
+        title,
+        remediationText: verdict.detail,
+        line: lineOf(text, hook.command.slice(0, 60)),
+      });
     }
   }
   return out;

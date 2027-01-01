@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **GHSA-hg4p-r6fw-84h8 is checked offline.** Affected `chain-wallet-mcp` releases are blocked in MCP
+  configurations, runnable skills, hooks and package-install calls. Unpinned installs stay blocked while
+  the advisory has no fix; unlisted pinned versions are not treated as confirmed vulnerable or confirmed safe.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed

@@ -450,6 +450,15 @@ export const KNOWN_VULNERABLE_MCP = [
   { ecosystem: 'python', pkg: 'serena-agent', ranges: [{ fixed: '1.5.2' }], cve: 'CVE-2026-49471', severity: 'HIGH' },
   { ecosystem: 'npm', pkg: 'functype-mcp-server', ranges: [{ fixed: '1.4.4' }], cve: 'CVE-2026-59176', severity: 'HIGH' },
   { ecosystem: 'npm', pkg: 'auth-fetch-mcp', ranges: [{ fixed: '3.0.2' }], cve: 'CVE-2026-49857', severity: 'HIGH' },
+  {
+    ecosystem: 'python',
+    pkg: 'chain-wallet-mcp',
+    versions: ['0.1.0', '0.2.0', '0.3.0', '0.4.0'],
+    unfixed: true,
+    cve: 'GHSA-hg4p-r6fw-84h8',
+    severity: 'CRITICAL',
+    remediation: 'Remove this package; the advisory lists no patched release. Reinstall only after the advisory publishes one.',
+  },
 ];
 const vparts = (v) => v.replace(/^[v=~^]+/, '').split(/[.+-]/).map((p) => (/^\d+$/.test(p) ? Number(p) : NaN)).filter((n) => !Number.isNaN(n));
 function versionLt(a, b) {
@@ -458,10 +467,16 @@ function versionLt(a, b) {
   return false;
 }
 export function knownVulnerable(ecosystem, pkg, version) {
-  if (!ecosystem || !pkg || !version || !/^[v=]?\d/.test(version)) return null;
+  if (!ecosystem || !pkg) return null;
   const name = ecosystem === 'python' ? pkg.toLowerCase().replace(/[-_.]+/g, '-') : pkg.toLowerCase();
-  return KNOWN_VULNERABLE_MCP.find((k) => k.ecosystem === ecosystem && k.pkg === name &&
-    k.ranges.some((r) => (!r.from || !versionLt(version, r.from)) && versionLt(version, r.fixed))) ?? null;
+  const concreteVersion = typeof version === 'string' && /^[v=]?\d/.test(version.trim());
+  const normalizedVersion = concreteVersion ? version.trim().replace(/^[v=]+/, '') : null;
+  return KNOWN_VULNERABLE_MCP.find((k) => {
+    if (k.ecosystem !== ecosystem || k.pkg !== name) return false;
+    if (!concreteVersion) return k.unfixed === true;
+    return k.versions?.includes(normalizedVersion) ||
+      k.ranges?.some((r) => (!r.from || !versionLt(normalizedVersion, r.from)) && versionLt(normalizedVersion, r.fixed));
+  }) ?? null;
 }
 
 /* ─── the rules (launch-surface.ts) ──────────────────────────────────────── */
@@ -900,7 +915,13 @@ export function gradeServer(s) {
   const mounted = new Set();
   if (pkg) {
     const vuln = knownVulnerable(launch.ecosystem, pkg, launch.version);
-    if (vuln) push(vuln.severity, `MCP server "${s.name}" is pinned to a vulnerable release of ${pkg} (${vuln.cve})`, `Upgrade "${pkg}" to ${vuln.ranges[vuln.ranges.length - 1].fixed} or later and pin that release.`, launch.spec);
+    if (vuln) {
+      const remediation = vuln.remediation ?? `Upgrade "${pkg}" to ${vuln.ranges[vuln.ranges.length - 1].fixed} or later and pin that release.`;
+      const title = launch.version && /^[v=]?\d/.test(launch.version.trim())
+        ? `MCP server "${s.name}" is pinned to a vulnerable release of ${pkg} (${vuln.cve})`
+        : `MCP server "${s.name}" uses ${pkg} with no known fixed release (${vuln.cve})`;
+      push(vuln.severity, title, remediation, launch.spec);
+    }
     const r = launch.registry;
     const rClass = r ? registryHostClass(hostOf(r.url)) : null;
     if (r?.plaintext) push('HIGH', `MCP server "${s.name}" installs from a registry over plaintext HTTP`, 'Use an https:// registry.', r.url);
