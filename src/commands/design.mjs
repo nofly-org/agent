@@ -6,7 +6,7 @@ import { loadConfig, resolveSettings } from '../core/config.mjs';
 import { EXIT_USAGE, exitNotConfigured } from '../core/exit-codes.mjs';
 import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
 import { CAP_LABEL, analyzeDesign, designChecklist } from '../detect/design.mjs';
-import { readInputFile, readStdin } from '../cli/read-input.mjs';
+import { exitMissingPath, readInputFile, readStdin } from '../cli/read-input.mjs';
 import { readRegularText } from '../core/safe-read.mjs';
 
 export async function cmdDesign(flags, positional) {
@@ -22,10 +22,7 @@ export async function cmdDesign(flags, positional) {
     docs.push({ name: flags.name ? String(flags.name) : 'stdin', text: readStdin() });
   } else {
     const abs = path.resolve(String(target));
-    if (!fs.existsSync(abs)) {
-      console.error(red('✗') + ` Not found: ${target}`);
-      process.exit(EXIT_USAGE);
-    }
+    if (!fs.existsSync(abs)) exitMissingPath(target);
     if (fs.statSync(abs).isDirectory()) {
       for (const f of walkDesignDocs(abs)) {
         try { docs.push({ name: f.rel, text: readRegularText(f.full, MAX_ARTIFACT_BYTES) }); } catch { }

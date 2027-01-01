@@ -6,6 +6,7 @@ import { clampInt } from '../core/numbers.mjs';
 import { SEV_COLOR, bold, cyan, dim, gray, green, red, yellow } from '../core/terminal.mjs';
 import { printAlternatives } from '../models/lookup.mjs';
 import { assessModel, collectModelReferences, lookupModels, resolveScanScope } from '../models/references.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 import { walkFiles } from './secrets.mjs';
 
 const DEFAULT_CONCURRENCY = 6;
@@ -129,8 +130,7 @@ export async function cmdModels(flags, positional) {
   const target = path.resolve(positional[0] || flags.path || '.');
 
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} Not found: ${positional[0] || flags.path}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(positional[0] || flags.path);
   }
   const { root, entries } = resolveScanScope(target, walkFiles);
   const references = collectModelReferences(root, entries);

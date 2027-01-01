@@ -3,6 +3,11 @@ import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { readFailure, readRegularText } from '../core/safe-read.mjs';
 import { red } from '../core/terminal.mjs';
 
+export function exitMissingPath(path) {
+  console.error(`${red('✗')} No such file or directory: ${path}`);
+  process.exit(EXIT_USAGE);
+}
+
 export function readStdin() {
   const text = fs.readFileSync(0, 'utf8');
   if (!text.trim()) {

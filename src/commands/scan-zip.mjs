@@ -7,6 +7,7 @@ import { SEV_COLOR, VERDICT_COLOR, bold, dim, gray, green, red, yellow } from '.
 import { describeFetchError, keyedFetch } from '../core/keyed-fetch.mjs';
 import { currentUsername, errorText, okBody } from '../core/api-client.mjs';
 import { clampInt } from '../core/numbers.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 
 const MAX_POLICY_HITS_SHOWN = 3;
 
@@ -18,8 +19,7 @@ function resolveArchive(positional) {
   }
   const target = path.resolve(String(file));
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
-    console.error(`${red('✗')} File not found: ${file}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(file);
   }
   if (!/\.zip$/i.test(target)) {
     console.error(`${red('✗')} ${file} is not a .zip archive.`);

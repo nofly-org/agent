@@ -10,6 +10,7 @@ import { assessMcpInventory, collectMcpInventory, displayPath } from '../mcp/inv
 import { printAlternatives } from '../models/lookup.mjs';
 import { resolveScanScope } from '../models/references.mjs';
 import { walkFiles } from './secrets.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 
 const DEFAULT_CONCURRENCY = 6;
 const MIN_CONCURRENCY = 1;
@@ -199,8 +200,7 @@ export async function cmdMcps(flags, positional) {
   const { url } = resolveSettings(loadConfig());
   const target = path.resolve(positional[0] || flags.path || '.');
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} Not found: ${positional[0] || flags.path}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(positional[0] || flags.path);
   }
   const machine = !flags['no-machine'];
   const isFile = fs.statSync(target).isFile();

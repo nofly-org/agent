@@ -14,6 +14,7 @@ import { outOfBandChange, recordLedger, sha256 } from '../guard/memory-write.mjs
 import { keyedFetch } from '../core/keyed-fetch.mjs';
 import { vscodeUserRoots } from '../inventory/discovery/platform.mjs';
 import { readFailure, readRegularText } from '../core/safe-read.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 
 export function memoryLocation(p) {
   return classifyMemoryPath(String(p || '').split(path.sep).join('/'));
@@ -148,8 +149,7 @@ function resolveMemoryTargets(positional, flags) {
   }
   const target = path.resolve(String(argument));
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} Not found: ${argument}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(argument);
   }
   return fs.statSync(target).isDirectory()
     ? { target, files: walkMemoryFiles(target) }
