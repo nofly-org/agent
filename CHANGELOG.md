@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **`nofly gate -` now reads standard input.** Gate usage and help document `--stdin` and `--path <name>`.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed
