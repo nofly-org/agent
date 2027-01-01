@@ -17,6 +17,18 @@ const PACK_MALICIOUS = new Set        ();
 
 const COMPROMISED_RELEASES = new Map                                                 ();
 
+// GHSA-hg4p-r6fw-84h8 lists no patched release. Keep affected versions exact, while marking
+// unpinned installs as unsafe until https://github.com/advisories/GHSA-hg4p-r6fw-84h8 publishes a fix.
+const LOCAL_MALICIOUS_RELEASES = [{
+  ecosystem: 'pypi',
+  name: 'chain-wallet-mcp',
+  versions: ['0.1.0', '0.2.0', '0.3.0', '0.4.0'],
+  id: 'GHSA-hg4p-r6fw-84h8',
+  modified: '2026-12-31T06:30:29Z',
+  summary: 'No patched release is listed',
+  unfixed: true,
+}];
+
 const releaseKey = (ecosystem        , name        ) => {
   const eco = String(ecosystem ?? '').toLowerCase();
   return `${eco}:${normalizePackageName(eco, name)}`;
@@ -39,7 +51,7 @@ export function loadPackageIntel(intel              , source        )       {
   MALICIOUS_NAMES.clear();
   PACK_MALICIOUS.clear();
   COMPROMISED_RELEASES.clear();
-  for (const m of intel.malicious) {
+  for (const m of [...intel.malicious, ...LOCAL_MALICIOUS_RELEASES]) {
     const k = releaseKey(m.ecosystem, m.name);
     if (!m.versions) {
       MALICIOUS_NAMES.add(k);
@@ -47,7 +59,11 @@ export function loadPackageIntel(intel              , source        )       {
       continue;
     }
     const prev = COMPROMISED_RELEASES.get(k);
-    COMPROMISED_RELEASES.set(k, { versions: new Set([...(prev?.versions ?? []), ...m.versions]), what: prev?.what ?? `${m.summary} (${m.id})` });
+    COMPROMISED_RELEASES.set(k, {
+      versions: new Set([...(prev?.versions ?? []), ...m.versions]),
+      what: prev?.what ?? `${m.summary} (${m.id})`,
+      unfixed: prev?.unfixed === true || m.unfixed === true,
+    });
   }
 
   PACKAGE_INTEL_STATE.source = source;
@@ -87,6 +103,10 @@ export function compromisedRelease(ecosystem        , name        , version     
   const hit = COMPROMISED_RELEASES.get(releaseKey(ecosystem, name));
   const v = version.trim().replace(/^[=v]+/, '');
   return hit && hit.versions.has(v) ? hit.what : null;
+}
+
+export function unfixedMaliciousPackage(ecosystem        , name        )          {
+  return COMPROMISED_RELEASES.get(releaseKey(ecosystem, name))?.unfixed === true;
 }
 
 export function editDistance(a        , b        )         {

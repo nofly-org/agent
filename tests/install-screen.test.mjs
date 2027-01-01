@@ -63,6 +63,12 @@ test('a malicious package and a compromised release from the feed are critical, 
   assert.deepEqual(installFindings('npm i event-stream@3.3.4'), []);
   assert.equal(installFindings('pip install litellm==1.82.8')[0]?.severity, 'CRITICAL');
   assert.deepEqual(installFindings('pip install litellm==1.82.6'), []);
+  for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+    assert.equal(installFindings(`pip install chain-wallet-mcp==${version}`)[0]?.severity, 'CRITICAL');
+  }
+  assert.equal(installFindings('pip install chain-wallet-mcp')[0]?.severity, 'CRITICAL');
+  assert.deepEqual(installFindings('pip install chain-wallet-mcp==0.5.0'), []);
+  assert.deepEqual(installFindings('pip install requests'), []);
   loadPackageIntel(SNAPSHOT_INTEL, 'snapshot');
 });
 

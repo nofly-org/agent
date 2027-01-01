@@ -1,4 +1,4 @@
-import { PUBLIC_NPM_SCOPES, compromisedRelease, editDistance, isKnownPackage, maliciousByName, typosquatTarget } from './package-names.mjs';
+import { PUBLIC_NPM_SCOPES, compromisedRelease, editDistance, isKnownPackage, maliciousByName, typosquatTarget, unfixedMaliciousPackage } from './package-names.mjs';
 
 function lookalikeOf(name        )                                             {
   if (isKnownPackage(name)) return null;
@@ -22,6 +22,14 @@ export function localPackageVerdict(name        , version                    , e
   const compromised = compromisedRelease(eco, name, version);
   if (compromised) {
     return { package: name, version, classification: 'malicious', detail: `${name} ${version} is a known-compromised release: ${compromised}.` };
+  }
+  if ((!version || !/^[v=]?\d/.test(version.trim())) && unfixedMaliciousPackage(eco, name)) {
+    return {
+      package: name,
+      version,
+      classification: 'malicious',
+      detail: `"${name}" has no known fixed release; avoid unpinned installs until its advisory lists one.`,
+    };
   }
   const squat = lookalikeOf(name);
   if (!squat) return null;

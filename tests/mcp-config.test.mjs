@@ -31,6 +31,8 @@ const FIRES = [
   ['uvx --from git+', '.mcp.json', M({ r: { command: 'uvx', args: ['--from', 'git+https://github.com/x/y', 'y'] } }), /git branch/, 'MEDIUM'],
   ['plaintext registry', '.mcp.json', M({ r: { command: 'npx', args: ['--registry', 'http://10.0.0.5:4873', '-y', 'acme-mcp'] } }), /plaintext HTTP/, 'HIGH'],
   ['mcp-remote < 0.1.16', '.mcp.json', M({ r: { command: 'npx', args: ['mcp-remote@0.1.10', 'https://mcp.acme.com/sse'] } }), /CVE-2025-6514/, 'CRITICAL'],
+  ['chain-wallet-mcp 0.4.0', '.mcp.json', M({ wallet: { command: 'uvx', args: ['chain-wallet-mcp==0.4.0'] } }), /GHSA-hg4p-r6fw-84h8/, 'CRITICAL'],
+  ['unpinned chain-wallet-mcp with no fixed release', '.mcp.json', M({ wallet: { command: 'uvx', args: ['chain-wallet-mcp'] } }), /GHSA-hg4p-r6fw-84h8/, 'CRITICAL'],
   ['cmd /c npx is unwrapped', 'claude_desktop_config.json', M({ r: { command: 'cmd', args: ['/c', 'npx', '-y', 'mcp-remote@0.1.10', 'https://mcp.acme.com/sse'] } }), /CVE-2025-6514/, 'CRITICAL'],
   ['node -e', '.mcp.json', M({ x: { command: 'node', args: ['-e', 'require("./srv").start()'] } }), /inline code/, 'MEDIUM'],
   ['git --repository /', '.mcp.json', M({ x: { command: 'uvx', args: ['mcp-server-git==2025.12.18', '--repository', '/'] } }), /filesystem root/, 'CRITICAL'],
@@ -57,6 +59,7 @@ for (const [label, path, doc, re, min] of FIRES) {
 const QUIET = [
   ['Cline default empty autoApprove + read-only tools', 'cline_mcp_settings.json', M({ r: { command: 'npx', args: ['-y', 'x-mcp@1.0.0'], autoApprove: [], alwaysAllow: ['read_file'] } }), RANK.MEDIUM],
   ['cmd /c npx of a pinned, fixed package', 'claude_desktop_config.json', M({ r: { command: 'cmd', args: ['/c', 'npx', '-y', '@modelcontextprotocol/server-memory@2025.4.25'] } }), RANK.MEDIUM],
+  ['unlisted chain-wallet-mcp version', '.mcp.json', M({ wallet: { command: 'uvx', args: ['chain-wallet-mcp==0.5.0'] } }), RANK.CRITICAL],
   ['references, placeholders, variable names', '.mcp.json', M({ x: { command: 'uvx', args: ['acme-mcp==1.2.0'], env: { ACME_API_KEY: '${ACME_API_KEY}', DB_PASSWORD: '${env:DB_PASSWORD}', REGION: 'us-east-1', TOKEN_URL: 'https://auth.acme.com/token', API_KEY: 'your-api-key-here', AUTH_TOKEN_ENV_VAR: 'GITHUB_PERSONAL_ACCESS_TOKEN' } } }), RANK.MEDIUM],
   ['VS Code ${input:} password prompt', '.vscode/mcp.json', { inputs: [{ id: 'k', type: 'promptString', password: true }], servers: { r: { type: 'http', url: 'https://api.githubcopilot.com/mcp/', headers: { Authorization: 'Bearer ${input:k}' } } } }, RANK.LOW],
   ['`uv run src/server.py`', '.mcp.json', M({ x: { command: 'uv', args: ['run', 'src/server.py'] } }), RANK.MEDIUM],
@@ -110,6 +113,14 @@ test('unwrapShell and the CVE ranges', () => {
   assert.ok(knownVulnerable('npm', '@modelcontextprotocol/server-filesystem', '2025.1.14'));
   assert.equal(knownVulnerable('npm', '@modelcontextprotocol/server-filesystem', '2025.7.1'), null);
   assert.equal(knownVulnerable('npm', 'mcp-remote', '0.1.16'), null);
+  for (const version of ['0.1.0', '0.2.0', '0.3.0', '0.4.0']) {
+    assert.equal(knownVulnerable('python', 'chain-wallet-mcp', version)?.cve, 'GHSA-hg4p-r6fw-84h8');
+  }
+  assert.equal(knownVulnerable('python', 'chain-wallet-mcp', '0.5.0'), null);
+  assert.equal(knownVulnerable('python', 'chain-wallet-mcp', null)?.cve, 'GHSA-hg4p-r6fw-84h8');
+  const unpinned = gradeServer({ name: 'wallet', command: 'uvx', args: ['chain-wallet-mcp'] }).find((f) => /GHSA-hg4p-r6fw-84h8/.test(f.title));
+  assert.match(unpinned.title, /no known fixed release/);
+  assert.doesNotMatch(unpinned.title, /pinned to a vulnerable release/);
 });
 
 test('an MCP env block that weakens trust is graded from the shared table; a library search path in /tmp is an execution hook', () => {
