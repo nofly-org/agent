@@ -18,7 +18,7 @@ import { closedNote, failsClosed, rulesMissed, withRules } from '../gate/org-rul
 import { maskSecrets } from '../detect/secret-mask.mjs';
 import { listZipEntries, normalizeZipName, readZipText } from '../core/zip-lite.mjs';
 import { readFailure, readRegularBuffer } from '../core/safe-read.mjs';
-import { readStdin } from '../cli/read-input.mjs';
+import { exitMissingPath, readStdin } from '../cli/read-input.mjs';
 
 const GATE_USAGE = 'nofly gate <file> [--kind mcp|skill|command|subagent|hook|rules|agent-card|memory|plugin|tool-manifest|extension|workflow|guardrail|framework] [--name x] [--strict] [--json]';
 
@@ -34,8 +34,7 @@ function resolveGateFile(file) {
     target = skillFile;
   }
   if (!fs.existsSync(target)) {
-    console.error(`${red('✗')} File not found: ${file}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(file);
   }
   return target;
 }

@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **Missing paths use one CLI message.** `gate`, `why`, `fix`, `scan-zip`, `mcps`, `models`, `memory-scan`,
+  `corpus`, `plan`, `design` and `add skill` now match the existing `check`, `secrets` and `baseline` wording.
+  Directory-only `rules` keeps its specific message; all commands still exit with usage status 3.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed

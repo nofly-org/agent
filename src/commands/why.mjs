@@ -7,7 +7,7 @@ import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal
 import { localGate } from '../detect/guard-signals.mjs';
 import { kindFlag } from '../gate/environment.mjs';
 import { maskSecrets } from '../detect/secret-mask.mjs';
-import { readInputFile } from '../cli/read-input.mjs';
+import { exitMissingPath, readInputFile } from '../cli/read-input.mjs';
 
 export async function cmdWhy(flags, positional) {
   const file = positional[0];
@@ -25,8 +25,7 @@ export async function cmdWhy(flags, positional) {
     target = skillMd;
   }
   if (!fs.existsSync(target)) {
-    console.error(red('✗') + ` File not found: ${file}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(file);
   }
   const content = readInputFile(target, String(file));
   const rel = path.relative(process.cwd(), target).split(path.sep).join('/');

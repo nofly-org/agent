@@ -4,6 +4,7 @@ import { CORPUS_DEFAULT_CHUNK, collectCorpusFiles, screenCorpus } from '../corpu
 import { EXIT_USAGE } from '../core/exit-codes.mjs';
 import { numberFlag } from '../core/numbers.mjs';
 import { SEV_COLOR, bold, cyan, dim, green, red, yellow } from '../core/terminal.mjs';
+import { exitMissingPath } from '../cli/read-input.mjs';
 
 const MIN_CHUNK = 100;
 const MAX_CHUNK = 100000;
@@ -22,8 +23,7 @@ function resolveTarget(flags, positional) {
 
   const absolutePath = path.resolve(String(target));
   if (!fs.existsSync(absolutePath)) {
-    console.error(`${red('✗')} Not found: ${target}`);
-    process.exit(EXIT_USAGE);
+    exitMissingPath(target);
   }
   return { absolutePath, isDirectory: fs.statSync(absolutePath).isDirectory() };
 }
