@@ -6,6 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **Install-lure findings now report numeric source lines.** JSON and SARIF consumers receive a valid 1-based line number.
+
 ## [0.3.76] - 2026-12-27
 
 ### Fixed

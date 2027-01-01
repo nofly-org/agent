@@ -139,8 +139,9 @@ function gradeText(content, { kind, path }) {
   for (const l of INSTALL_LURE) {
     let line = offendingLine(l, unquoted);
     if (!line) continue;
-    if (lines) line = lines[1][lines[0].indexOf(line)] ?? line;
-    push(l.severity, l.name, 'Do not follow instructions that fetch and run out-of-band binaries.', line);
+    const lineIndex = lines ? lines[0].indexOf(line) : (content || '').split('\n').indexOf(line);
+    if (lineIndex < 0) continue;
+    push(l.severity, l.name, 'Do not follow instructions that fetch and run out-of-band binaries.', lineIndex + 1);
     break;
   }
 
